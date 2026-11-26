@@ -27,6 +27,7 @@ interface BrowseCardProps {
   scaleSlots: ScaleSlot[];
   openType: OpenTypeFeatureState;
   hasCustomOpenType?: boolean;
+  exiting?: boolean;
   isFavorite: boolean;
   isCompared: boolean;
   onToggleFavorite: (fontId: string) => void;
@@ -43,6 +44,7 @@ export function BrowseCard({
   scaleSlots,
   openType,
   hasCustomOpenType = false,
+  exiting = false,
   isFavorite,
   isCompared,
   onToggleFavorite,
@@ -92,7 +94,7 @@ export function BrowseCard({
   return (
     <article
       ref={cardRef}
-      className={`font-card ${isCompared ? "is-compared" : ""}`}
+      className={`font-card ${isCompared ? "is-compared" : ""} ${exiting ? "is-exiting" : ""}`}
     >
       <header className="font-card__header">
         <div className="font-card__identity">

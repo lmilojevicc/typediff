@@ -436,15 +436,17 @@ export function CompareView({
       </div>
 
       {mode === "rows" && (
-        <RowCompare
-          fonts={fonts}
-          settings={specimen}
-          sampleText={sampleText}
-          onSampleChange={onSampleChange}
-          onReorderOrder={onReorderOrder}
-          normalization={normalization}
-          overrides={overrides}
-        />
+        <div className="specimen-surface" key="rows">
+          <RowCompare
+            fonts={fonts}
+            settings={specimen}
+            sampleText={sampleText}
+            onSampleChange={onSampleChange}
+            onReorderOrder={onReorderOrder}
+            normalization={normalization}
+            overrides={overrides}
+          />
+        </div>
       )}
 
       {mode === "rows" ? null : animatedColumns.length === 0 ? (

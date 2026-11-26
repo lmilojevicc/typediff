@@ -1,7 +1,14 @@
 import type { CSSProperties, JSX } from "preact";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
 import { useFontsReady } from "../lib/useFontsReady";
+import { useAnimatedList } from "../lib/usePresence";
 import { useSortableList } from "../lib/useSortable";
 import { SampleField } from "./SampleField";
 import {
@@ -95,6 +102,10 @@ export function RowCompare({
     };
   }, [rows, fontsReady]);
 
+  // Rows must animate out as well as in; rendering straight from `fonts` removes a row
+  // in the same frame the font is dropped.
+  const rowKey = useCallback((row: RowState) => row.font.id, []);
+  const animatedRows = useAnimatedList(rows, rowKey, 150);
   const reference = rows.find((row) => row.metrics)?.metrics ?? null;
   return (
     <section className="row-compare" aria-label="Aligned row comparison">
@@ -104,7 +115,7 @@ export function RowCompare({
         </p>
       ) : (
         <div ref={listRef} className="row-compare__list">
-          {rows.map((row) => {
+          {animatedRows.map(({ item: row, exiting }) => {
             const { metrics } = row;
             const scale = normalizationScale({
               reference,
@@ -139,7 +150,7 @@ export function RowCompare({
 
             return (
               <div
-                className="row-compare__row"
+                className={`row-compare__row ${exiting ? "is-exiting" : ""}`}
                 key={row.font.id}
                 data-font-id={row.font.id}
               >

@@ -885,6 +885,8 @@ export function App(): JSX.Element {
   const dockPresence = usePresence(dockActive, 170);
   const getFontKey = useCallback((f: FontEntry) => f.id, []);
   const animatedDockFonts = useAnimatedList(compareFonts, getFontKey, 150);
+  // Filtering used to drop dozens of cards in a single frame, so nothing faded out.
+  const animatedFonts = useAnimatedList(visibleFonts, getFontKey, 150);
   // State, not a ref: the dock label reads it during render, and refs must not be
   // read there. It holds the last non-zero count so the closing dock keeps its number.
   const [dockCount, setDockCount] = useState(0);
@@ -927,7 +929,13 @@ export function App(): JSX.Element {
   }, []);
 
   const renderBrowseBody = (): JSX.Element => {
-    if (!loadingCatalog && filteredFonts.length === 0) {
+    // Wait for the exiting cards to finish fading before replacing the grid with the
+    // empty state, otherwise the whole list unmounts in one frame.
+    if (
+      !loadingCatalog &&
+      filteredFonts.length === 0 &&
+      animatedFonts.length === 0
+    ) {
       return (
         <div className="empty-state">
           <h2>No matching fonts</h2>
@@ -942,9 +950,10 @@ export function App(): JSX.Element {
     return (
       <>
         <div className="font-list">
-          {visibleFonts.map((font) => (
+          {animatedFonts.map(({ item: font, exiting }) => (
             <BrowseCard
               key={font.id}
+              exiting={exiting}
               font={font}
               mode={comparisonMode}
               sampleText={sampleText}
