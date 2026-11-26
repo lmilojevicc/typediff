@@ -1274,45 +1274,6 @@ html {
 }
 
 /* Sortable states: ghost is the gap left behind, fallback is the card under the pointer. */
-.column-ghost {
-  opacity: 0.35;
-  border-radius: 14px;
-  border: 1px dashed var(--color-border-strong);
-  background-color: var(--color-bg-subtle);
-}
-
-.column-ghost > * {
-  visibility: hidden;
-}
-
-.column-chosen {
-  cursor: grabbing;
-}
-
-.column-fallback {
-  position: fixed;
-  z-index: 90;
-  margin: 0;
-  pointer-events: none;
-  border-radius: 14px;
-  background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-strong);
-  box-shadow: var(--shadow-popover);
-  rotate: 1.2deg;
-  scale: 1.01;
-  opacity: 0.98;
-  overflow: hidden;
-  transition: rotate 180ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.column-fallback .compare-column__header {
-  cursor: grabbing;
-}
-
-body:has(.column-fallback) {
-  cursor: grabbing;
-}
-
 .compare-column__header {
   display: flex;
   flex-direction: column;
@@ -2460,6 +2421,8 @@ body:has(.column-fallback) {
 }
 
 .row-compare__meta {
+  cursor: grab;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2717,45 +2680,6 @@ body:has(.column-fallback) {
 }
 
 /* Sortable states: ghost is the gap left behind, fallback is the card under the pointer. */
-.column-ghost {
-  opacity: 0.35;
-  border-radius: 14px;
-  border: 1px dashed var(--color-border-strong);
-  background-color: var(--color-bg-subtle);
-}
-
-.column-ghost > * {
-  visibility: hidden;
-}
-
-.column-chosen {
-  cursor: grabbing;
-}
-
-.column-fallback {
-  position: fixed;
-  z-index: 90;
-  margin: 0;
-  pointer-events: none;
-  border-radius: 14px;
-  background-color: var(--color-bg-surface);
-  border: 1px solid var(--color-border-strong);
-  box-shadow: var(--shadow-popover);
-  rotate: 1.2deg;
-  scale: 1.01;
-  opacity: 0.98;
-  overflow: hidden;
-  transition: rotate 180ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.column-fallback .compare-column__header {
-  cursor: grabbing;
-}
-
-body:has(.column-fallback) {
-  cursor: grabbing;
-}
-
 .compare-column__header {
   display: flex;
   flex-direction: column;
@@ -4255,4 +4179,38 @@ body:has(.column-fallback) {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
+}
+
+/* Drag states, shared by both specimen surfaces. */
+.drag-ghost {
+  opacity: 0.35;
+  border-radius: 14px;
+  border: 1px dashed var(--color-border-strong);
+  background-color: var(--color-bg-subtle);
+}
+
+/* The placeholder must not show its contents, or the original and the clone overlap. */
+.drag-ghost > * {
+  visibility: hidden;
+}
+
+.drag-chosen {
+  cursor: grabbing;
+}
+
+.drag-fallback {
+  position: fixed;
+  z-index: 90;
+  margin: 0;
+  pointer-events: none;
+  border-radius: 14px;
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-popover);
+  opacity: 1;
+  overflow: hidden;
+}
+
+body:has(.drag-fallback) {
+  cursor: grabbing;
 }

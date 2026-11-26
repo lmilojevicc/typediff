@@ -1,5 +1,4 @@
 import type { JSX } from "preact";
-import Sortable from "sortablejs/modular/sortable.core.esm.js";
 import {
   useCallback,
   useEffect,
@@ -14,6 +13,7 @@ import {
 } from "../lib/fontLoader";
 import type { MetricNormalization } from "../lib/metrics";
 import { useAnimatedList, usePresence } from "../lib/usePresence";
+import { useSortableList } from "../lib/useSortable";
 import type {
   CompareColumnOverride,
   ComparisonMode,
@@ -124,41 +124,13 @@ export function CompareView({
     }
   };
 
-  // Sortable owns reordering and its animation. The hand-rolled FLIP could not keep the
-  // card under the cursor through a swap, so it is gone rather than patched again.
-  useEffect(() => {
-    const container = columnsRef.current;
-    if (!container || mode !== "scale" || fonts.length < 2) return;
-
-    const sortable = Sortable.create(container, {
-      animation: 190,
-      easing: "cubic-bezier(0.2, 0, 0, 1)",
-      handle: ".compare-column__header",
-      draggable: ".compare-column",
-      filter: "button, select, input, textarea, a",
-      preventOnFilter: false,
-      // A cloned, fixed-position element follows the pointer: native HTML5 drag images are
-      // inconsistent across browsers and cannot be styled.
-      forceFallback: true,
-      fallbackOnBody: true,
-      fallbackTolerance: 3,
-      fallbackClass: "column-fallback",
-      ghostClass: "column-ghost",
-      chosenClass: "column-chosen",
-      swapThreshold: 0.6,
-      invertSwap: true,
-      onEnd: () => {
-        const ids = Array.from(
-          container.querySelectorAll<HTMLElement>(".compare-column"),
-        )
-          .map((node) => node.dataset.fontId ?? "")
-          .filter((id) => id !== "");
-        if (ids.length > 0) onReorderOrderRef.current(ids);
-      },
-    });
-
-    return () => sortable.destroy();
-  }, [mode, fonts.length]);
+  // Reordering is shared with the rows surface; this container is the horizontal one.
+  useSortableList(
+    columnsRef,
+    mode === "scale" && fonts.length > 1,
+    { handle: ".compare-column__header", item: ".compare-column" },
+    onReorderOrder,
+  );
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -436,6 +408,7 @@ export function CompareView({
           settings={specimen}
           sampleText={sampleText}
           onSampleChange={onSampleChange}
+          onReorderOrder={onReorderOrder}
           normalization={normalization}
           overrides={overrides}
         />

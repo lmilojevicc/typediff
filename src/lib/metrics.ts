@@ -52,10 +52,7 @@ const FINGERPRINT = "Hamburgefonstiv 0123 l1I0O";
  * Canvas falls back silently, so equality with the generic fallback is the only proof that
  * the family was *not* applied. Two real faces at 200px never share every advance.
  */
-function familyApplied(
-  ctx: CanvasRenderingContext2D,
-  key: MetricKey,
-): boolean {
+function familyApplied(ctx: CanvasRenderingContext2D, key: MetricKey): boolean {
   const target = ctx.measureText(FINGERPRINT).width;
   const fallbackCtx = document.createElement("canvas").getContext("2d");
   if (!fallbackCtx) return true;

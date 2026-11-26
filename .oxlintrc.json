@@ -10,7 +10,13 @@
     "browser": true,
     "es2024": true
   },
-  "ignorePatterns": ["dist/**", "src/data/**", "node_modules/**"],
+  "ignorePatterns": [
+    ".pi/**",
+    ".impeccable/**",
+    "dist/**",
+    "src/data/**",
+    "node_modules/**"
+  ],
   "rules": {
     "react/react-in-jsx-scope": "off",
     "react/no-unknown-property": "off",

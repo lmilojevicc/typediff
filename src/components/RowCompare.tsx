@@ -1,7 +1,8 @@
 import type { CSSProperties, JSX } from "preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
 import { useFontsReady } from "../lib/useFontsReady";
+import { useSortableList } from "../lib/useSortable";
 import { SampleField } from "./SampleField";
 import {
   getCachedMetrics,
@@ -22,6 +23,7 @@ interface RowCompareProps {
   settings: SpecimenSettings;
   sampleText: string;
   onSampleChange: (value: string) => void;
+  onReorderOrder: (ids: string[]) => void;
   normalization: MetricNormalization;
   overrides: Record<string, CompareColumnOverride>;
 }
@@ -38,6 +40,7 @@ export function RowCompare({
   settings,
   sampleText,
   onSampleChange,
+  onReorderOrder,
   normalization,
   overrides,
 }: RowCompareProps): JSX.Element {
@@ -45,6 +48,15 @@ export function RowCompare({
     {},
   );
   const fontsReady = useFontsReady();
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Rows are the default comparison surface, so reordering has to work here too.
+  useSortableList(
+    listRef,
+    fonts.length > 1,
+    { handle: ".row-compare__meta", item: ".row-compare__row" },
+    onReorderOrder,
+  );
 
   const rows = useMemo<RowState[]>(
     () =>
@@ -91,7 +103,7 @@ export function RowCompare({
           Add fonts to compare them on a shared baseline.
         </p>
       ) : (
-        <div className="row-compare__list">
+        <div ref={listRef} className="row-compare__list">
           {rows.map((row) => {
             const { metrics } = row;
             const scale = normalizationScale({
@@ -111,9 +123,7 @@ export function RowCompare({
             const cellStyle = {
               "--row-size": `${effectiveSize}px`,
               "--row-line": String(Math.max(1, lineAscent + lineDescent)),
-              "--row-h": `${Math.ceil(
-                (lineAscent + lineDescent) * effectiveSize + 16,
-              )}px`,
+              "--row-h": `${Math.ceil((lineAscent + lineDescent) * effectiveSize + 16)}px`,
               "--guide-baseline": `${baselinePx.toFixed(2)}px`,
               "--guide-x": `${(baselinePx - (metrics?.xHeight ?? 0) * effectiveSize).toFixed(2)}px`,
               "--guide-cap": `${(baselinePx - (metrics?.capHeight ?? 0) * effectiveSize).toFixed(2)}px`,
@@ -128,7 +138,11 @@ export function RowCompare({
             } as CSSProperties;
 
             return (
-              <div className="row-compare__row" key={row.font.id}>
+              <div
+                className="row-compare__row"
+                key={row.font.id}
+                data-font-id={row.font.id}
+              >
                 <div className="row-compare__meta">
                   <span className="row-compare__name">
                     {row.font.familyName}
