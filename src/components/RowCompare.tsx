@@ -1,6 +1,7 @@
 import type { CSSProperties, JSX } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
+import { useFontsReady } from "../lib/useFontsReady";
 import { SampleField } from "./SampleField";
 import {
   getCachedMetrics,
@@ -43,6 +44,7 @@ export function RowCompare({
   const [metricsById, setMetricsById] = useState<Record<string, FontMetrics>>(
     {},
   );
+  const fontsReady = useFontsReady();
 
   const rows = useMemo<RowState[]>(
     () =>
@@ -79,7 +81,7 @@ export function RowCompare({
     return () => {
       cancelled = true;
     };
-  }, [rows]);
+  }, [rows, fontsReady]);
 
   const reference = rows.find((row) => row.metrics)?.metrics ?? null;
   return (

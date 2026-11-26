@@ -46,6 +46,26 @@ function ratio(value: number): number {
   return Number.isFinite(value) && value > 0 ? value / PROBE_PX : 0;
 }
 
+const FINGERPRINT = "Hamburgefonstiv 0123 l1I0O";
+
+/**
+ * Canvas falls back silently, so equality with the generic fallback is the only proof that
+ * the family was *not* applied. Two real faces at 200px never share every advance.
+ */
+function familyApplied(
+  ctx: CanvasRenderingContext2D,
+  key: MetricKey,
+): boolean {
+  const target = ctx.measureText(FINGERPRINT).width;
+  const fallbackCtx = document.createElement("canvas").getContext("2d");
+  if (!fallbackCtx) return true;
+  // Built from scratch rather than by editing ctx.font: engines normalise that string and
+  // may drop the quotes, so a string replace silently compares the face with itself.
+  fallbackCtx.font = `${key.italic ? "italic " : ""}${key.weight} ${PROBE_PX}px monospace`;
+  const fallback = fallbackCtx.measureText(FINGERPRINT).width;
+  return Math.abs(target - fallback) > 0.5;
+}
+
 function probe(key: MetricKey): FontMetrics | null {
   const ctx = contextFor(key);
   if (!ctx) return null;
@@ -74,6 +94,9 @@ function probe(key: MetricKey): FontMetrics | null {
 
   // A face that is not loaded yet measures as the fallback; an empty x-height is the tell.
   if (metrics.xHeight <= 0) return null;
+  // Loaded-but-unapplied is the trap: fonts.load() resolves for an unknown family and the
+  // canvas quietly measures the fallback, which then gets cached as that family's metrics.
+  if (!familyApplied(ctx, key)) return null;
   return metrics;
 }
 
@@ -97,9 +120,11 @@ export function measureFontMetrics(
   const promise = (async (): Promise<FontMetrics | null> => {
     try {
       if (typeof document !== "undefined" && document.fonts) {
-        await document.fonts.load(
-          `${key.italic ? "italic " : ""}${key.weight} ${PROBE_PX}px "${key.cssFamily}"`,
-        );
+        const spec = `${key.italic ? "italic " : ""}${key.weight} ${PROBE_PX}px "${key.cssFamily}"`;
+        await document.fonts.load(spec);
+        // `check` is false for a family with no registered face; probing then would measure
+        // the fallback and cache it as this font.
+        if (!document.fonts.check(spec)) return null;
       }
     } catch {
       // Fall through to the probe; it returns null when the face is unusable.
@@ -115,6 +140,7 @@ export function measureFontMetrics(
       metrics = probe(key);
     }
 
+    // Null is never cached: the face may still arrive, and a stale fallback would stick.
     if (metrics) {
       cache.set(id, metrics);
     }

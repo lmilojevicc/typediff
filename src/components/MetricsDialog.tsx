@@ -9,6 +9,7 @@ import {
   type FontMetrics,
 } from "../lib/metrics";
 import { useBackdropClose } from "../lib/useBackdropClose";
+import { useFontsReady } from "../lib/useFontsReady";
 import { usePresence } from "../lib/usePresence";
 import type { CompareColumnOverride, FontEntry } from "../types";
 import { CloseIcon } from "./Icons";
@@ -55,6 +56,7 @@ export function MetricsDialog({
   const triggerRef = useRef<HTMLElement | null>(null);
   const presence = usePresence(open, 170);
   const [rows, setRows] = useState<Row[]>([]);
+  const fontsReady = useFontsReady();
 
   const requests = useMemo(
     () =>
@@ -110,7 +112,7 @@ export function MetricsDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, requests]);
+  }, [open, requests, fontsReady]);
 
   const reference = rows.find((row) => row.metrics)?.metrics ?? null;
   const measured = rows.filter((row) => row.metrics).length;
