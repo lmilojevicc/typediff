@@ -44,8 +44,11 @@ export function useSortableList(
       fallbackClass: "drag-fallback",
       ghostClass: "drag-ghost",
       chosenClass: "drag-chosen",
-      swapThreshold: 0.6,
-      invertSwap: true,
+      // Cards are wide, so a high threshold means dragging a whole card before anything
+      // moves. A low threshold makes the placeholder jump as soon as the pointer is
+      // meaningfully over the neighbour; invertSwap must be off or it demands the far half.
+      swapThreshold: 0.25,
+      invertSwap: false,
       scroll: true,
       scrollSensitivity: 48,
       scrollSpeed: 12,

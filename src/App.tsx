@@ -1065,7 +1065,7 @@ export function App(): JSX.Element {
 
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn theme-toggle"
             aria-label={
               theme === "light"
                 ? "Switch to dark theme"

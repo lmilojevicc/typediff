@@ -199,25 +199,23 @@ export function Sidebar({
           <summary className="sidebar-filters__summary">
             <span>Filters</span>
             {activeFilterCount > 0 && (
-              <span className="count-pill tabular">{activeFilterCount}</span>
-            )}
-          </summary>
-          <div className="sidebar-filters__body">
-            {activeFilterCount > 0 && (
-              <div className="sidebar-filters__actions">
-                <span className="sidebar-filters__count tabular">
-                  {activeFilterCount}{" "}
-                  {activeFilterCount === 1 ? "filter" : "filters"}
-                </span>
+              <>
+                <span className="count-pill tabular">{activeFilterCount}</span>
                 <button
                   type="button"
-                  className="text-btn sidebar-filters__clear"
-                  onClick={onClearFilters}
+                  className="sidebar-filters__clear"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onClearFilters();
+                  }}
                 >
                   Clear
                 </button>
-              </div>
+              </>
             )}
+          </summary>
+          <div className="sidebar-filters__body">
             <div className="sidebar-group">
               <span className="sidebar-label">Source</span>
               <fieldset className="chip-group">

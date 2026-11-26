@@ -192,6 +192,27 @@ button {
   gap: 10px;
 }
 
+.theme-toggle {
+  min-width: 34px;
+  min-height: 34px;
+  color: var(--color-text-primary);
+  border-color: var(--color-border-subtle);
+  background-color: var(--color-bg-surface);
+}
+
+@media (hover: hover) {
+  .theme-toggle:hover {
+    border-color: var(--color-border-strong);
+    background-color: var(--color-bg-hover);
+  }
+}
+
+.topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .topbar__center {
   flex-wrap: wrap;
   justify-content: center;
@@ -536,29 +557,27 @@ button {
   transform: rotate(-135deg);
 }
 
-.sidebar-filters__actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 12px 10px;
-}
-
-.sidebar-filters__count {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-}
-
+/* Sits in the summary row, so the chevron keeps the far edge. */
 .sidebar-filters__clear {
-  padding: 2px 0;
-  text-decoration: none;
-  color: var(--color-text-primary);
+  margin-inline-start: auto;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.sidebar-filters__summary::after {
+  margin-inline-start: 6px;
 }
 
 @media (hover: hover) {
   .sidebar-filters__clear:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-hover);
   }
 }
 
@@ -2423,62 +2442,6 @@ html {
   overflow: hidden;
 }
 
-.row-compare__row {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-  padding: 14px 16px;
-  border-block-end: 1px solid var(--color-border-subtle);
-}
-
-.row-compare__row:last-child {
-  border-block-end: 0;
-}
-
-.row-compare__meta {
-  cursor: grab;
-  touch-action: pan-y;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.row-compare__name {
-  font-size: 0.875rem;
-  font-weight: 600;
-  overflow-wrap: break-word;
-}
-
-.row-compare__size {
-  font-size: 0.8125rem;
-  color: var(--color-text-secondary);
-}
-
-.row-compare__scale {
-  color: var(--color-text-muted);
-}
-
-.row-compare__metrics {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-}
-
-.row-compare__cell {
-  position: relative;
-  min-width: 0;
-  /* Grows with wrapped text; the guides anchor to the first line either way. */
-  min-block-size: var(--row-h, 60px);
-}
-
-.font-card__sample {
-  margin: 0;
-  overflow-wrap: break-word;
-  text-wrap: pretty;
-  /* No line clamp: at large specimen sizes the sample is the point, not chrome. */
-}
-
 .sidebar-hint {
   margin: 0;
   text-wrap: pretty;
@@ -3640,7 +3603,9 @@ html {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
   gap: 16px;
-  align-items: start;
+  /* Baseline, not start: the meta's first line sits on the sample's first baseline
+     instead of floating at the top of a 44px line box. */
+  align-items: baseline;
   padding: 14px 16px;
   border-block-end: 1px solid var(--color-border-subtle);
 }
@@ -3654,6 +3619,8 @@ html {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  cursor: grab;
+  touch-action: pan-y;
 }
 
 .row-compare__name {
@@ -3724,6 +3691,7 @@ html {
 
 .font-card__sample {
   margin: 0;
+  overflow-wrap: break-word;
 }
 
 .row-compare__guides {
