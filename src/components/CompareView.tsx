@@ -110,6 +110,7 @@ export function CompareView({
   const pickerInputRef = useRef<HTMLInputElement>(null);
   const columnsRef = useRef<HTMLDivElement>(null);
   const pickerPresence = usePresence(pickerOpen, 160);
+  const menuPresence = usePresence(menuOpen, 140);
   const getFontKey = useCallback((f: FontEntry) => f.id, []);
   const animatedColumns = useAnimatedList(fonts, getFontKey, 150);
 
@@ -342,8 +343,12 @@ export function CompareView({
                 Analyze
                 <span className="menu-trigger__caret" aria-hidden="true" />
               </button>
-              {menuOpen && (
-                <div className="menu-panel" role="menu" aria-label="Analysis">
+              {menuPresence.mounted && (
+                <div
+                  className={`menu-panel ${menuPresence.visible ? "is-open" : "is-closing"}`}
+                  role="menu"
+                  aria-label="Analysis"
+                >
                   <button
                     type="button"
                     role="menuitem"

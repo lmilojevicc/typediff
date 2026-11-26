@@ -558,6 +558,28 @@ button {
   transform: rotate(-135deg);
 }
 
+/* ::details-content is the only hook that can animate a <details> both ways; the
+   open/close attribute flips in one frame otherwise. */
+@supports selector(::details-content) {
+  html {
+    interpolate-size: allow-keywords;
+  }
+
+  .sidebar-filters::details-content,
+  .sidebar-disclosure::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size 240ms cubic-bezier(0.2, 0, 0, 1),
+      content-visibility 240ms allow-discrete;
+  }
+
+  .sidebar-filters[open]::details-content,
+  .sidebar-disclosure[open]::details-content {
+    block-size: auto;
+  }
+}
+
 .sidebar-disclosure__body {
   padding: 0 12px 12px;
 }
@@ -1264,6 +1286,19 @@ html {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.menu-panel.is-closing {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  pointer-events: none;
+}
+
+@starting-style {
+  .menu-panel {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
 }
 
 .picker-empty {
@@ -2488,12 +2523,6 @@ html {
   overflow: hidden;
 }
 
-/* Scale & hierarchy preview */
-
-/* Compare workspace */
-
-/* Add font leads the row; the count reads as its caption. */
-
 /* Flex rather than grid: a grid track cannot animate, so removing a column snapped
    the row. With flex-grow the survivors close the gap as the removed card fades. */
 .compare-columns {
@@ -2516,82 +2545,6 @@ html {
 .compare-columns--scroll > .compare-column {
   flex: 0 0 min(340px, 100%);
 }
-
-/* Sortable states: ghost is the gap left behind, fallback is the card under the pointer. */
-
-/* Bottom compare dock: centered via inset-inline + margin-inline so RTL/LTR both center cleanly */
-
-/* Drag overlay */
-
-/* Native dialogs */
-
-/* OpenType editor: outer 16px = inner 6px + padding 10px */
-
-/* Scale configurator */
-
-/* Responsive (em breakpoints scale with browser root font size) */
-
-/* On the base rule, not on .is-open: a transition declared only on the open state
-   animates opening and snaps closed. */
-
-@keyframes starPop {
-  0% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.22);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes specimenEnter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes viewEnter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Opacity only. Any translate or scale here is a second copy of the incoming text drawn a
-   few pixels off the live panel, which reads as a doubled ghost while the fade completes. */
-@keyframes vtFadeOut {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes vtFadeIn {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes checkDraw {
-  from {
-    stroke-dashoffset: 24;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* ---------- Row comparison ---------- */
 
 .row-compare__row {
   display: grid;
@@ -2829,6 +2782,9 @@ html {
 }
 
 .menu-panel {
+  transition:
+    opacity 140ms ease-out,
+    transform 140ms cubic-bezier(0.2, 0, 0, 1);
   position: absolute;
   inset-block-start: calc(100% + 6px);
   inset-inline-end: 0;
@@ -2945,6 +2901,9 @@ html {
 }
 
 .copy-toast {
+  transition:
+    opacity 160ms ease-out,
+    transform 160ms cubic-bezier(0.2, 0, 0, 1);
   position: fixed;
   inset-block-end: 88px;
   inset-inline: 0;
@@ -2998,4 +2957,11 @@ html {
 
 body:has(.drag-fallback) {
   cursor: grabbing;
+}
+
+@starting-style {
+  .copy-toast {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
