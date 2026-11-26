@@ -1217,6 +1217,11 @@ html {
   gap: 10px;
 }
 
+/* Add font leads the row; the count reads as its caption. */
+.compare-toolbar__left .add-font-wrap {
+  order: -1;
+}
+
 .compare-count {
   font-size: 0.875rem;
   font-weight: 500;
@@ -2587,6 +2592,11 @@ html {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+/* Add font leads the row; the count reads as its caption. */
+.compare-toolbar__left .add-font-wrap {
+  order: -1;
 }
 
 .compare-count {
