@@ -200,6 +200,33 @@ export function ReflowDiff({
               />
             </label>
 
+            <div className="reflow-probe" aria-hidden="true">
+              <div ref={probeRef}>
+                {fonts.map((font) => (
+                  <div
+                    key={font.id}
+                    data-probe={font.id}
+                    style={{
+                      width: `${measure}px`,
+                      fontFamily: `"${font.cssFamily}", system-ui, sans-serif`,
+                      fontSize: `${sizePx}px`,
+                      fontWeight: weight,
+                      fontStyle: italic ? "italic" : "normal",
+                      lineHeight: String(lineHeight),
+                      letterSpacing: `${trackingEm}em`,
+                      hyphens: "manual",
+                    }}
+                  >
+                    {words.map((word, index) => (
+                      <span data-word={index} key={`${word}-${index}`}>
+                        {word}{" "}
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+
             {measured.length === 0 ? (
               <p className="field-hint">
                 Add fonts to the comparison to diff their line breaking.
@@ -282,33 +309,6 @@ export function ReflowDiff({
                   {measure}px wide, {sizePx}px / {lineHeight} leading. A break
                   that differs near the threshold is normal, not an error.
                 </p>
-
-                <div className="reflow-probe" aria-hidden="true">
-                  <div ref={probeRef}>
-                    {fonts.map((font) => (
-                      <div
-                        key={font.id}
-                        data-probe={font.id}
-                        style={{
-                          width: `${measure}px`,
-                          fontFamily: `"${font.cssFamily}", system-ui, sans-serif`,
-                          fontSize: `${sizePx}px`,
-                          fontWeight: weight,
-                          fontStyle: italic ? "italic" : "normal",
-                          lineHeight: String(lineHeight),
-                          letterSpacing: `${trackingEm}em`,
-                          hyphens: "manual",
-                        }}
-                      >
-                        {words.map((word, index) => (
-                          <span data-word={index} key={`${word}-${index}`}>
-                            {word}{" "}
-                          </span>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </>
             )}
           </div>

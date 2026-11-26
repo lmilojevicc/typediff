@@ -519,10 +519,47 @@ button {
   gap: 10px;
 }
 
-.sidebar-filters {
+.sidebar-filters,
+.sidebar-disclosure {
   border-radius: 12px;
   border: 1px solid var(--color-border-subtle);
   background-color: var(--color-bg-subtle);
+}
+
+.sidebar-disclosure__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  list-style: none;
+}
+
+.sidebar-disclosure__summary::-webkit-details-marker {
+  display: none;
+}
+
+.sidebar-disclosure__summary::after {
+  content: "";
+  margin-inline-start: auto;
+  width: 6px;
+  height: 6px;
+  border-inline-end: 1.5px solid var(--color-text-secondary);
+  border-block-end: 1.5px solid var(--color-text-secondary);
+  transform: rotate(45deg);
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sidebar-disclosure[open] .sidebar-disclosure__summary::after {
+  transform: rotate(-135deg);
+}
+
+.sidebar-disclosure__body {
+  padding: 0 12px 12px;
 }
 
 .sidebar-filters__summary {
@@ -570,10 +607,6 @@ button {
   cursor: pointer;
 }
 
-.sidebar-filters__summary::after {
-  margin-inline-start: 6px;
-}
-
 @media (hover: hover) {
   .sidebar-filters__clear:hover {
     color: var(--color-text-primary);
@@ -604,27 +637,41 @@ button {
 /* Scrollbars: thin, themed, and inset so they read as part of the surface */
 html {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-border-strong) transparent;
+  scrollbar-color: color-mix(
+      in oklch,
+      var(--color-text-primary) 22%,
+      transparent
+    )
+    transparent;
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
+/* Translucent, so the surface reads through it instead of sitting behind a grey bar. */
 ::-webkit-scrollbar-thumb {
-  background-color: var(--color-border-strong);
+  background-color: color-mix(
+    in oklch,
+    var(--color-text-primary) 22%,
+    transparent
+  );
   background-clip: content-box;
-  border: 3px solid transparent;
+  border: 2px solid transparent;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: var(--color-text-muted);
+  background-color: color-mix(
+    in oklch,
+    var(--color-text-primary) 38%,
+    transparent
+  );
 }
 
 ::-webkit-scrollbar-corner {
@@ -764,6 +811,10 @@ html {
 
 .filter-chip:not(:disabled):active {
   scale: 0.96;
+}
+
+.filter-chip--italic {
+  font-style: italic;
 }
 
 .filter-chip.is-active {

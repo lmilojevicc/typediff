@@ -427,163 +427,161 @@ export function Sidebar({
           </div>
         </details>
 
-        <div className="sidebar-group">
-          <div className="sidebar-label-row">
-            <span className="sidebar-label">
+        <details className="sidebar-disclosure">
+          <summary className="sidebar-disclosure__summary">
+            <span>
               {comparisonMode === "rows" ? "Specimen" : "Scale & Paragraphs"}
             </span>
-          </div>
+          </summary>
+          <div className="sidebar-disclosure__body">
+            <div className="sidebar-panel" key={comparisonMode}>
+              {comparisonMode === "rows" ? (
+                <div className="controls-stack">
+                  <p className="sidebar-hint">
+                    The sample line is edited in Compare → Rows.
+                  </p>
 
-          <div className="sidebar-panel" key={comparisonMode}>
-            {comparisonMode === "rows" ? (
-              <div className="controls-stack">
-                <p className="sidebar-hint">
-                  The sample line is edited in Compare → Rows.
-                </p>
-
-                <div className="slider-field">
-                  <div className="slider-field__head">
-                    <span>Size</span>
-                    <span className="tabular">{specimen.fontSizePx}px</span>
-                  </div>
-                  <input
-                    aria-label="Size"
-                    type="range"
-                    min={14}
-                    max={96}
-                    step={1}
-                    value={specimen.fontSizePx}
-                    onInput={(e) =>
-                      onSpecimenChange((s) => ({
-                        ...s,
-                        fontSizePx: Number(
-                          (e.target as HTMLInputElement).value,
-                        ),
-                      }))
-                    }
-                  />
-                </div>
-
-                <div className="slider-field">
-                  <div className="slider-field__head">
-                    <span>Weight</span>
-                    <span className="tabular">{specimen.weight}</span>
-                  </div>
-                  <input
-                    aria-label="Weight"
-                    type="range"
-                    min={100}
-                    max={900}
-                    step={100}
-                    value={specimen.weight}
-                    onInput={(e) =>
-                      onSpecimenChange((s) => ({
-                        ...s,
-                        weight: Number((e.target as HTMLInputElement).value),
-                      }))
-                    }
-                  />
-                </div>
-
-                <div className="slider-field">
-                  <div className="slider-field__head">
-                    <span>Line height</span>
-                    <span className="tabular">
-                      {specimen.lineHeight.toFixed(2)}
-                    </span>
-                  </div>
-                  <input
-                    aria-label="Line height"
-                    type="range"
-                    min={1.0}
-                    max={2.2}
-                    step={0.05}
-                    value={specimen.lineHeight}
-                    onInput={(e) =>
-                      onSpecimenChange((s) => ({
-                        ...s,
-                        lineHeight: Number(
-                          (e.target as HTMLInputElement).value,
-                        ),
-                      }))
-                    }
-                  />
-                </div>
-
-                <div className="slider-field">
-                  <div className="slider-field__head">
-                    <span>Tracking</span>
-                    <span className="tabular">
-                      {specimen.letterSpacingEm.toFixed(3)}em
-                    </span>
-                  </div>
-                  <input
-                    aria-label="Tracking"
-                    type="range"
-                    min={-0.05}
-                    max={0.2}
-                    step={0.005}
-                    value={specimen.letterSpacingEm}
-                    onInput={(e) =>
-                      onSpecimenChange((s) => ({
-                        ...s,
-                        letterSpacingEm: Number(
-                          (e.target as HTMLInputElement).value,
-                        ),
-                      }))
-                    }
-                  />
-                </div>
-
-                <div className="check-grid">
-                  <label className="checkbox-inline">
+                  <div className="slider-field">
+                    <div className="slider-field__head">
+                      <span>Size</span>
+                      <span className="tabular">{specimen.fontSizePx}px</span>
+                    </div>
                     <input
-                      type="checkbox"
-                      checked={specimen.italic}
-                      onChange={(e) =>
+                      aria-label="Size"
+                      type="range"
+                      min={14}
+                      max={96}
+                      step={1}
+                      value={specimen.fontSizePx}
+                      onInput={(e) =>
                         onSpecimenChange((s) => ({
                           ...s,
-                          italic: (e.target as HTMLInputElement).checked,
+                          fontSizePx: Number(
+                            (e.target as HTMLInputElement).value,
+                          ),
                         }))
                       }
                     />
-                    <span>Italic</span>
-                  </label>
-                </div>
-              </div>
-            ) : (
-              <div className="scale-summary">
-                <ul className="scale-summary__list">
-                  {scaleSlots.map((slot) => (
-                    <li key={slot.id} className="scale-summary__row">
-                      <span>{slot.label}</span>
+                  </div>
+
+                  <div className="slider-field">
+                    <div className="slider-field__head">
+                      <span>Weight</span>
+                      <span className="tabular">{specimen.weight}</span>
+                    </div>
+                    <input
+                      aria-label="Weight"
+                      type="range"
+                      min={100}
+                      max={900}
+                      step={100}
+                      value={specimen.weight}
+                      onInput={(e) =>
+                        onSpecimenChange((s) => ({
+                          ...s,
+                          weight: Number((e.target as HTMLInputElement).value),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="slider-field">
+                    <div className="slider-field__head">
+                      <span>Line height</span>
                       <span className="tabular">
-                        {slot.sizePx}px ·{" "}
-                        {slot.kind === "ramp" ? "All" : slot.weight}
+                        {specimen.lineHeight.toFixed(2)}
                       </span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="scale-summary__actions">
-                  <button
-                    type="button"
-                    className="btn btn--secondary btn--sm"
-                    onClick={onOpenScaleConfig}
-                  >
-                    Edit scale &amp; copy
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--sm"
-                    onClick={() => onScaleSlotsReset(DEFAULT_SCALE_SLOTS)}
-                  >
-                    Reset
-                  </button>
+                    </div>
+                    <input
+                      aria-label="Line height"
+                      type="range"
+                      min={1.0}
+                      max={2.2}
+                      step={0.05}
+                      value={specimen.lineHeight}
+                      onInput={(e) =>
+                        onSpecimenChange((s) => ({
+                          ...s,
+                          lineHeight: Number(
+                            (e.target as HTMLInputElement).value,
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="slider-field">
+                    <div className="slider-field__head">
+                      <span>Tracking</span>
+                      <span className="tabular">
+                        {specimen.letterSpacingEm.toFixed(3)}em
+                      </span>
+                    </div>
+                    <input
+                      aria-label="Tracking"
+                      type="range"
+                      min={-0.05}
+                      max={0.2}
+                      step={0.005}
+                      value={specimen.letterSpacingEm}
+                      onInput={(e) =>
+                        onSpecimenChange((s) => ({
+                          ...s,
+                          letterSpacingEm: Number(
+                            (e.target as HTMLInputElement).value,
+                          ),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="chip-group">
+                    <button
+                      type="button"
+                      className={`filter-chip filter-chip--italic ${specimen.italic ? "is-active" : ""}`}
+                      aria-pressed={specimen.italic}
+                      onClick={() =>
+                        onSpecimenChange((s) => ({ ...s, italic: !s.italic }))
+                      }
+                    >
+                      Italic
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              ) : (
+                <div className="scale-summary">
+                  <ul className="scale-summary__list">
+                    {scaleSlots.map((slot) => (
+                      <li key={slot.id} className="scale-summary__row">
+                        <span>{slot.label}</span>
+                        <span className="tabular">
+                          {slot.sizePx}px ·{" "}
+                          {slot.kind === "ramp" ? "All" : slot.weight}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="scale-summary__actions">
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      onClick={onOpenScaleConfig}
+                    >
+                      Edit scale &amp; copy
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => onScaleSlotsReset(DEFAULT_SCALE_SLOTS)}
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        </details>
       </div>
     </div>
   );

@@ -39,6 +39,13 @@ export function SampleField({
     fit(ref.current);
   }, [value, style]);
 
+  // Refit after every render: the rendered size also changes from the sidebar sliders, the
+  // Match control and the face itself, none of which touch `value`. Without this the box
+  // keeps its old height and `overflow: hidden` silently eats the wrapped lines.
+  useEffect(() => {
+    fit(ref.current);
+  });
+
   // Wrapping changes as the webfont swaps in and as the container resizes; measuring once
   // on mount leaves the last line clipped. Observe the container, not the field, so the
   // height write cannot re-trigger the observer.
