@@ -205,12 +205,16 @@ export function Sidebar({
           <div className="sidebar-filters__body">
             {activeFilterCount > 0 && (
               <div className="sidebar-filters__actions">
+                <span className="sidebar-filters__count tabular">
+                  {activeFilterCount}{" "}
+                  {activeFilterCount === 1 ? "filter" : "filters"}
+                </span>
                 <button
                   type="button"
-                  className="btn btn--ghost btn--sm"
+                  className="text-btn sidebar-filters__clear"
                   onClick={onClearFilters}
                 >
-                  Clear filters
+                  Clear
                 </button>
               </div>
             )}
@@ -383,7 +387,9 @@ export function Sidebar({
                     disabled={importingSystem}
                     onClick={onSystemImport}
                   >
-                    <span>{importingSystem ? "Scanning…" : "System"}</span>
+                    <span>
+                      {importingSystem ? "Scanning…" : "Import system fonts"}
+                    </span>
                   </button>
                 </div>
                 <input

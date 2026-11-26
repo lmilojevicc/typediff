@@ -1,6 +1,7 @@
 import type { CSSProperties, JSX } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
+import { SampleField } from "./SampleField";
 import {
   getCachedMetrics,
   measureFontMetrics,
@@ -151,19 +152,12 @@ export function RowCompare({
                   className={`row-compare__cell ${hasGuides ? "has-guides" : ""}`}
                   style={cellStyle}
                 >
-                  <textarea
+                  <SampleField
                     className="row-compare__text"
-                    rows={1}
                     value={sampleText}
-                    aria-label={`Sample text for ${row.font.familyName}`}
+                    onInput={onSampleChange}
+                    label={`Sample text for ${row.font.familyName}`}
                     placeholder="Type to set the sample…"
-                    spellcheck={false}
-                    onInput={(e) =>
-                      onSampleChange((e.target as HTMLTextAreaElement).value)
-                    }
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") e.preventDefault();
-                    }}
                   />
                   {hasGuides && (
                     <span className="row-compare__guides" aria-hidden="true">

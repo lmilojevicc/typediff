@@ -948,6 +948,7 @@ export function App(): JSX.Element {
               font={font}
               mode={comparisonMode}
               sampleText={sampleText}
+              onSampleChange={updateSampleText}
               specimen={specimen}
               scaleSlots={scaleSlots}
               openType={columnOverrides[font.id]?.openType ?? globalOpenType}

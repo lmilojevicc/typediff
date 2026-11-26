@@ -27,6 +27,7 @@ import {
   ArrowRightIcon,
   CheckIcon,
   CloseIcon,
+  CopyIcon,
   GripIcon,
   PlusIcon,
   SlidersIcon,
@@ -411,6 +412,14 @@ export function CompareView({
               )}
             </div>
           )}
+          <button
+            type="button"
+            className="btn btn--secondary btn--sm btn--icon-left"
+            onClick={onCopyLink}
+          >
+            <CopyIcon size={13} strokeWidth={2} />
+            <span>Copy link</span>
+          </button>
           <button
             type="button"
             className="btn btn--secondary btn--sm"

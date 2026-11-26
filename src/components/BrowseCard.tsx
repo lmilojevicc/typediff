@@ -15,12 +15,14 @@ import type {
   SpecimenSettings,
 } from "../types";
 import { CheckIcon, PlusIcon, SlidersIcon, StarIcon } from "./Icons";
+import { SampleField } from "./SampleField";
 import { ScalePreview } from "./ScalePreview";
 
 interface BrowseCardProps {
   font: FontEntry;
   mode: ComparisonMode;
   sampleText: string;
+  onSampleChange: (value: string) => void;
   specimen: SpecimenSettings;
   scaleSlots: ScaleSlot[];
   openType: OpenTypeFeatureState;
@@ -36,6 +38,7 @@ export function BrowseCard({
   font,
   mode,
   sampleText,
+  onSampleChange,
   specimen,
   scaleSlots,
   openType,
@@ -85,7 +88,6 @@ export function BrowseCard({
   const commercialBadge = getCommercialBadge(font);
   const openTypeCss = buildOpenTypePresentation(openType);
   const weight = pickClosestWeight(font.weights, specimen.weight);
-  const sample = sampleText.trim();
 
   return (
     <article
@@ -191,13 +193,14 @@ export function BrowseCard({
               compact
             />
           ) : (
-            <p
+            <SampleField
               className="font-card__sample"
-              data-placeholder="No sample set"
+              value={sampleText}
+              onInput={onSampleChange}
+              label={`Sample text, shown in ${font.familyName}`}
+              placeholder="Type to set the sample…"
               style={{
                 fontFamily: `"${font.cssFamily}", system-ui, sans-serif`,
-                // The specimen size is the operator's choice; clamping it made the
-                // Browse slider look dead at the 44px default.
                 fontSize: `${specimen.fontSizePx}px`,
                 lineHeight: String(specimen.lineHeight),
                 fontWeight: weight,
@@ -205,9 +208,7 @@ export function BrowseCard({
                 letterSpacing: `${specimen.letterSpacingEm}em`,
                 ...openTypeCss.style,
               }}
-            >
-              {sample}
-            </p>
+            />
           )}
         </div>
       </div>
