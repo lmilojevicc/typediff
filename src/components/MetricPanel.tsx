@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
+import { pickClosestWeight } from "../lib/bunny";
 import {
   getCachedMetrics,
   measureFontMetrics,
@@ -7,7 +8,6 @@ import {
   percentDelta,
   type FontMetrics,
 } from "../lib/metrics";
-import { pickClosestWeight } from "../lib/bunny";
 import type { CompareColumnOverride, FontEntry } from "../types";
 
 interface MetricPanelProps {
@@ -22,23 +22,25 @@ interface Row {
   metrics: FontMetrics | null;
 }
 
-const ROWS: Array<{
+const DETAIL_ROWS: Array<{
   key: keyof FontMetrics;
   label: string;
-  unit: string;
-  digits: number;
 }> = [
-  { key: "xHeight", label: "x-height", unit: "em", digits: 3 },
-  { key: "capHeight", label: "cap height", unit: "em", digits: 3 },
-  { key: "ascender", label: "ascender", unit: "em", digits: 3 },
-  { key: "descender", label: "descender", unit: "em", digits: 3 },
-  { key: "avgWidth", label: "avg width", unit: "em", digits: 3 },
-  { key: "advanceN", label: "n advance", unit: "em", digits: 3 },
-  { key: "advanceSpace", label: "space", unit: "em", digits: 3 },
-  { key: "lineAscent", label: "line ascent", unit: "em", digits: 3 },
-  { key: "lineDescent", label: "line descent", unit: "em", digits: 3 },
+  { key: "xHeight", label: "x-height" },
+  { key: "capHeight", label: "cap height" },
+  { key: "ascender", label: "ascender" },
+  { key: "descender", label: "descender" },
+  { key: "avgWidth", label: "avg width" },
+  { key: "advanceN", label: "n advance" },
+  { key: "advanceSpace", label: "space" },
+  { key: "lineAscent", label: "line ascent" },
+  { key: "lineDescent", label: "line descent" },
 ];
 
+/**
+ * One compact strip of per-font figures, with the full table behind a disclosure.
+ * Metrics are reference data, not the specimen, so they must never outgrow the fonts.
+ */
 export function MetricPanel({
   fonts,
   overrides,
@@ -46,7 +48,7 @@ export function MetricPanel({
   glyphItalic,
 }: MetricPanelProps): JSX.Element | null {
   const [rows, setRows] = useState<Row[]>([]);
-  const [open, setOpen] = useState(true);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const requests = useMemo(
     () =>
@@ -65,24 +67,22 @@ export function MetricPanel({
 
   useEffect(() => {
     let cancelled = false;
-    const initial = requests.map(({ font, key }) => ({
-      font,
-      metrics: getCachedMetrics(key),
-    }));
-    setRows(initial);
+    setRows(
+      requests.map(({ font, key }) => ({
+        font,
+        metrics: getCachedMetrics(key),
+      })),
+    );
 
     for (const { font, key } of requests) {
       if (getCachedMetrics(key)) continue;
       void measureFontMetrics(key).then((metrics) => {
         if (cancelled || !metrics) return;
-        setRows((prev) => {
-          const next = prev.map((row) =>
+        setRows((prev) =>
+          prev.map((row) =>
             row.font.id === font.id ? { ...row, metrics } : row,
-          );
-          return next.some((row) => row.font.id === font.id)
-            ? next
-            : [...prev, { font, metrics }];
-        });
+          ),
+        );
       });
     }
 
@@ -97,23 +97,55 @@ export function MetricPanel({
   const measured = rows.filter((row) => row.metrics).length;
 
   return (
-    <section className="metric-panel" aria-label="Font metrics">
-      <button
-        type="button"
-        className="metric-panel__toggle"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span className="metric-panel__title">Metrics</span>
-        <span className="metric-panel__hint">
-          {rows.length === 0
-            ? "measuring…"
-            : `${measured} of ${rows.length} measured · em ratios`}
-        </span>
-      </button>
+    <section className="metric-strip" aria-label="Font metrics">
+      <div className="metric-strip__bar">
+        <span className="metric-strip__title">Metrics</span>
 
-      {open && (
-        <div className="metric-panel__scroll">
+        <ul className="metric-strip__chips">
+          {rows.map((row) => {
+            const m = row.metrics;
+            const xDelta =
+              m && reference && m !== reference
+                ? percentDelta(reference.xHeight, m.xHeight)
+                : 0;
+            return (
+              <li key={row.font.id} className="metric-chip">
+                <span className="metric-chip__name">{row.font.familyName}</span>
+                {m ? (
+                  <span className="metric-chip__values tabular">
+                    x {m.xHeight.toFixed(3)} · cap {m.capHeight.toFixed(3)}
+                    {Math.abs(xDelta) >= 1 && (
+                      <span
+                        className={`metric-chip__delta ${xDelta > 0 ? "is-plus" : "is-minus"}`}
+                      >
+                        {xDelta > 0 ? "+" : ""}
+                        {xDelta.toFixed(0)}%
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="metric-chip__values">—</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+
+        <button
+          type="button"
+          className="text-btn metric-strip__toggle"
+          aria-expanded={detailsOpen}
+          onClick={() => setDetailsOpen((v) => !v)}
+        >
+          {detailsOpen ? "Hide" : "Details"}
+          <span className="metric-strip__count tabular">
+            {measured}/{rows.length}
+          </span>
+        </button>
+      </div>
+
+      {detailsOpen && (
+        <div className="metric-strip__details">
           <table className="metric-table">
             <caption className="sr-only">
               Measured font metrics per compared font, in em units, with
@@ -130,7 +162,7 @@ export function MetricPanel({
               </tr>
             </thead>
             <tbody>
-              {ROWS.map((row) => (
+              {DETAIL_ROWS.map((row) => (
                 <tr key={row.key}>
                   <th scope="row">{row.label}</th>
                   {rows.map((entry) => {
@@ -143,17 +175,16 @@ export function MetricPanel({
                       );
                     }
                     const delta =
-                      entry.metrics && reference && entry.metrics !== reference
+                      reference && entry.metrics !== reference
                         ? percentDelta(
                             reference[row.key],
                             entry.metrics[row.key],
                           )
                         : 0;
-                    const shown = Math.abs(delta) >= 1;
                     return (
                       <td key={entry.font.id} className="tabular">
-                        {value.toFixed(row.digits)}
-                        {shown && (
+                        {value.toFixed(3)}
+                        {Math.abs(delta) >= 1 && (
                           <span
                             className={`metric-delta ${delta > 0 ? "is-plus" : "is-minus"}`}
                           >

@@ -67,6 +67,13 @@ interface CompareViewProps {
   onCopyLink: () => void;
 }
 
+interface LayoutRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 interface DragSession {
   id: string;
   pointerId: number;
@@ -110,11 +117,19 @@ export function CompareView({
   const clearedTimerRef = useRef<number | undefined>(undefined);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [poppedStarId, setPoppedStarId] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuWrapRef = useRef<HTMLDivElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
   const pickerWrapRef = useRef<HTMLDivElement>(null);
   const addFontBtnRef = useRef<HTMLButtonElement>(null);
   const pickerInputRef = useRef<HTMLInputElement>(null);
   const columnRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const columnsRef = useRef<HTMLDivElement>(null);
   const prevRectsRef = useRef<Map<string, DOMRect>>(new Map());
+  // Layout boxes in the scroller's content space. Captured after each reorder and on mode
+  // change, never read per pointermove: WAAPI FLIP transforms and scrolling both shift
+  // getBoundingClientRect() while the layout box we want to hit-test against stays put.
+  const layoutRectsRef = useRef<Map<string, LayoutRect>>(new Map());
   const lastSwapRef = useRef<{ pair: string; ts: number }>({ pair: "", ts: 0 });
   const dragSessionRef = useRef<DragSession | null>(null);
   const fontsRef = useRef<FontEntry[]>(fonts);
@@ -125,6 +140,30 @@ export function CompareView({
   const pickerPresence = usePresence(pickerOpen, 160);
   const getFontKey = useCallback((f: FontEntry) => f.id, []);
   const animatedColumns = useAnimatedList(fonts, getFontKey, 160);
+
+  const captureLayout = useCallback((rects?: Map<string, DOMRect>): void => {
+    const container = columnsRef.current;
+    if (!container) return;
+    const box = container.getBoundingClientRect();
+    const source =
+      rects ??
+      new Map(
+        Array.from(columnRefs.current.entries(), ([id, el]) => [
+          id,
+          el.getBoundingClientRect(),
+        ]),
+      );
+    const next = new Map<string, LayoutRect>();
+    for (const [id, rect] of source.entries()) {
+      next.set(id, {
+        left: rect.left - box.left + container.scrollLeft,
+        top: rect.top - box.top + container.scrollTop,
+        right: rect.right - box.left + container.scrollLeft,
+        bottom: rect.bottom - box.top + container.scrollTop,
+      });
+    }
+    layoutRectsRef.current = next;
+  }, []);
 
   useLayoutEffect(() => {
     const prefersReduced =
@@ -190,7 +229,8 @@ export function CompareView({
     }
 
     prevRectsRef.current = nextRects;
-  }, [fonts]);
+    captureLayout(nextRects);
+  }, [fonts, captureLayout]);
 
   useEffect(() => {
     const finishDrag = (event?: PointerEvent): void => {
@@ -255,35 +295,33 @@ export function CompareView({
         document.body.classList.add("is-dragging-column");
       }
 
+      const container = columnsRef.current;
+      if (!container) return;
+      // One read per move, in content space, so scrolling and FLIP transforms cannot skew it.
+      const box = container.getBoundingClientRect();
+      const pointerX = e.clientX - box.left + container.scrollLeft;
+      const pointerY = e.clientY - box.top + container.scrollTop;
+
       if (el) {
         for (const anim of el.getAnimations()) {
           anim.cancel();
         }
-      }
-
-      // Hit-test other columns with live rects (they shift on scroll and resize on a mode
-      // switch). The dragged card moves by pointer delta, so it is never measured here.
-      const liveRects = new Map<string, DOMRect>();
-      for (const other of fontsRef.current) {
-        if (other.id === session.id) continue;
-        const otherEl = columnRefs.current.get(other.id);
-        if (otherEl) {
-          liveRects.set(other.id, otherEl.getBoundingClientRect());
+        const self = layoutRectsRef.current.get(session.id);
+        if (self) {
+          // Position against the *layout* box: it moves with each swap, so a pointer delta
+          // from the gesture start would double-count the reorder and jump the card.
+          const tx = pointerX - (self.left + session.grabOffsetX);
+          const ty = pointerY - (self.top + session.grabOffsetY);
+          el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(1.015)`;
         }
       }
 
-      if (el) {
-        const tx = e.clientX - session.startX;
-        const ty = e.clientY - session.startY;
-        el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(1.015)`;
-      }
-
       for (const other of fontsRef.current) {
         if (other.id === session.id) continue;
-        const r = liveRects.get(other.id);
+        const r = layoutRectsRef.current.get(other.id);
         if (!r) continue;
-        const withinX = e.clientX >= r.left && e.clientX <= r.right;
-        const withinY = e.clientY >= r.top && e.clientY <= r.bottom;
+        const withinX = pointerX >= r.left && pointerX <= r.right;
+        const withinY = pointerY >= r.top && pointerY <= r.bottom;
         if (withinX && withinY) {
           const pair = [session.id, other.id]
             .sort((a, b) => a.localeCompare(b))
@@ -334,7 +372,8 @@ export function CompareView({
       nextRects.set(id, node.getBoundingClientRect());
     }
     prevRectsRef.current = nextRects;
-  }, [mode]);
+    captureLayout(nextRects);
+  }, [mode, captureLayout]);
 
   const closePicker = (restoreFocus: boolean): void => {
     setPickerOpen(false);
@@ -342,6 +381,27 @@ export function CompareView({
       window.setTimeout(() => addFontBtnRef.current?.focus(), 0);
     }
   };
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        menuBtnRef.current?.focus();
+      }
+    };
+    const onPointerDown = (e: PointerEvent): void => {
+      if (!menuWrapRef.current?.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -492,52 +552,80 @@ export function CompareView({
 
         <div className="compare-toolbar__right">
           {fonts.length > 0 && (
-            <div className="compare-toolbar__analysis">
+            <div ref={menuWrapRef} className="menu-wrap">
               <button
+                ref={menuBtnRef}
                 type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={onOpenFit}
+                className="btn btn--secondary btn--sm menu-trigger"
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                onClick={() => setMenuOpen((v) => !v)}
               >
-                Fit text
+                Analyze
+                <span className="menu-trigger__caret" aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={onOpenReflow}
-              >
-                Reflow
-              </button>
-              <button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={onCopyLink}
-              >
-                Copy link
-              </button>
+              {menuOpen && (
+                <div className="menu-panel" role="menu" aria-label="Analysis">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="menu-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenFit();
+                    }}
+                  >
+                    Fit text to width
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="menu-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenReflow();
+                    }}
+                  >
+                    Paragraph reflow
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="menu-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onCopyLink();
+                    }}
+                  >
+                    Copy share link
+                  </button>
+                  <span className="menu-separator" role="separator" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="menu-item menu-item--danger"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setClearedIds(fonts.map((f) => f.id));
+                      if (clearedTimerRef.current !== undefined) {
+                        window.clearTimeout(clearedTimerRef.current);
+                      }
+                      clearedTimerRef.current = window.setTimeout(() => {
+                        setClearedIds(null);
+                        clearedTimerRef.current = undefined;
+                      }, 10000);
+                      onClearAll();
+                    }}
+                  >
+                    Clear all
+                  </button>
+                </div>
+              )}
             </div>
-          )}
-          {fonts.length > 0 && (
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={() => {
-                setClearedIds(fonts.map((f) => f.id));
-                if (clearedTimerRef.current !== undefined) {
-                  window.clearTimeout(clearedTimerRef.current);
-                }
-                clearedTimerRef.current = window.setTimeout(() => {
-                  setClearedIds(null);
-                  clearedTimerRef.current = undefined;
-                }, 10000);
-                onClearAll();
-              }}
-            >
-              Clear all
-            </button>
           )}
           <button
             type="button"
-            className="btn btn--secondary"
+            className="btn btn--secondary btn--sm"
             onClick={onBackToBrowse}
           >
             Browse catalog
@@ -611,6 +699,7 @@ export function CompareView({
         </div>
       ) : (
         <div
+          ref={columnsRef}
           className={`compare-columns ${fonts.length <= 3 ? `compare-columns--fit-${fonts.length}` : "compare-columns--scroll"}`}
         >
           {animatedColumns.map(({ item: font, exiting }, index) => {
