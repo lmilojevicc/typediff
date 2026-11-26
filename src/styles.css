@@ -1007,14 +1007,8 @@ button {
 
 .font-card__sample {
   margin: 0;
-  font-size: 1.75rem;
-  line-height: 1.25;
   overflow-wrap: break-word;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
+  /* No line clamp: at large specimen sizes the sample is the point, not chrome. */
 }
 
 .sidebar-hint {

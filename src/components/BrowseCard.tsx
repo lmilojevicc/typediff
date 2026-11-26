@@ -196,8 +196,10 @@ export function BrowseCard({
               data-placeholder="No sample set"
               style={{
                 fontFamily: `"${font.cssFamily}", system-ui, sans-serif`,
-                fontSize: `${Math.min(specimen.fontSizePx, 32)}px`,
-                lineHeight: String(Math.min(specimen.lineHeight, 1.6)),
+                // The specimen size is the operator's choice; clamping it made the
+                // Browse slider look dead at the 44px default.
+                fontSize: `${specimen.fontSizePx}px`,
+                lineHeight: String(specimen.lineHeight),
                 fontWeight: weight,
                 fontStyle: specimen.italic ? "italic" : "normal",
                 letterSpacing: `${specimen.letterSpacingEm}em`,
