@@ -1,6 +1,7 @@
 import type { CSSProperties, JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
+import { DEFAULT_SAMPLE_TEXT } from "../lib/defaults";
 import {
   formatSourceLabel,
   getCommercialBadge,
@@ -78,7 +79,7 @@ export function BrowseCard({
   const commercialBadge = getCommercialBadge(font);
   const openTypeCss = buildOpenTypePresentation(openType);
   const weight = pickClosestWeight(font.weights, specimen.weight);
-  const sample = sampleText.trim() || "Hamburgefonstiv 0123";
+  const sample = sampleText.trim() || DEFAULT_SAMPLE_TEXT;
 
   return (
     <article

@@ -63,7 +63,8 @@ export const DEFAULT_SCALE_SLOTS: ScaleSlot[] = [
 ];
 
 /** The one line every surface typesets, until the operator replaces it. */
-export const DEFAULT_SAMPLE_TEXT = DEFAULT_SCALE_SLOTS[0].text;
+export const DEFAULT_SAMPLE_TEXT =
+  "The quick brown fox jumps over the lazy dog.";
 
 export const DEFAULT_SPECIMEN_SETTINGS: SpecimenSettings = {
   fontSizePx: 44,

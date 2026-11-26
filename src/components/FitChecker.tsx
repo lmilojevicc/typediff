@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { DEFAULT_SAMPLE_TEXT } from "../lib/defaults";
 import { fitToWidth, charsPerLine, type FitResult } from "../lib/fit";
 import { usePresence } from "../lib/usePresence";
 import type { FontEntry } from "../types";
@@ -57,7 +58,7 @@ export function FitChecker({
         fitToWidth(
           fonts.map((font) => ({
             font,
-            text: text || "Hamburgefonstiv",
+            text: text || DEFAULT_SAMPLE_TEXT,
             weight,
             italic,
             trackingEm,

@@ -1,6 +1,7 @@
 import type { CSSProperties, JSX } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
+import { DEFAULT_SAMPLE_TEXT } from "../lib/defaults";
 import {
   getCachedMetrics,
   measureFontMetrics,
@@ -81,7 +82,7 @@ export function RowCompare({
   }, [rows]);
 
   const reference = rows.find((row) => row.metrics)?.metrics ?? null;
-  const sample = sampleText.trim() || "Hamburgefonstiv 0123";
+  const sample = sampleText.trim() || DEFAULT_SAMPLE_TEXT;
 
   return (
     <section className="row-compare" aria-label="Aligned row comparison">
