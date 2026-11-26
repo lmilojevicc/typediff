@@ -1044,11 +1044,13 @@ html {
 .font-card__sample {
   margin: 0;
   overflow-wrap: break-word;
+  text-wrap: pretty;
   /* No line clamp: at large specimen sizes the sample is the point, not chrome. */
 }
 
 .sidebar-hint {
   margin: 0;
+  text-wrap: pretty;
   font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--color-text-muted);
@@ -1629,6 +1631,7 @@ body:has(.column-fallback) {
 }
 
 .modal-subtitle {
+  text-wrap: pretty;
   margin: 4px 0 0;
   font-size: 0.8125rem;
   color: var(--color-text-secondary);
@@ -1730,6 +1733,7 @@ body:has(.column-fallback) {
 }
 
 .field-hint {
+  text-wrap: pretty;
   margin: 0;
   font-size: 0.8125rem;
   color: var(--color-text-muted);
@@ -2050,6 +2054,16 @@ body:has(.column-fallback) {
     flex-basis: 100%;
     justify-content: flex-start;
     overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+
+  .topbar__center::-webkit-scrollbar {
+    display: none;
+  }
+
+  .topbar__center .segmented {
+    flex: 0 0 auto;
   }
 
   .picker-popover {

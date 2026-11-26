@@ -434,7 +434,7 @@ export function Sidebar({
             {comparisonMode === "rows" ? (
               <div className="controls-stack">
                 <p className="sidebar-hint">
-                  Edit the sample line in the comparison itself.
+                  The sample line is edited in Compare → Rows.
                 </p>
 
                 <div className="slider-field">
