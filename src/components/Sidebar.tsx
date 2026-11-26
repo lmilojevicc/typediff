@@ -40,6 +40,7 @@ interface SidebarProps {
   onWeightChange: (value: WeightFilter) => void;
   italicFilter: ItalicFilter;
   onItalicChange: (value: ItalicFilter) => void;
+  onClearFilters: () => void;
   styleCounts: {
     single: number;
     multiple: number;
@@ -92,6 +93,7 @@ export function Sidebar({
   onWeightChange,
   italicFilter,
   onItalicChange,
+  onClearFilters,
   styleCounts,
   commercialCount,
   nonCommercialCount,
@@ -199,13 +201,24 @@ export function Sidebar({
             {activeFilterCount > 0 && (
               <span className="count-pill tabular">{activeFilterCount}</span>
             )}
-            <span className="sidebar-filters__hint">
-              {activeFilterCount > 0
-                ? "active"
-                : "source · category · license · style"}
-            </span>
+            {activeFilterCount === 0 && (
+              <span className="sidebar-filters__hint">
+                source · category · license · style
+              </span>
+            )}
           </summary>
           <div className="sidebar-filters__body">
+            {activeFilterCount > 0 && (
+              <div className="sidebar-filters__actions">
+                <button
+                  type="button"
+                  className="text-btn"
+                  onClick={onClearFilters}
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
             <div className="sidebar-group">
               <span className="sidebar-label">Source</span>
               <fieldset className="chip-group">

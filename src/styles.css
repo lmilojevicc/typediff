@@ -543,6 +543,21 @@ button {
   color: var(--color-text-muted);
 }
 
+.sidebar-filters__hint {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sidebar-filters__actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 12px 0;
+}
+
 .sidebar-filters__body {
   display: flex;
   flex-direction: column;

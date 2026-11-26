@@ -1112,6 +1112,14 @@ export function App(): JSX.Element {
           onWeightChange={setWeightFilter}
           italicFilter={italicFilter}
           onItalicChange={setItalicFilter}
+          onClearFilters={() => {
+            setSourceFilter("all");
+            setCategoryFilter("all");
+            setLicenseFilter("all");
+            setWeightFilter("all");
+            setItalicFilter("all");
+            setVisibleLimit(PAGE_SIZE);
+          }}
           styleCounts={styleCounts}
           onLicenseChange={(val) => {
             setLicenseFilter(val);
