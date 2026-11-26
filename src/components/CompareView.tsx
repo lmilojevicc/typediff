@@ -13,6 +13,7 @@ import {
   getCommercialBadge,
   loadRemoteFont,
 } from "../lib/fontLoader";
+import type { MetricNormalization } from "../lib/metrics";
 import { useAnimatedList, usePresence } from "../lib/usePresence";
 import type {
   CompareColumnOverride,
@@ -33,6 +34,8 @@ import {
   SlidersIcon,
   StarIcon,
 } from "./Icons";
+import { MetricPanel } from "./MetricPanel";
+import { RowCompare } from "./RowCompare";
 import { ScalePreview } from "./ScalePreview";
 
 interface CompareViewProps {
@@ -57,6 +60,11 @@ interface CompareViewProps {
   onClearAll: () => void;
   onRestore: (ids: string[]) => void;
   onBackToBrowse: () => void;
+  normalization: MetricNormalization;
+  onNormalizationChange: (mode: MetricNormalization) => void;
+  onOpenFit: () => void;
+  onOpenReflow: () => void;
+  onCopyLink: () => void;
 }
 
 interface DragSession {
@@ -90,6 +98,11 @@ export function CompareView({
   onClearAll,
   onRestore,
   onBackToBrowse,
+  normalization,
+  onNormalizationChange,
+  onOpenFit,
+  onOpenReflow,
+  onCopyLink,
 }: CompareViewProps): JSX.Element {
   const [pickerQuery, setPickerQuery] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -382,6 +395,26 @@ export function CompareView({
           <span className="compare-count tabular">
             {fonts.length} {fonts.length === 1 ? "font" : "fonts"} in comparison
           </span>
+          {mode === "rows" && (
+            <label className="mini-control">
+              <span>Match</span>
+              <select
+                className="select-control select-control--sm"
+                value={normalization}
+                onChange={(e) =>
+                  onNormalizationChange(
+                    (e.target as HTMLSelectElement)
+                      .value as MetricNormalization,
+                  )
+                }
+              >
+                <option value="none">font size</option>
+                <option value="x">x-height</option>
+                <option value="cap">cap height</option>
+                <option value="width">width</option>
+              </select>
+            </label>
+          )}
           <div ref={pickerWrapRef} className="add-font-wrap">
             <button
               ref={addFontBtnRef}
@@ -459,6 +492,31 @@ export function CompareView({
 
         <div className="compare-toolbar__right">
           {fonts.length > 0 && (
+            <div className="compare-toolbar__analysis">
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={onOpenFit}
+              >
+                Fit text
+              </button>
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={onOpenReflow}
+              >
+                Reflow
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={onCopyLink}
+              >
+                Copy link
+              </button>
+            </div>
+          )}
+          {fonts.length > 0 && (
             <button
               type="button"
               className="btn btn--ghost"
@@ -487,7 +545,25 @@ export function CompareView({
         </div>
       </div>
 
-      {animatedColumns.length === 0 ? (
+      {fonts.length > 0 && mode !== "rows" && (
+        <MetricPanel
+          fonts={fonts}
+          overrides={overrides}
+          glyphWeight={glyphSettings.weight}
+          glyphItalic={glyphSettings.italic}
+        />
+      )}
+
+      {mode === "rows" && (
+        <RowCompare
+          fonts={fonts}
+          settings={glyphSettings}
+          normalization={normalization}
+          overrides={overrides}
+        />
+      )}
+
+      {mode === "rows" ? null : animatedColumns.length === 0 ? (
         <div className="empty-state">
           <h2>No fonts selected for comparison</h2>
           {clearedIds && clearedIds.length > 0 ? (

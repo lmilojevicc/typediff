@@ -17,7 +17,9 @@ import {
   SunIcon,
   UploadIcon,
 } from "./components/Icons";
+import { FitChecker } from "./components/FitChecker";
 import { OpenTypeEditor } from "./components/OpenTypeEditor";
+import { ReflowDiff } from "./components/ReflowDiff";
 import { ScaleConfigurator } from "./components/ScaleConfigurator";
 import { Sidebar } from "./components/Sidebar";
 import { fetchBunnyCatalog } from "./lib/bunny";
@@ -42,7 +44,9 @@ import {
   getInitialTheme,
   type Theme,
 } from "./lib/theme";
+import type { MetricNormalization } from "./lib/metrics";
 import { useAnimatedList, usePresence } from "./lib/usePresence";
+import { decodeShareState, encodeShareState } from "./lib/urlState";
 import { runViewTransition } from "./lib/viewTransition";
 import type {
   CategoryFilter,
@@ -64,6 +68,8 @@ const SCALE_KEY = "typediff:scale-slots-v2";
 const SIDEBAR_KEY = "typediff:sidebar-collapsed-v1";
 const PAGE_SIZE = 40;
 const MOBILE_QUERY = "(max-width: 60em)";
+const SCALE_BODY_DEFAULT =
+  DEFAULT_SCALE_SLOTS.find((slot) => slot.id === "body")?.text ?? "";
 
 function readSavedStringList(key: string, fallback: string[]): string[] {
   try {
@@ -160,6 +166,14 @@ export function App(): JSX.Element {
   >(null);
   const [openTypeOpen, setOpenTypeOpen] = useState(false);
   const [scaleConfigOpen, setScaleConfigOpen] = useState(false);
+  const [fitOpen, setFitOpen] = useState(false);
+  const [reflowOpen, setReflowOpen] = useState(false);
+  const [normalization, setNormalization] =
+    useState<MetricNormalization>("none");
+  const [linkCopied, setLinkCopied] = useState(false);
+  const pendingShareRef = useRef<Partial<
+    ReturnType<typeof decodeShareState>
+  > | null>(null);
 
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
     typeof window === "undefined"
@@ -426,6 +440,58 @@ export function App(): JSX.Element {
     return map;
   }, [allFonts]);
 
+  useEffect(() => {
+    const shared = pendingShareRef.current;
+    if (!shared || allFonts.length === 0) return;
+    pendingShareRef.current = null;
+
+    if (shared.view) setViewMode(shared.view);
+    if (shared.mode) setComparisonMode(shared.mode);
+    if (shared.norm) setNormalization(shared.norm);
+    if (shared.fonts && shared.fonts.length > 0) {
+      const known = shared.fonts.filter((id) => fontById.has(id));
+      if (known.length > 0) setCompareIds(known);
+    }
+    setGlyphSettings((prev) => ({
+      ...prev,
+      fontSizePx: shared.size ?? prev.fontSizePx,
+      weight: shared.weight ?? prev.weight,
+      letterSpacingEm: shared.tracking ?? prev.letterSpacingEm,
+      italic: shared.italic ?? prev.italic,
+      customSample: shared.sample ?? prev.customSample,
+    }));
+  }, [allFonts, fontById]);
+
+  // Keep the address bar shareable without adding history entries per keystroke.
+  useEffect(() => {
+    if (pendingShareRef.current) return;
+    const timer = window.setTimeout(() => {
+      const hash = encodeShareState({
+        view: viewMode,
+        mode: comparisonMode,
+        fonts: compareIds,
+        size: glyphSettings.fontSizePx,
+        weight: glyphSettings.weight,
+        tracking: glyphSettings.letterSpacingEm,
+        italic: glyphSettings.italic,
+        norm: normalization,
+        sample: glyphSettings.customSample,
+      });
+      window.history.replaceState(null, "", `#${hash}`);
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [
+    viewMode,
+    comparisonMode,
+    compareIds,
+    normalization,
+    glyphSettings.fontSizePx,
+    glyphSettings.weight,
+    glyphSettings.letterSpacingEm,
+    glyphSettings.italic,
+    glyphSettings.customSample,
+  ]);
+
   const licenseCounts = useMemo(() => {
     let commercial = 0;
     let nonCommercial = 0;
@@ -492,6 +558,28 @@ export function App(): JSX.Element {
     for (const f of visibleFonts) merged.set(f.id, f);
     return Array.from(merged.values());
   }, [compareFonts, localFonts, fontshareFonts, visibleFonts]);
+
+  const copyShareLink = async (): Promise<void> => {
+    const hash = encodeShareState({
+      view: viewMode,
+      mode: comparisonMode,
+      fonts: compareIds,
+      size: glyphSettings.fontSizePx,
+      weight: glyphSettings.weight,
+      tracking: glyphSettings.letterSpacingEm,
+      italic: glyphSettings.italic,
+      norm: normalization,
+      sample: glyphSettings.customSample,
+    });
+    const url = `${window.location.origin}${window.location.pathname}#${hash}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1600);
+    } catch {
+      window.history.replaceState(null, "", `#${hash}`);
+    }
+  };
 
   const toggleTheme = (): void => {
     const next: Theme = theme === "light" ? "dark" : "light";
@@ -879,6 +967,14 @@ export function App(): JSX.Element {
             </button>
             <button
               type="button"
+              className={`segmented__btn ${comparisonMode === "rows" ? "is-active" : ""}`}
+              aria-pressed={comparisonMode === "rows"}
+              onClick={() => switchComparisonMode("rows")}
+            >
+              Rows
+            </button>
+            <button
+              type="button"
               className={`segmented__btn ${comparisonMode === "scale" ? "is-active" : ""}`}
               aria-pressed={comparisonMode === "scale"}
               onClick={() => switchComparisonMode("scale")}
@@ -1084,6 +1180,11 @@ export function App(): JSX.Element {
                 onClearAll={() => setCompareIds([])}
                 onRestore={(ids) => setCompareIds(ids)}
                 onBackToBrowse={() => switchViewMode("browse")}
+                normalization={normalization}
+                onNormalizationChange={setNormalization}
+                onOpenFit={() => setFitOpen(true)}
+                onOpenReflow={() => setReflowOpen(true)}
+                onCopyLink={() => void copyShareLink()}
               />
             )}
           </div>
@@ -1173,6 +1274,32 @@ export function App(): JSX.Element {
         onChange={setScaleSlots}
         onClose={() => setScaleConfigOpen(false)}
       />
+
+      <FitChecker
+        open={fitOpen}
+        onClose={() => setFitOpen(false)}
+        fonts={compareFonts}
+        weight={glyphSettings.weight}
+        italic={glyphSettings.italic}
+        trackingEm={glyphSettings.letterSpacingEm}
+        initialText={glyphSettings.customSample}
+      />
+
+      <ReflowDiff
+        open={reflowOpen}
+        onClose={() => setReflowOpen(false)}
+        fonts={compareFonts}
+        weight={glyphSettings.weight}
+        italic={glyphSettings.italic}
+        trackingEm={glyphSettings.letterSpacingEm}
+        initialText={SCALE_BODY_DEFAULT}
+      />
+
+      {linkCopied && (
+        <p className="copy-toast" role="status">
+          Link copied
+        </p>
+      )}
     </div>
   );
 }

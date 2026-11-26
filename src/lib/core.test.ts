@@ -3,6 +3,9 @@ import { pickClosestWeight, rewriteFontFamilyCss } from "./bunny";
 import { DEFAULT_OPENTYPE_STATE, DEFAULT_SCALE_SLOTS } from "./defaults";
 import { formatSourceLabel, getCommercialBadge } from "./fontLoader";
 import { getFontshareCatalog } from "./fontshare";
+import { normalizationScale, percentDelta } from "./metrics";
+import { splitWords } from "./reflow";
+import { decodeShareState, encodeShareState } from "./urlState";
 import { classifyLicense } from "./fontsource";
 import { buildOpenTypePresentation, parseSfntMetadata } from "./opentype";
 
@@ -182,5 +185,112 @@ describe("fontshare catalog & source labels", () => {
         isVariable: false,
       }).label,
     ).toBe("Check License");
+  });
+});
+
+describe("shareable URL state", () => {
+  test("round-trips a comparison and drops local font ids", () => {
+    const encoded = encodeShareState({
+      view: "compare",
+      mode: "rows",
+      fonts: ["google:inter", "fontshare:satoshi", "local:file:brand-1a2b"],
+      size: 32,
+      weight: 600,
+      tracking: -0.01,
+      italic: true,
+      norm: "x",
+      sample: "Handgloves 123",
+    });
+
+    const decoded = decodeShareState(`#${encoded}`);
+    expect(decoded?.view).toBe("compare");
+    expect(decoded?.mode).toBe("rows");
+    expect(decoded?.fonts).toEqual(["google:inter", "fontshare:satoshi"]);
+    expect(decoded?.size).toBe(32);
+    expect(decoded?.weight).toBe(600);
+    expect(decoded?.tracking).toBe(-0.01);
+    expect(decoded?.italic).toBe(true);
+    expect(decoded?.norm).toBe("x");
+    expect(decoded?.sample).toBe("Handgloves 123");
+  });
+
+  test("rejects an unknown version and clamps hostile values", () => {
+    expect(decodeShareState("#v2=1&f=google:inter")).toBeNull();
+
+    const decoded = decodeShareState(
+      "#v1=1&m=explode&s=9999&w=-5&f=../../etc/passwd,google:inter&n=nope",
+    );
+    expect(decoded?.mode).toBeUndefined();
+    expect(decoded?.norm).toBeUndefined();
+    expect(decoded?.size).toBe(160);
+    expect(decoded?.weight).toBe(100);
+    expect(decoded?.fonts).toEqual(["google:inter"]);
+  });
+
+  test("caps the font list so a hand-edited hash cannot blow up the workspace", () => {
+    const many = Array.from({ length: 40 }, (_, i) => `google:font-${i}`).join(
+      ",",
+    );
+    const decoded = decodeShareState(`#v1=1&f=${many}`);
+    expect(decoded?.fonts?.length).toBe(12);
+  });
+});
+
+describe("metric math", () => {
+  const base = {
+    xHeight: 0.5,
+    capHeight: 0.7,
+    ascender: 0.75,
+    descender: 0.2,
+    lineAscent: 0.8,
+    lineDescent: 0.2,
+    advanceN: 0.55,
+    advanceSpace: 0.25,
+    avgWidth: 0.5,
+  };
+
+  test("keeps equal font size unless a parity mode is chosen", () => {
+    expect(
+      normalizationScale({ reference: base, current: base, mode: "none" }),
+    ).toBe(1);
+  });
+
+  test("scales a smaller x-height face up to the reference", () => {
+    const smaller = { ...base, xHeight: 0.4 };
+    const scale = normalizationScale({
+      reference: base,
+      current: smaller,
+      mode: "x",
+    });
+    expect(scale).toBeCloseTo(1.25, 5);
+  });
+
+  test("falls back to 1 rather than returning NaN or an absurd scale", () => {
+    const broken = { ...base, capHeight: 0 };
+    expect(
+      normalizationScale({ reference: base, current: broken, mode: "cap" }),
+    ).toBe(1);
+    const tiny = { ...base, xHeight: 0.01 };
+    expect(
+      normalizationScale({ reference: base, current: tiny, mode: "x" }),
+    ).toBe(3);
+  });
+
+  test("reports signed percentage delta", () => {
+    expect(percentDelta(0.5, 0.55)).toBeCloseTo(10, 5);
+    expect(percentDelta(0.5, 0.45)).toBeCloseTo(-10, 5);
+    expect(percentDelta(0, 0.4)).toBe(0);
+  });
+});
+
+describe("reflow splitting", () => {
+  test("splits on runs of whitespace and keeps order", () => {
+    expect(splitWords("  one   two\tthree\nfour ")).toEqual([
+      "one",
+      "two",
+      "three",
+      "four",
+    ]);
+    expect(splitWords("   ")).toEqual([]);
   });
 });

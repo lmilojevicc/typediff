@@ -24,7 +24,7 @@ export interface FontEntry {
   localOrigin?: "file" | "system";
 }
 
-export type ComparisonMode = "glyphs" | "scale";
+export type ComparisonMode = "glyphs" | "scale" | "rows";
 
 export type ViewMode = "browse" | "compare";
 
