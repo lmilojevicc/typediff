@@ -5,10 +5,10 @@ import type {
   CategoryFilter,
   CollectionFilter,
   ComparisonMode,
-  GlyphSettings,
   LicenseFilter,
   ScaleSlot,
   SourceFilter,
+  SpecimenSettings,
 } from "../types";
 import { CloseIcon, SearchIcon, StarIcon, UploadIcon } from "./Icons";
 
@@ -44,9 +44,9 @@ interface SidebarProps {
   onSystemImport: () => void;
   localStatus: string | null;
   comparisonMode: ComparisonMode;
-  glyphSettings: GlyphSettings;
-  onGlyphSettingsChange: (
-    updater: (prev: GlyphSettings) => GlyphSettings,
+  specimen: SpecimenSettings;
+  onSpecimenChange: (
+    updater: (prev: SpecimenSettings) => SpecimenSettings,
   ) => void;
   scaleSlots: ScaleSlot[];
   onScaleSlotsReset: (slots: ScaleSlot[]) => void;
@@ -85,8 +85,8 @@ export function Sidebar({
   onSystemImport,
   localStatus,
   comparisonMode,
-  glyphSettings,
-  onGlyphSettingsChange,
+  specimen,
+  onSpecimenChange,
   scaleSlots,
   onScaleSlotsReset,
   onOpenScaleConfig,
@@ -345,45 +345,30 @@ export function Sidebar({
         <div className="sidebar-group">
           <div className="sidebar-label-row">
             <span className="sidebar-label">
-              {comparisonMode === "glyphs"
-                ? "Glyph Controls"
-                : "Scale & Paragraphs"}
+              {comparisonMode === "rows" ? "Specimen" : "Scale & Paragraphs"}
             </span>
           </div>
 
           <div className="sidebar-panel" key={comparisonMode}>
-            {comparisonMode === "glyphs" ? (
+            {comparisonMode === "rows" ? (
               <div className="controls-stack">
-                <label className="field-block">
-                  <span className="field-block__label">Sample text</span>
-                  <textarea
-                    className="text-input textarea-input"
-                    rows={3}
-                    value={glyphSettings.customSample}
-                    onInput={(e) =>
-                      onGlyphSettingsChange((s) => ({
-                        ...s,
-                        customSample: (e.target as HTMLTextAreaElement).value,
-                      }))
-                    }
-                  />
-                </label>
+                <p className="sidebar-hint">
+                  Edit the sample line in the comparison itself.
+                </p>
 
                 <label className="slider-field">
                   <div className="slider-field__head">
                     <span>Size</span>
-                    <span className="tabular">
-                      {glyphSettings.fontSizePx}px
-                    </span>
+                    <span className="tabular">{specimen.fontSizePx}px</span>
                   </div>
                   <input
                     type="range"
                     min={14}
-                    max={64}
+                    max={96}
                     step={1}
-                    value={glyphSettings.fontSizePx}
+                    value={specimen.fontSizePx}
                     onInput={(e) =>
-                      onGlyphSettingsChange((s) => ({
+                      onSpecimenChange((s) => ({
                         ...s,
                         fontSizePx: Number(
                           (e.target as HTMLInputElement).value,
@@ -396,16 +381,16 @@ export function Sidebar({
                 <label className="slider-field">
                   <div className="slider-field__head">
                     <span>Weight</span>
-                    <span className="tabular">{glyphSettings.weight}</span>
+                    <span className="tabular">{specimen.weight}</span>
                   </div>
                   <input
                     type="range"
                     min={100}
                     max={900}
                     step={100}
-                    value={glyphSettings.weight}
+                    value={specimen.weight}
                     onInput={(e) =>
-                      onGlyphSettingsChange((s) => ({
+                      onSpecimenChange((s) => ({
                         ...s,
                         weight: Number((e.target as HTMLInputElement).value),
                       }))
@@ -417,7 +402,7 @@ export function Sidebar({
                   <div className="slider-field__head">
                     <span>Line height</span>
                     <span className="tabular">
-                      {glyphSettings.lineHeight.toFixed(2)}
+                      {specimen.lineHeight.toFixed(2)}
                     </span>
                   </div>
                   <input
@@ -425,9 +410,9 @@ export function Sidebar({
                     min={1.0}
                     max={2.2}
                     step={0.05}
-                    value={glyphSettings.lineHeight}
+                    value={specimen.lineHeight}
                     onInput={(e) =>
-                      onGlyphSettingsChange((s) => ({
+                      onSpecimenChange((s) => ({
                         ...s,
                         lineHeight: Number(
                           (e.target as HTMLInputElement).value,
@@ -441,7 +426,7 @@ export function Sidebar({
                   <div className="slider-field__head">
                     <span>Tracking</span>
                     <span className="tabular">
-                      {glyphSettings.letterSpacingEm.toFixed(3)}em
+                      {specimen.letterSpacingEm.toFixed(3)}em
                     </span>
                   </div>
                   <input
@@ -449,9 +434,9 @@ export function Sidebar({
                     min={-0.05}
                     max={0.2}
                     step={0.005}
-                    value={glyphSettings.letterSpacingEm}
+                    value={specimen.letterSpacingEm}
                     onInput={(e) =>
-                      onGlyphSettingsChange((s) => ({
+                      onSpecimenChange((s) => ({
                         ...s,
                         letterSpacingEm: Number(
                           (e.target as HTMLInputElement).value,
@@ -465,63 +450,9 @@ export function Sidebar({
                   <label className="checkbox-inline">
                     <input
                       type="checkbox"
-                      checked={glyphSettings.showUppercase}
+                      checked={specimen.italic}
                       onChange={(e) =>
-                        onGlyphSettingsChange((s) => ({
-                          ...s,
-                          showUppercase: (e.target as HTMLInputElement).checked,
-                        }))
-                      }
-                    />
-                    <span>A–Z</span>
-                  </label>
-                  <label className="checkbox-inline">
-                    <input
-                      type="checkbox"
-                      checked={glyphSettings.showLowercase}
-                      onChange={(e) =>
-                        onGlyphSettingsChange((s) => ({
-                          ...s,
-                          showLowercase: (e.target as HTMLInputElement).checked,
-                        }))
-                      }
-                    />
-                    <span>a–z</span>
-                  </label>
-                  <label className="checkbox-inline">
-                    <input
-                      type="checkbox"
-                      checked={glyphSettings.showNumbersSymbols}
-                      onChange={(e) =>
-                        onGlyphSettingsChange((s) => ({
-                          ...s,
-                          showNumbersSymbols: (e.target as HTMLInputElement)
-                            .checked,
-                        }))
-                      }
-                    />
-                    <span>0–9 &amp; Sym</span>
-                  </label>
-                  <label className="checkbox-inline">
-                    <input
-                      type="checkbox"
-                      checked={glyphSettings.showConfusables}
-                      onChange={(e) =>
-                        onGlyphSettingsChange((s) => ({
-                          ...s,
-                          showConfusables: (e.target as HTMLInputElement)
-                            .checked,
-                        }))
-                      }
-                    />
-                    <span>Pairs</span>
-                  </label>
-                  <label className="checkbox-inline">
-                    <input
-                      type="checkbox"
-                      checked={glyphSettings.italic}
-                      onChange={(e) =>
-                        onGlyphSettingsChange((s) => ({
+                        onSpecimenChange((s) => ({
                           ...s,
                           italic: (e.target as HTMLInputElement).checked,
                         }))

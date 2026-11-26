@@ -9,11 +9,17 @@ import {
   type FontMetrics,
   type MetricNormalization,
 } from "../lib/metrics";
-import type { CompareColumnOverride, FontEntry, GlyphSettings } from "../types";
+import type {
+  CompareColumnOverride,
+  FontEntry,
+  SpecimenSettings,
+} from "../types";
 
 interface RowCompareProps {
   fonts: FontEntry[];
-  settings: GlyphSettings;
+  settings: SpecimenSettings;
+  sampleText: string;
+  onSampleChange: (value: string) => void;
   normalization: MetricNormalization;
   overrides: Record<string, CompareColumnOverride>;
 }
@@ -28,6 +34,8 @@ interface RowState {
 export function RowCompare({
   fonts,
   settings,
+  sampleText,
+  onSampleChange,
   normalization,
   overrides,
 }: RowCompareProps): JSX.Element {
@@ -73,10 +81,24 @@ export function RowCompare({
   }, [rows]);
 
   const reference = rows.find((row) => row.metrics)?.metrics ?? null;
-  const sample = settings.customSample.trim() || "Hamburgefonstiv 0123";
+  const sample = sampleText.trim() || "Hamburgefonstiv 0123";
 
   return (
     <section className="row-compare" aria-label="Aligned row comparison">
+      <label className="rows-sample">
+        <span className="rows-sample__label">Sample</span>
+        <textarea
+          className="text-input textarea-input rows-sample__input"
+          rows={2}
+          value={sampleText}
+          spellcheck={false}
+          placeholder="Type the line every font should set…"
+          onInput={(e) =>
+            onSampleChange((e.target as HTMLTextAreaElement).value)
+          }
+        />
+      </label>
+
       {rows.length === 0 ? (
         <p className="row-compare__empty">
           Add fonts to compare them on a shared baseline.

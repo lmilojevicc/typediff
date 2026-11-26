@@ -19,11 +19,10 @@ import type {
   CompareColumnOverride,
   ComparisonMode,
   FontEntry,
-  GlyphSettings,
+  SpecimenSettings,
   OpenTypeFeatureState,
   ScaleSlot,
 } from "../types";
-import { GlyphPreview } from "./GlyphPreview";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -43,7 +42,9 @@ interface CompareViewProps {
   allFonts: FontEntry[];
   favorites: Set<string>;
   mode: ComparisonMode;
-  glyphSettings: GlyphSettings;
+  specimen: SpecimenSettings;
+  sampleText: string;
+  onSampleChange: (value: string) => void;
   scaleSlots: ScaleSlot[];
   globalOpenType: OpenTypeFeatureState;
   overrides: Record<string, CompareColumnOverride>;
@@ -91,7 +92,9 @@ export function CompareView({
   allFonts,
   favorites,
   mode,
-  glyphSettings,
+  specimen,
+  sampleText,
+  onSampleChange,
   scaleSlots,
   globalOpenType,
   overrides,
@@ -633,19 +636,21 @@ export function CompareView({
         </div>
       </div>
 
-      {fonts.length > 0 && mode !== "rows" && (
+      {fonts.length > 0 && mode === "scale" && (
         <MetricPanel
           fonts={fonts}
           overrides={overrides}
-          glyphWeight={glyphSettings.weight}
-          glyphItalic={glyphSettings.italic}
+          specimenWeight={specimen.weight}
+          specimenItalic={specimen.italic}
         />
       )}
 
       {mode === "rows" && (
         <RowCompare
           fonts={fonts}
-          settings={glyphSettings}
+          settings={specimen}
+          sampleText={sampleText}
+          onSampleChange={onSampleChange}
           normalization={normalization}
           overrides={overrides}
         />
@@ -841,53 +846,16 @@ export function CompareView({
                   </div>
 
                   <div className="compare-column__controls">
-                    {mode === "glyphs" && (
-                      <label className="mini-control">
-                        <span>Weight</span>
-                        <select
-                          className="select-control select-control--sm"
-                          value={pickClosestWeight(
-                            font.weights,
-                            colOverride.weight ?? glyphSettings.weight,
-                          )}
-                          onChange={(e) =>
-                            onUpdateOverride(font.id, {
-                              weight: Number(
-                                (e.target as HTMLSelectElement).value,
-                              ),
-                            })
-                          }
-                        >
-                          {font.weights.map((w) => (
-                            <option key={w} value={w}>
-                              {w}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-
                     {supportsItalic && (
                       <button
                         type="button"
-                        className={`mini-toggle ${
-                          (colOverride.italic ??
-                          (mode === "glyphs" ? glyphSettings.italic : false))
-                            ? "is-active"
-                            : ""
-                        }`}
-                        aria-pressed={
-                          colOverride.italic ??
-                          (mode === "glyphs" ? glyphSettings.italic : false)
-                        }
-                        onClick={() => {
-                          const current =
-                            colOverride.italic ??
-                            (mode === "glyphs" ? glyphSettings.italic : false);
+                        className={`mini-toggle ${colOverride.italic ? "is-active" : ""}`}
+                        aria-pressed={Boolean(colOverride.italic)}
+                        onClick={() =>
                           onUpdateOverride(font.id, {
-                            italic: !current,
-                          });
-                        }}
+                            italic: !colOverride.italic,
+                          })
+                        }
                       >
                         Italic
                       </button>
@@ -908,22 +876,12 @@ export function CompareView({
 
                 <div className="compare-column__body">
                   <div className="specimen-panel" key={mode}>
-                    {mode === "glyphs" ? (
-                      <GlyphPreview
-                        font={font}
-                        settings={glyphSettings}
-                        openType={colOpenType}
-                        overrideWeight={colOverride.weight}
-                        overrideItalic={colOverride.italic}
-                      />
-                    ) : (
-                      <ScalePreview
-                        font={font}
-                        slots={scaleSlots}
-                        openType={colOpenType}
-                        overrideItalic={colOverride.italic}
-                      />
-                    )}
+                    <ScalePreview
+                      font={font}
+                      slots={scaleSlots}
+                      openType={colOpenType}
+                      overrideItalic={colOverride.italic}
+                    />
                   </div>
                 </div>
               </article>

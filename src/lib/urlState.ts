@@ -17,7 +17,7 @@ export interface SharedState {
   sample: string;
 }
 
-const MODES: ComparisonMode[] = ["glyphs", "scale", "rows"];
+const MODES: ComparisonMode[] = ["rows", "scale"];
 const VIEWS: ViewMode[] = ["browse", "compare"];
 const NORMS: MetricNormalization[] = ["none", "x", "cap", "width"];
 const FONT_ID = /^[a-z]+:[a-z0-9._-]+$/i;

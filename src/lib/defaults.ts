@@ -1,26 +1,8 @@
-import type { GlyphSettings, OpenTypeFeatureState, ScaleSlot } from "../types";
-
-export const DEFAULT_GLYPH_SETTINGS: GlyphSettings = {
-  fontSizePx: 26,
-  lineHeight: 1.45,
-  letterSpacingEm: 0,
-  weight: 400,
-  italic: false,
-  showUppercase: true,
-  showLowercase: true,
-  showNumbersSymbols: true,
-  showConfusables: true,
-  customSample:
-    "The quick brown fox jumps over 12 lazy dogs — “0O 1lI” & $98.50!",
-};
-
-export const GLYPH_STRINGS = {
-  uppercase: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-  lowercase: "abcdefghijklmnopqrstuvwxyz",
-  numbersSymbols: "0123456789  !@#$%^&*()_+-=[]{}|;:'\",.<>/?~`\\",
-  confusables:
-    "0O  1lI|  rn m  vv w  S5 Z2 B8  “Quotes” ‘Single’ — – … -> != >= ===",
-};
+import type {
+  OpenTypeFeatureState,
+  ScaleSlot,
+  SpecimenSettings,
+} from "../types";
 
 export const DEFAULT_SCALE_SLOTS: ScaleSlot[] = [
   {
@@ -79,6 +61,17 @@ export const DEFAULT_SCALE_SLOTS: ScaleSlot[] = [
     text: "Sphinx of black quartz, judge my vow — 1234567890",
   },
 ];
+
+/** The one line every surface typesets, until the operator replaces it. */
+export const DEFAULT_SAMPLE_TEXT = DEFAULT_SCALE_SLOTS[0].text;
+
+export const DEFAULT_SPECIMEN_SETTINGS: SpecimenSettings = {
+  fontSizePx: 44,
+  lineHeight: 1.15,
+  letterSpacingEm: -0.01,
+  weight: 400,
+  italic: false,
+};
 
 export const DEFAULT_OPENTYPE_STATE: OpenTypeFeatureState = {
   liga: true,

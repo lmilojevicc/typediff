@@ -24,7 +24,7 @@ export interface FontEntry {
   localOrigin?: "file" | "system";
 }
 
-export type ComparisonMode = "glyphs" | "scale" | "rows";
+export type ComparisonMode = "rows" | "scale";
 
 export type ViewMode = "browse" | "compare";
 
@@ -37,17 +37,12 @@ export type CategoryFilter = "all" | FontCategory;
 
 export type LicenseFilter = "all" | CommercialStatus;
 
-export interface GlyphSettings {
+export interface SpecimenSettings {
   fontSizePx: number;
   lineHeight: number;
   letterSpacingEm: number;
   weight: number;
   italic: boolean;
-  showUppercase: boolean;
-  showLowercase: boolean;
-  showNumbersSymbols: boolean;
-  showConfusables: boolean;
-  customSample: string;
 }
 
 export interface ScaleSlot {

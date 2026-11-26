@@ -1,26 +1,23 @@
-import type { JSX } from "preact";
+import type { CSSProperties, JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { pickClosestWeight } from "../lib/bunny";
 import {
   formatSourceLabel,
   getCommercialBadge,
   loadRemoteFont,
 } from "../lib/fontLoader";
+import { buildOpenTypePresentation } from "../lib/opentype";
 import type {
-  ComparisonMode,
   FontEntry,
-  GlyphSettings,
   OpenTypeFeatureState,
-  ScaleSlot,
+  SpecimenSettings,
 } from "../types";
-import { GlyphPreview } from "./GlyphPreview";
 import { CheckIcon, PlusIcon, SlidersIcon, StarIcon } from "./Icons";
-import { ScalePreview } from "./ScalePreview";
 
 interface BrowseCardProps {
   font: FontEntry;
-  mode: ComparisonMode;
-  glyphSettings: GlyphSettings;
-  scaleSlots: ScaleSlot[];
+  sampleText: string;
+  specimen: SpecimenSettings;
   openType: OpenTypeFeatureState;
   hasCustomOpenType?: boolean;
   isFavorite: boolean;
@@ -32,9 +29,8 @@ interface BrowseCardProps {
 
 export function BrowseCard({
   font,
-  mode,
-  glyphSettings,
-  scaleSlots,
+  sampleText,
+  specimen,
   openType,
   hasCustomOpenType = false,
   isFavorite,
@@ -80,6 +76,9 @@ export function BrowseCard({
 
   const sourceLabel = formatSourceLabel(font);
   const commercialBadge = getCommercialBadge(font);
+  const openTypeCss = buildOpenTypePresentation(openType);
+  const weight = pickClosestWeight(font.weights, specimen.weight);
+  const sample = sampleText.trim() || "Hamburgefonstiv 0123";
 
   return (
     <article
@@ -176,22 +175,21 @@ export function BrowseCard({
       </header>
 
       <div className="font-card__preview">
-        <div className="specimen-panel" key={mode}>
-          {mode === "glyphs" ? (
-            <GlyphPreview
-              font={font}
-              settings={glyphSettings}
-              openType={openType}
-              compact
-            />
-          ) : (
-            <ScalePreview
-              font={font}
-              slots={scaleSlots}
-              openType={openType}
-              compact
-            />
-          )}
+        <div className="specimen-panel">
+          <p
+            className="font-card__sample"
+            style={{
+              fontFamily: `"${font.cssFamily}", system-ui, sans-serif`,
+              fontSize: `${Math.min(specimen.fontSizePx, 32)}px`,
+              lineHeight: String(Math.min(specimen.lineHeight, 1.6)),
+              fontWeight: weight,
+              fontStyle: specimen.italic ? "italic" : "normal",
+              letterSpacing: `${specimen.letterSpacingEm}em`,
+              ...(openTypeCss.style as CSSProperties),
+            }}
+          >
+            {sample}
+          </p>
         </div>
       </div>
     </article>

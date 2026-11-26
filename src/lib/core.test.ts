@@ -227,6 +227,11 @@ describe("shareable URL state", () => {
     expect(decoded?.fonts).toEqual(["google:inter"]);
   });
 
+  test("drops a mode that no longer exists instead of guessing", () => {
+    expect(decodeShareState("#v1=1&m=glyphs")?.mode).toBeUndefined();
+    expect(decodeShareState("#v1=1&m=scale")?.mode).toBe("scale");
+  });
+
   test("caps the font list so a hand-edited hash cannot blow up the workspace", () => {
     const many = Array.from({ length: 40 }, (_, i) => `google:font-${i}`).join(
       ",",

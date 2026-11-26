@@ -124,11 +124,14 @@ export function FitChecker({
               </label>
               <label className="control-cell control-cell--grow">
                 <span>Sample text</span>
-                <input
-                  type="text"
-                  className="text-input"
+                <textarea
+                  className="text-input textarea-input fit-text"
+                  rows={3}
                   value={text}
-                  onInput={(e) => setText((e.target as HTMLInputElement).value)}
+                  spellcheck={false}
+                  onInput={(e) =>
+                    setText((e.target as HTMLTextAreaElement).value)
+                  }
                 />
               </label>
             </div>

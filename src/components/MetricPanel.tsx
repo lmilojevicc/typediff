@@ -13,8 +13,8 @@ import type { CompareColumnOverride, FontEntry } from "../types";
 interface MetricPanelProps {
   fonts: FontEntry[];
   overrides: Record<string, CompareColumnOverride>;
-  glyphWeight: number;
-  glyphItalic: boolean;
+  specimenWeight: number;
+  specimenItalic: boolean;
 }
 
 interface Row {
@@ -44,8 +44,8 @@ const DETAIL_ROWS: Array<{
 export function MetricPanel({
   fonts,
   overrides,
-  glyphWeight,
-  glyphItalic,
+  specimenWeight,
+  specimenItalic,
 }: MetricPanelProps): JSX.Element | null {
   const [rows, setRows] = useState<Row[]>([]);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -56,13 +56,14 @@ export function MetricPanel({
         const override = overrides[font.id];
         const weight = pickClosestWeight(
           font.weights,
-          override?.weight ?? glyphWeight,
+          override?.weight ?? specimenWeight,
         );
         const italic =
-          (override?.italic ?? glyphItalic) && font.styles.includes("italic");
+          (override?.italic ?? specimenItalic) &&
+          font.styles.includes("italic");
         return { font, key: metricsKeyForFont(font, weight, italic) };
       }),
-    [fonts, overrides, glyphWeight, glyphItalic],
+    [fonts, overrides, specimenWeight, specimenItalic],
   );
 
   useEffect(() => {

@@ -25,9 +25,10 @@ import { Sidebar } from "./components/Sidebar";
 import { fetchBunnyCatalog } from "./lib/bunny";
 import {
   DEFAULT_COMPARE_IDS,
-  DEFAULT_GLYPH_SETTINGS,
   DEFAULT_OPENTYPE_STATE,
+  DEFAULT_SAMPLE_TEXT,
   DEFAULT_SCALE_SLOTS,
+  DEFAULT_SPECIMEN_SETTINGS,
 } from "./lib/defaults";
 import { getFontshareCatalog } from "./lib/fontshare";
 import { getCommercialBadge } from "./lib/fontLoader";
@@ -54,7 +55,7 @@ import type {
   CompareColumnOverride,
   ComparisonMode,
   FontEntry,
-  GlyphSettings,
+  SpecimenSettings,
   LicenseFilter,
   OpenTypeFeatureState,
   ScaleSlot,
@@ -65,6 +66,8 @@ import type {
 const FAVORITES_KEY = "typediff:favorites-v1";
 const COMPARE_KEY = "typediff:compare-v1";
 const SCALE_KEY = "typediff:scale-slots-v2";
+const SAMPLE_KEY = "typediff:sample-text-v1";
+const SPECIMEN_KEY = "typediff:specimen-v1";
 const SIDEBAR_KEY = "typediff:sidebar-collapsed-v1";
 const PAGE_SIZE = 40;
 const MOBILE_QUERY = "(max-width: 60em)";
@@ -129,8 +132,7 @@ export function App(): JSX.Element {
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
   const [viewMode, setViewMode] = useState<ViewMode>("browse");
-  const [comparisonMode, setComparisonMode] =
-    useState<ComparisonMode>("glyphs");
+  const [comparisonMode, setComparisonMode] = useState<ComparisonMode>("rows");
   const [collectionFilter, setCollectionFilter] =
     useState<CollectionFilter>("all");
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
@@ -149,8 +151,33 @@ export function App(): JSX.Element {
     Record<string, CompareColumnOverride>
   >({});
 
-  const [glyphSettings, setGlyphSettings] = useState<GlyphSettings>(
-    DEFAULT_GLYPH_SETTINGS,
+  const [specimen, setSpecimen] = useState(() => {
+    try {
+      const raw = localStorage.getItem(SPECIMEN_KEY);
+      if (!raw) return DEFAULT_SPECIMEN_SETTINGS;
+      const parsed = JSON.parse(raw) as Partial<SpecimenSettings>;
+      return {
+        fontSizePx:
+          typeof parsed.fontSizePx === "number"
+            ? Math.min(160, Math.max(8, parsed.fontSizePx))
+            : DEFAULT_SPECIMEN_SETTINGS.fontSizePx,
+        lineHeight:
+          typeof parsed.lineHeight === "number"
+            ? Math.min(3, Math.max(0.8, parsed.lineHeight))
+            : DEFAULT_SPECIMEN_SETTINGS.lineHeight,
+        letterSpacingEm:
+          typeof parsed.letterSpacingEm === "number"
+            ? Math.min(0.5, Math.max(-0.2, parsed.letterSpacingEm))
+            : DEFAULT_SPECIMEN_SETTINGS.letterSpacingEm,
+        weight: typeof parsed.weight === "number" ? parsed.weight : 400,
+        italic: Boolean(parsed.italic),
+      };
+    } catch {
+      return DEFAULT_SPECIMEN_SETTINGS;
+    }
+  });
+  const [sampleText, setSampleText] = useState(
+    () => localStorage.getItem(SAMPLE_KEY) ?? DEFAULT_SAMPLE_TEXT,
   );
   const [scaleSlots, setScaleSlots] =
     useState<ScaleSlot[]>(readSavedScaleSlots);
@@ -367,6 +394,22 @@ export function App(): JSX.Element {
   }, [scaleSlots]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(SPECIMEN_KEY, JSON.stringify(specimen));
+    } catch {
+      // ignore
+    }
+  }, [specimen]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAMPLE_KEY, sampleText);
+    } catch {
+      // ignore
+    }
+  }, [sampleText]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       const target = e.target as HTMLElement | null;
       const isInput =
@@ -452,14 +495,14 @@ export function App(): JSX.Element {
       const known = shared.fonts.filter((id) => fontById.has(id));
       if (known.length > 0) setCompareIds(known);
     }
-    setGlyphSettings((prev) => ({
+    setSpecimen((prev) => ({
       ...prev,
       fontSizePx: shared.size ?? prev.fontSizePx,
       weight: shared.weight ?? prev.weight,
       letterSpacingEm: shared.tracking ?? prev.letterSpacingEm,
       italic: shared.italic ?? prev.italic,
-      customSample: shared.sample ?? prev.customSample,
     }));
+    if (shared.sample) setSampleText(shared.sample);
   }, [allFonts, fontById]);
 
   // Keep the address bar shareable without adding history entries per keystroke.
@@ -470,12 +513,12 @@ export function App(): JSX.Element {
         view: viewMode,
         mode: comparisonMode,
         fonts: compareIds,
-        size: glyphSettings.fontSizePx,
-        weight: glyphSettings.weight,
-        tracking: glyphSettings.letterSpacingEm,
-        italic: glyphSettings.italic,
+        size: specimen.fontSizePx,
+        weight: specimen.weight,
+        tracking: specimen.letterSpacingEm,
+        italic: specimen.italic,
         norm: normalization,
-        sample: glyphSettings.customSample,
+        sample: sampleText.trim(),
       });
       window.history.replaceState(null, "", `#${hash}`);
     }, 400);
@@ -485,11 +528,11 @@ export function App(): JSX.Element {
     comparisonMode,
     compareIds,
     normalization,
-    glyphSettings.fontSizePx,
-    glyphSettings.weight,
-    glyphSettings.letterSpacingEm,
-    glyphSettings.italic,
-    glyphSettings.customSample,
+    specimen.fontSizePx,
+    specimen.weight,
+    specimen.letterSpacingEm,
+    specimen.italic,
+    sampleText,
   ]);
 
   const licenseCounts = useMemo(() => {
@@ -564,12 +607,12 @@ export function App(): JSX.Element {
       view: viewMode,
       mode: comparisonMode,
       fonts: compareIds,
-      size: glyphSettings.fontSizePx,
-      weight: glyphSettings.weight,
-      tracking: glyphSettings.letterSpacingEm,
-      italic: glyphSettings.italic,
+      size: specimen.fontSizePx,
+      weight: specimen.weight,
+      tracking: specimen.letterSpacingEm,
+      italic: specimen.italic,
       norm: normalization,
-      sample: glyphSettings.customSample,
+      sample: sampleText.trim(),
     });
     const url = `${window.location.origin}${window.location.pathname}#${hash}`;
     try {
@@ -874,9 +917,8 @@ export function App(): JSX.Element {
             <BrowseCard
               key={font.id}
               font={font}
-              mode={comparisonMode}
-              glyphSettings={glyphSettings}
-              scaleSlots={scaleSlots}
+              sampleText={sampleText}
+              specimen={specimen}
               openType={columnOverrides[font.id]?.openType ?? globalOpenType}
               hasCustomOpenType={Boolean(columnOverrides[font.id]?.openType)}
               isFavorite={favorites.has(font.id)}
@@ -957,14 +999,6 @@ export function App(): JSX.Element {
 
           <fieldset className="segmented">
             <legend className="sr-only">Specimen mode</legend>
-            <button
-              type="button"
-              className={`segmented__btn ${comparisonMode === "glyphs" ? "is-active" : ""}`}
-              aria-pressed={comparisonMode === "glyphs"}
-              onClick={() => switchComparisonMode("glyphs")}
-            >
-              Glyphs
-            </button>
             <button
               type="button"
               className={`segmented__btn ${comparisonMode === "rows" ? "is-active" : ""}`}
@@ -1068,8 +1102,8 @@ export function App(): JSX.Element {
           onSystemImport={() => void handleSystemImport()}
           localStatus={localStatus}
           comparisonMode={comparisonMode}
-          glyphSettings={glyphSettings}
-          onGlyphSettingsChange={setGlyphSettings}
+          specimen={specimen}
+          onSpecimenChange={setSpecimen}
           scaleSlots={scaleSlots}
           onScaleSlotsReset={setScaleSlots}
           onOpenScaleConfig={() => setScaleConfigOpen(true)}
@@ -1157,7 +1191,9 @@ export function App(): JSX.Element {
                 allFonts={allFonts}
                 favorites={favorites}
                 mode={comparisonMode}
-                glyphSettings={glyphSettings}
+                specimen={specimen}
+                sampleText={sampleText}
+                onSampleChange={setSampleText}
                 scaleSlots={scaleSlots}
                 globalOpenType={globalOpenType}
                 overrides={columnOverrides}
@@ -1279,20 +1315,20 @@ export function App(): JSX.Element {
         open={fitOpen}
         onClose={() => setFitOpen(false)}
         fonts={compareFonts}
-        weight={glyphSettings.weight}
-        italic={glyphSettings.italic}
-        trackingEm={glyphSettings.letterSpacingEm}
-        initialText={glyphSettings.customSample}
+        weight={specimen.weight}
+        italic={specimen.italic}
+        trackingEm={specimen.letterSpacingEm}
+        initialText={sampleText}
       />
 
       <ReflowDiff
         open={reflowOpen}
         onClose={() => setReflowOpen(false)}
         fonts={compareFonts}
-        weight={glyphSettings.weight}
-        italic={glyphSettings.italic}
-        trackingEm={glyphSettings.letterSpacingEm}
-        initialText={SCALE_BODY_DEFAULT}
+        weight={specimen.weight}
+        italic={specimen.italic}
+        trackingEm={specimen.letterSpacingEm}
+        initialText={sampleText.trim() || SCALE_BODY_DEFAULT}
       />
 
       {linkCopied && (
