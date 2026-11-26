@@ -2,6 +2,7 @@ import type { JSX } from "preact";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -115,7 +116,39 @@ export function CompareView({
 
   const pickerPresence = usePresence(pickerOpen, 160);
   const getFontKey = useCallback((f: FontEntry) => f.id, []);
-  const animatedColumns = useAnimatedList(fonts, getFontKey, 160);
+  const animatedColumns = useAnimatedList(fonts, getFontKey, 150);
+
+  const prevColumnRectsRef = useRef<Map<string, DOMRect>>(new Map());
+
+  // A grid track or a flex line cannot be transitioned when an item is removed, and a class
+  // added in the same frame as the reflow is skipped. FLIP the survivors instead: they slide
+  // into the gap that closes, without depending on when the class lands.
+  useLayoutEffect(() => {
+    const container = columnsRef.current;
+    if (!container) return;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const next = new Map<string, DOMRect>();
+    for (const el of container.querySelectorAll<HTMLElement>(
+      ".compare-column",
+    )) {
+      const id = el.dataset.fontId;
+      if (!id) continue;
+      const rect = el.getBoundingClientRect();
+      next.set(id, rect);
+      const previous = prevColumnRectsRef.current.get(id);
+      if (reduced || !previous) continue;
+      const dx = previous.left - rect.left;
+      const dy = previous.top - rect.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+      el.animate(
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+        { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+      );
+    }
+    prevColumnRectsRef.current = next;
+  }, [animatedColumns]);
 
   const closePicker = (restoreFocus: boolean): void => {
     setPickerOpen(false);
@@ -463,7 +496,7 @@ export function CompareView({
       ) : (
         <div
           ref={columnsRef}
-          className={`compare-columns ${fonts.length <= 3 ? `compare-columns--fit-${fonts.length}` : "compare-columns--scroll"}`}
+          className={`compare-columns ${fonts.length > 3 ? "compare-columns--scroll" : ""}`}
         >
           {animatedColumns.map(({ item: font, exiting }, index) => {
             const colOverride = overrides[font.id] ?? {};
