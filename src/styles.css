@@ -565,6 +565,14 @@ button {
 
 /* Inputs: 16px on mobile to prevent iOS zoom, 14px on desktop */
 .text-input,
+.select-field {
+  display: block;
+}
+
+.select-field .select-control {
+  width: 100%;
+}
+
 .select-control {
   width: 100%;
   min-height: 36px;

@@ -3,6 +3,12 @@ import { pickClosestWeight, rewriteFontFamilyCss } from "./bunny";
 import { DEFAULT_OPENTYPE_STATE, DEFAULT_SCALE_SLOTS } from "./defaults";
 import { formatSourceLabel, getCommercialBadge } from "./fontLoader";
 import { getFontshareCatalog } from "./fontshare";
+import {
+  countStyleOptions,
+  hasItalicStyle,
+  matchesStyleFilters,
+  weightBucket,
+} from "./filters";
 import { normalizationScale, percentDelta } from "./metrics";
 import { splitWords } from "./reflow";
 import { decodeShareState, encodeShareState } from "./urlState";
@@ -297,5 +303,69 @@ describe("reflow splitting", () => {
       "four",
     ]);
     expect(splitWords("   ")).toEqual([]);
+  });
+});
+
+describe("style filters", () => {
+  const base = {
+    id: "google:x",
+    slug: "x",
+    familyName: "X",
+    cssFamily: "typediff-gf-x",
+    category: "sans-serif" as const,
+    source: "google" as const,
+    weights: [400],
+    styles: ["normal"],
+    isVariable: false,
+  };
+
+  test("separates single weight, multi weight and variable faces", () => {
+    expect(weightBucket(base)).toBe("single");
+    expect(weightBucket({ ...base, weights: [300, 400, 700] })).toBe(
+      "multiple",
+    );
+    // a variable file exposes one instance per axis position, not a static family
+    expect(weightBucket({ ...base, isVariable: true, weights: [400] })).toBe(
+      "variable",
+    );
+  });
+
+  test("treats oblique as italic, since both move the same toggle", () => {
+    expect(hasItalicStyle(base)).toBe(false);
+    expect(hasItalicStyle({ ...base, styles: ["normal", "oblique"] })).toBe(
+      true,
+    );
+    expect(hasItalicStyle({ ...base, styles: ["normal", "italic"] })).toBe(
+      true,
+    );
+  });
+
+  test("matches weight and italic filters independently", () => {
+    const multiItalic = {
+      ...base,
+      weights: [400, 700],
+      styles: ["normal", "italic"],
+    };
+    expect(matchesStyleFilters(multiItalic, "all", "all")).toBe(true);
+    expect(matchesStyleFilters(multiItalic, "multiple", "has")).toBe(true);
+    expect(matchesStyleFilters(multiItalic, "single", "all")).toBe(false);
+    expect(matchesStyleFilters(multiItalic, "all", "none")).toBe(false);
+    expect(matchesStyleFilters(base, "all", "none")).toBe(true);
+  });
+
+  test("counts each bucket and both italic states", () => {
+    const counts = countStyleOptions([
+      base,
+      { ...base, id: "b", weights: [300, 700] },
+      { ...base, id: "c", isVariable: true },
+      { ...base, id: "d", styles: ["italic"] },
+    ]);
+    expect(counts).toEqual({
+      single: 2,
+      multiple: 1,
+      variable: 1,
+      hasItalic: 1,
+      noItalic: 3,
+    });
   });
 });

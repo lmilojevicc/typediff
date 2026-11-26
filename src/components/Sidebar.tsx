@@ -5,10 +5,12 @@ import type {
   CategoryFilter,
   CollectionFilter,
   ComparisonMode,
+  ItalicFilter,
   LicenseFilter,
   ScaleSlot,
   SourceFilter,
   SpecimenSettings,
+  WeightFilter,
 } from "../types";
 import { CloseIcon, SearchIcon, StarIcon, UploadIcon } from "./Icons";
 
@@ -34,6 +36,17 @@ interface SidebarProps {
   onCategoryChange: (value: CategoryFilter) => void;
   licenseFilter: LicenseFilter;
   onLicenseChange: (value: LicenseFilter) => void;
+  weightFilter: WeightFilter;
+  onWeightChange: (value: WeightFilter) => void;
+  italicFilter: ItalicFilter;
+  onItalicChange: (value: ItalicFilter) => void;
+  styleCounts: {
+    single: number;
+    multiple: number;
+    variable: number;
+    hasItalic: number;
+    noItalic: number;
+  };
   commercialCount: number;
   nonCommercialCount: number;
   verifyCount: number;
@@ -75,6 +88,11 @@ export function Sidebar({
   onCategoryChange,
   licenseFilter,
   onLicenseChange,
+  weightFilter,
+  onWeightChange,
+  italicFilter,
+  onItalicChange,
+  styleCounts,
   commercialCount,
   nonCommercialCount,
   verifyCount,
@@ -95,7 +113,9 @@ export function Sidebar({
   const activeFilterCount =
     (sourceFilter !== "all" ? 1 : 0) +
     (categoryFilter !== "all" ? 1 : 0) +
-    (licenseFilter !== "all" ? 1 : 0);
+    (licenseFilter !== "all" ? 1 : 0) +
+    (weightFilter !== "all" ? 1 : 0) +
+    (italicFilter !== "all" ? 1 : 0);
 
   useEffect(() => {
     const el = sidebarRef.current;
@@ -180,7 +200,9 @@ export function Sidebar({
               <span className="count-pill tabular">{activeFilterCount}</span>
             )}
             <span className="sidebar-filters__hint">
-              {activeFilterCount > 0 ? "active" : "source · category · license"}
+              {activeFilterCount > 0
+                ? "active"
+                : "source · category · license · style"}
             </span>
           </summary>
           <div className="sidebar-filters__body">
@@ -269,6 +291,57 @@ export function Sidebar({
                   </button>
                 ))}
               </fieldset>
+            </div>
+
+            <div className="sidebar-group">
+              <span className="sidebar-label">Weights</span>
+              <label className="select-field">
+                <span className="sr-only">Weight count filter</span>
+                <select
+                  className="select-control"
+                  value={weightFilter}
+                  onChange={(e) =>
+                    onWeightChange(
+                      (e.target as HTMLSelectElement).value as WeightFilter,
+                    )
+                  }
+                >
+                  <option value="all">Any weight count</option>
+                  <option value="single">
+                    Single weight ({styleCounts.single})
+                  </option>
+                  <option value="multiple">
+                    2+ weights ({styleCounts.multiple})
+                  </option>
+                  <option value="variable">
+                    Variable ({styleCounts.variable})
+                  </option>
+                </select>
+              </label>
+            </div>
+
+            <div className="sidebar-group">
+              <span className="sidebar-label">Italic</span>
+              <label className="select-field">
+                <span className="sr-only">Italic availability filter</span>
+                <select
+                  className="select-control"
+                  value={italicFilter}
+                  onChange={(e) =>
+                    onItalicChange(
+                      (e.target as HTMLSelectElement).value as ItalicFilter,
+                    )
+                  }
+                >
+                  <option value="all">Any</option>
+                  <option value="has">
+                    Has italic ({styleCounts.hasItalic})
+                  </option>
+                  <option value="none">
+                    No italic ({styleCounts.noItalic})
+                  </option>
+                </select>
+              </label>
             </div>
 
             <div className="sidebar-group">

@@ -30,6 +30,7 @@ import {
   DEFAULT_SCALE_SLOTS,
   DEFAULT_SPECIMEN_SETTINGS,
 } from "./lib/defaults";
+import { countStyleOptions, matchesStyleFilters } from "./lib/filters";
 import { getFontshareCatalog } from "./lib/fontshare";
 import { getCommercialBadge } from "./lib/fontLoader";
 import { fetchFontsourceCommunityCatalog } from "./lib/fontsource";
@@ -56,6 +57,8 @@ import type {
   ComparisonMode,
   FontEntry,
   SpecimenSettings,
+  WeightFilter,
+  ItalicFilter,
   LicenseFilter,
   OpenTypeFeatureState,
   ScaleSlot,
@@ -138,6 +141,8 @@ export function App(): JSX.Element {
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [licenseFilter, setLicenseFilter] = useState<LicenseFilter>("all");
+  const [weightFilter, setWeightFilter] = useState<WeightFilter>("all");
+  const [italicFilter, setItalicFilter] = useState<ItalicFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
 
@@ -556,6 +561,8 @@ export function App(): JSX.Element {
     return { commercial, nonCommercial, verify };
   }, [allFonts]);
 
+  const styleCounts = useMemo(() => countStyleOptions(allFonts), [allFonts]);
+
   const filteredFonts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allFonts.filter((font) => {
@@ -569,6 +576,7 @@ export function App(): JSX.Element {
         getCommercialBadge(font).status !== licenseFilter
       )
         return false;
+      if (!matchesStyleFilters(font, weightFilter, italicFilter)) return false;
       if (q && !font.familyName.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -579,6 +587,8 @@ export function App(): JSX.Element {
     sourceFilter,
     categoryFilter,
     licenseFilter,
+    weightFilter,
+    italicFilter,
     searchQuery,
   ]);
 
@@ -1098,6 +1108,11 @@ export function App(): JSX.Element {
             setVisibleLimit(PAGE_SIZE);
           }}
           licenseFilter={licenseFilter}
+          weightFilter={weightFilter}
+          onWeightChange={setWeightFilter}
+          italicFilter={italicFilter}
+          onItalicChange={setItalicFilter}
+          styleCounts={styleCounts}
           onLicenseChange={(val) => {
             setLicenseFilter(val);
             setVisibleLimit(PAGE_SIZE);
@@ -1174,7 +1189,9 @@ export function App(): JSX.Element {
                       collectionFilter !== "all" ||
                       sourceFilter !== "all" ||
                       categoryFilter !== "all" ||
-                      licenseFilter !== "all") && (
+                      licenseFilter !== "all" ||
+                      weightFilter !== "all" ||
+                      italicFilter !== "all") && (
                       <button
                         type="button"
                         className="text-btn"
@@ -1184,6 +1201,8 @@ export function App(): JSX.Element {
                           setSourceFilter("all");
                           setCategoryFilter("all");
                           setLicenseFilter("all");
+                          setWeightFilter("all");
+                          setItalicFilter("all");
                           setVisibleLimit(PAGE_SIZE);
                         }}
                       >

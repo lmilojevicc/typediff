@@ -37,6 +37,10 @@ export type CategoryFilter = "all" | FontCategory;
 
 export type LicenseFilter = "all" | CommercialStatus;
 
+export type WeightFilter = "all" | "single" | "multiple" | "variable";
+
+export type ItalicFilter = "all" | "has" | "none";
+
 export interface SpecimenSettings {
   fontSizePx: number;
   lineHeight: number;
