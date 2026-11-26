@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from "preact/hooks";
-import { pickClosestWeight } from "../lib/bunny";
 import {
   formatSourceLabel,
   getCommercialBadge,
@@ -33,7 +32,6 @@ import {
   SlidersIcon,
   StarIcon,
 } from "./Icons";
-import { MetricPanel } from "./MetricPanel";
 import { RowCompare } from "./RowCompare";
 import { ScalePreview } from "./ScalePreview";
 
@@ -65,6 +63,7 @@ interface CompareViewProps {
   onNormalizationChange: (mode: MetricNormalization) => void;
   onOpenFit: () => void;
   onOpenReflow: () => void;
+  onOpenMetrics: () => void;
   onCopyLink: () => void;
 }
 
@@ -112,6 +111,7 @@ export function CompareView({
   onNormalizationChange,
   onOpenFit,
   onOpenReflow,
+  onOpenMetrics,
   onCopyLink,
 }: CompareViewProps): JSX.Element {
   const [pickerQuery, setPickerQuery] = useState("");
@@ -236,6 +236,16 @@ export function CompareView({
   }, [fonts, captureLayout]);
 
   useEffect(() => {
+    // A resize, font swap or scrollbar appearing changes the boxes; without this the
+    // captured layout drifts from the real one and hit-testing lands on the wrong column.
+    const recapture = (): void => {
+      if (!dragSessionRef.current) captureLayout();
+    };
+    window.addEventListener("resize", recapture);
+    return () => window.removeEventListener("resize", recapture);
+  }, [captureLayout]);
+
+  useEffect(() => {
     const finishDrag = (event?: PointerEvent): void => {
       const session = dragSessionRef.current;
       if (!session) return;
@@ -311,35 +321,57 @@ export function CompareView({
         }
         const self = layoutRectsRef.current.get(session.id);
         if (self) {
-          // Position against the *layout* box: it moves with each swap, so a pointer delta
-          // from the gesture start would double-count the reorder and jump the card.
+          // Position against the *layout* box: it moves with each swap, so a pointer
+          // delta from the gesture start would double-count the reorder and jump.
           const tx = pointerX - (self.left + session.grabOffsetX);
           const ty = pointerY - (self.top + session.grabOffsetY);
           el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(1.015)`;
         }
       }
 
+      const selfRect = layoutRectsRef.current.get(session.id);
       for (const other of fontsRef.current) {
         if (other.id === session.id) continue;
         const r = layoutRectsRef.current.get(other.id);
         if (!r) continue;
         const withinX = pointerX >= r.left && pointerX <= r.right;
         const withinY = pointerY >= r.top && pointerY <= r.bottom;
-        if (withinX && withinY) {
-          const pair = [session.id, other.id]
-            .sort((a, b) => a.localeCompare(b))
-            .join("|");
-          const now = Date.now();
-          if (
-            lastSwapRef.current.pair === pair &&
-            now - lastSwapRef.current.ts < 180
-          ) {
-            break;
-          }
-          lastSwapRef.current = { pair, ts: now };
-          onReorderRef.current(session.id, other.id);
+        if (!withinX || !withinY) continue;
+
+        // Entering a neighbour is not intent enough: require the pointer to pass its
+        // centre along the axis separating the two, otherwise a 1px overlap swaps
+        // columns and the row thrashes under the cursor.
+        if (selfRect) {
+          const selfCentreX = (selfRect.left + selfRect.right) / 2;
+          const selfCentreY = (selfRect.top + selfRect.bottom) / 2;
+          const targetCentreX = (r.left + r.right) / 2;
+          const targetCentreY = (r.top + r.bottom) / 2;
+          const horizontalFirst =
+            Math.abs(targetCentreX - selfCentreX) >=
+            Math.abs(targetCentreY - selfCentreY);
+          const passed = horizontalFirst
+            ? targetCentreX > selfCentreX
+              ? pointerX >= targetCentreX
+              : pointerX <= targetCentreX
+            : targetCentreY > selfCentreY
+              ? pointerY >= targetCentreY
+              : pointerY <= targetCentreY;
+          if (!passed) continue;
+        }
+
+        const pair = [session.id, other.id]
+          .sort((a, b) => a.localeCompare(b))
+          .join("|");
+        const now = Date.now();
+        if (
+          lastSwapRef.current.pair === pair &&
+          now - lastSwapRef.current.ts < 180
+        ) {
           break;
         }
+        lastSwapRef.current = { pair, ts: now };
+        onReorderRef.current(session.id, other.id);
+        break;
       }
     };
 
@@ -575,6 +607,17 @@ export function CompareView({
                     className="menu-item"
                     onClick={() => {
                       setMenuOpen(false);
+                      onOpenMetrics();
+                    }}
+                  >
+                    Metrics
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="menu-item"
+                    onClick={() => {
+                      setMenuOpen(false);
                       onOpenFit();
                     }}
                   >
@@ -635,15 +678,6 @@ export function CompareView({
           </button>
         </div>
       </div>
-
-      {fonts.length > 0 && mode === "scale" && (
-        <MetricPanel
-          fonts={fonts}
-          overrides={overrides}
-          specimenWeight={specimen.weight}
-          specimenItalic={specimen.italic}
-        />
-      )}
 
       {mode === "rows" && (
         <RowCompare

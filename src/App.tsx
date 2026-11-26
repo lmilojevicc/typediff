@@ -19,6 +19,7 @@ import {
 } from "./components/Icons";
 import { FitChecker } from "./components/FitChecker";
 import { OpenTypeEditor } from "./components/OpenTypeEditor";
+import { MetricsDialog } from "./components/MetricsDialog";
 import { ReflowDiff } from "./components/ReflowDiff";
 import { ScaleConfigurator } from "./components/ScaleConfigurator";
 import { Sidebar } from "./components/Sidebar";
@@ -210,6 +211,7 @@ export function App(): JSX.Element {
   const [normalization, setNormalization] =
     useState<MetricNormalization>("none");
   const [linkCopied, setLinkCopied] = useState(false);
+  const [metricsOpen, setMetricsOpen] = useState(false);
   const pendingShareRef = useRef<Partial<
     ReturnType<typeof decodeShareState>
   > | null>(null);
@@ -1257,6 +1259,7 @@ export function App(): JSX.Element {
                 onNormalizationChange={setNormalization}
                 onOpenFit={() => setFitOpen(true)}
                 onOpenReflow={() => setReflowOpen(true)}
+                onOpenMetrics={() => setMetricsOpen(true)}
                 onCopyLink={() => void copyShareLink()}
               />
             )}
@@ -1346,6 +1349,15 @@ export function App(): JSX.Element {
         slots={scaleSlots}
         onChange={setScaleSlots}
         onClose={() => setScaleConfigOpen(false)}
+      />
+
+      <MetricsDialog
+        open={metricsOpen}
+        onClose={() => setMetricsOpen(false)}
+        fonts={compareFonts}
+        overrides={columnOverrides}
+        specimenWeight={specimen.weight}
+        specimenItalic={specimen.italic}
       />
 
       <FitChecker

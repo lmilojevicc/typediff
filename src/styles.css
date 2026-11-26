@@ -2486,100 +2486,24 @@ body.is-dragging-column {
   color: var(--color-text-secondary);
 }
 
-/* ---------- Metric strip (compact by default) ---------- */
-.metric-strip {
-  border-radius: 12px;
-  border: 1px solid var(--color-border-subtle);
-  background-color: var(--color-bg-surface);
+/* ---------- Metrics dialog ---------- */
+.metrics-dialog {
+  max-width: min(980px, calc(100vw - 32px));
 }
 
-.metric-strip__bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 38px;
-  padding: 6px 12px;
-}
-
-.metric-strip__title {
-  flex-shrink: 0;
+.metrics-dialog__meta {
+  margin-block-end: 8px;
   font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-}
-
-.metric-strip__chips {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  flex: 1;
-  min-width: 0;
-}
-
-.metric-strip__chips::-webkit-scrollbar {
-  display: none;
-}
-
-.metric-chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  white-space: nowrap;
-  font-size: 0.75rem;
-}
-
-.metric-chip__name {
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.metric-chip__values {
   color: var(--color-text-muted);
 }
 
-.metric-chip__delta {
-  margin-inline-start: 4px;
-  color: var(--color-text-secondary);
-}
-
-.metric-chip__delta.is-plus::before {
-  content: "▲";
-  font-size: 0.6em;
-  margin-inline-end: 2px;
-}
-
-.metric-chip__delta.is-minus::before {
-  content: "▼";
-  font-size: 0.6em;
-  margin-inline-end: 2px;
-}
-
-.metric-strip__toggle {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.metric-strip__count {
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-  text-decoration: none;
-}
-
-.metric-strip__details {
-  border-block-start: 1px solid var(--color-border-subtle);
+.metrics-dialog__scroll {
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  max-height: 190px;
+  max-height: min(60vh, 520px);
   overflow-y: auto;
-  padding: 0 6px 8px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 10px;
 }
 
 .metric-table,
