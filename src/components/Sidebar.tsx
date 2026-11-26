@@ -207,7 +207,7 @@ export function Sidebar({
               <div className="sidebar-filters__actions">
                 <button
                   type="button"
-                  className="text-btn"
+                  className="btn btn--ghost btn--sm"
                   onClick={onClearFilters}
                 >
                   Clear filters
