@@ -28,8 +28,9 @@ export function applyThemeWithSuppression(next: Theme): void {
     // ignore storage errors
   }
 
-  // Force synchronous style flush so colors commit while transitions are disabled.
-  void document.body.offsetHeight;
+  // Commit the recalculated theme while transitions are suppressed. Reading a cheap
+  // element is enough: the invalidation above is already document-wide.
+  void document.documentElement.offsetWidth;
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => style.remove());

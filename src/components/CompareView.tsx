@@ -180,9 +180,10 @@ export function CompareView({
   }, [fonts]);
 
   useEffect(() => {
-    const finishDrag = (): void => {
+    const finishDrag = (event?: PointerEvent): void => {
       const session = dragSessionRef.current;
       if (!session) return;
+      if (event && event.pointerId !== session.pointerId) return;
       if (session.active) {
         const el = columnRefs.current.get(session.id);
         const currentTransform = el?.style.transform ?? "";
@@ -221,9 +222,14 @@ export function CompareView({
 
       const el = columnRefs.current.get(session.id);
       if (!session.active) {
-        if (
-          Math.hypot(e.clientX - session.startX, e.clientY - session.startY) < 5
-        ) {
+        const dx = Math.abs(e.clientX - session.startX);
+        const dy = Math.abs(e.clientY - session.startY);
+        if (Math.hypot(dx, dy) < 5) {
+          return;
+        }
+        // Touch and pen keep vertical scrolling: only a sideways gesture grabs a column.
+        if (e.pointerType !== "mouse" && dx < dy * 1.5) {
+          dragSessionRef.current = null;
           return;
         }
         session.active = true;
@@ -240,12 +246,10 @@ export function CompareView({
         for (const anim of el.getAnimations()) {
           anim.cancel();
         }
-        el.style.transform = "";
       }
 
-      // Measure live rects (columns resize on mode switch and shift on scroll, so cached
-      // rects are stale) before writing any transform, to keep one layout flush per move.
-      const layoutRect = el?.getBoundingClientRect() ?? null;
+      // Hit-test other columns with live rects (they shift on scroll and resize on a mode
+      // switch). The dragged card moves by pointer delta, so it is never measured here.
       const liveRects = new Map<string, DOMRect>();
       for (const other of fontsRef.current) {
         if (other.id === session.id) continue;
@@ -255,9 +259,9 @@ export function CompareView({
         }
       }
 
-      if (el && layoutRect) {
-        const tx = e.clientX - (layoutRect.left + session.grabOffsetX);
-        const ty = e.clientY - (layoutRect.top + session.grabOffsetY);
+      if (el) {
+        const tx = e.clientX - session.startX;
+        const ty = e.clientY - session.startY;
         el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(1.015)`;
       }
 
@@ -555,6 +559,7 @@ export function CompareView({
                   className={`compare-column__header ${fonts.length > 1 ? "is-draggable" : ""}`}
                   onPointerDown={(e) => {
                     if (fonts.length <= 1 || e.button !== 0) return;
+                    if (dragSessionRef.current) return;
                     const target = e.target as HTMLElement | null;
                     if (
                       target?.closest("button, select, input, textarea, option")

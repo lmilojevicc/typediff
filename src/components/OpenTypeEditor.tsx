@@ -10,7 +10,7 @@ import {
 } from "../lib/opentype";
 import { usePresence } from "../lib/usePresence";
 import type { FontEntry, OpenTypeFeatureState } from "../types";
-import { CheckIcon, CloseIcon, CopyIcon } from "./Icons";
+import { CheckIcon, CloseIcon, CopyIcon, PlusIcon } from "./Icons";
 
 interface OpenTypeEditorProps {
   open: boolean;
@@ -20,6 +20,9 @@ interface OpenTypeEditorProps {
   previewFont: FontEntry | null;
   availableFonts: FontEntry[];
   onSelectPreviewFont: (fontId: string) => void;
+  isCompared?: boolean;
+  onToggleCompare?: (fontId: string) => void;
+  onUseGlobal?: () => void;
   title?: string;
 }
 
@@ -34,6 +37,9 @@ export function OpenTypeEditor({
   previewFont,
   availableFonts,
   onSelectPreviewFont,
+  isCompared = false,
+  onToggleCompare,
+  onUseGlobal,
   title = "OpenType Features",
 }: OpenTypeEditorProps): JSX.Element | null {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -187,14 +193,33 @@ export function OpenTypeEditor({
                     ))}
                   </select>
                 </label>
-                {hasDetectedInfo && (
-                  <span
-                    className="pill-meta"
-                    title="Detected from SFNT GSUB/GPOS tables"
-                  >
-                    {detectedSet.size} SFNT tags detected
-                  </span>
-                )}
+                <div className="ot-preview-actions">
+                  {hasDetectedInfo && (
+                    <span
+                      className="pill-meta"
+                      title="Detected from SFNT GSUB/GPOS tables"
+                    >
+                      {detectedSet.size} SFNT tags detected
+                    </span>
+                  )}
+                  {previewFont && onToggleCompare && (
+                    <button
+                      type="button"
+                      className={`btn btn--sm btn--icon-left ${
+                        isCompared ? "btn--primary" : "btn--secondary"
+                      }`}
+                      aria-pressed={isCompared}
+                      onClick={() => onToggleCompare(previewFont.id)}
+                    >
+                      {isCompared ? (
+                        <CheckIcon size={13} strokeWidth={2} />
+                      ) : (
+                        <PlusIcon size={13} strokeWidth={2} />
+                      )}
+                      <span>{isCompared ? "Comparing" : "Compare"}</span>
+                    </button>
+                  )}
+                </div>
               </div>
               <p
                 className="ot-preview-specimen"
@@ -430,6 +455,18 @@ export function OpenTypeEditor({
               </code>
             </div>
             <div className="modal-footer__actions">
+              {onUseGlobal && (
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => {
+                    onUseGlobal();
+                    onClose();
+                  }}
+                >
+                  Use global
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn--ghost"

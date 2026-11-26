@@ -1,5 +1,5 @@
 import type { JSX } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { DEFAULT_SCALE_SLOTS } from "../lib/defaults";
 import { usePresence } from "../lib/usePresence";
 import type { ScaleSlot } from "../types";
@@ -23,6 +23,15 @@ export function ScaleConfigurator({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const panelPresence = usePresence(open, 170);
+  const [draft, setDraft] = useState<ScaleSlot[]>(slots);
+
+  useEffect(() => {
+    if (open) {
+      setDraft(slots);
+    }
+    // Reset the draft only when the dialog opens, so in-progress edits are kept.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -38,18 +47,18 @@ export function ScaleConfigurator({
   }, [open]);
 
   const updateSlot = (id: string, patch: Partial<ScaleSlot>): void => {
-    onChange(slots.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+    setDraft((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   };
 
   const removeSlot = (id: string): void => {
-    if (slots.length <= 1) return;
-    onChange(slots.filter((s) => s.id !== id));
+    if (draft.length <= 1) return;
+    setDraft((prev) => prev.filter((s) => s.id !== id));
   };
 
   const addSlot = (): void => {
-    const nextIdx = slots.length + 1;
-    onChange([
-      ...slots,
+    const nextIdx = draft.length + 1;
+    setDraft([
+      ...draft,
       {
         id: `custom-${Date.now()}`,
         label: `Row ${nextIdx}`,
@@ -100,7 +109,7 @@ export function ScaleConfigurator({
           </div>
 
           <div className="modal-body scale-config-list">
-            {slots.map((slot) => (
+            {draft.map((slot) => (
               <div key={slot.id} className="scale-config-item">
                 <div className="scale-config-item__top">
                   <input
@@ -129,7 +138,7 @@ export function ScaleConfigurator({
                     <option value="ramp">All-Weights Ramp</option>
                     <option value="body">Paragraph</option>
                   </select>
-                  {slots.length > 1 && (
+                  {draft.length > 1 && (
                     <button
                       type="button"
                       className="icon-btn"

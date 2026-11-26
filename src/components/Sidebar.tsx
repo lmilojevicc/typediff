@@ -92,6 +92,10 @@ export function Sidebar({
   onOpenScaleConfig,
 }: SidebarProps): JSX.Element {
   const sidebarRef = useRef<HTMLDivElement>(null);
+  const activeFilterCount =
+    (sourceFilter !== "all" ? 1 : 0) +
+    (categoryFilter !== "all" ? 1 : 0) +
+    (licenseFilter !== "all" ? 1 : 0);
 
   useEffect(() => {
     const el = sidebarRef.current;
@@ -169,161 +173,174 @@ export function Sidebar({
           </fieldset>
         </div>
 
-        <div className="sidebar-group">
-          <span className="sidebar-label">Source</span>
-          <fieldset className="chip-group">
-            <legend className="sr-only">Font source filter</legend>
-            {(
-              [
-                { id: "all", label: "All" },
-                {
-                  id: "google",
-                  label:
-                    googleCount > 0
-                      ? `Google Fonts (${googleCount})`
-                      : "Google Fonts",
-                },
-                { id: "fontshare", label: `Fontshare (${fontshareCount})` },
-                {
-                  id: "fontsource",
-                  label:
-                    fontsourceCount > 0
-                      ? `Fontsource (${fontsourceCount})`
-                      : "Fontsource",
-                },
-                { id: "local", label: `Local (${localCount})` },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                className={`filter-chip tabular ${sourceFilter === opt.id ? "is-active" : ""}`}
-                aria-pressed={sourceFilter === opt.id}
-                onClick={() => onSourceChange(opt.id)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </fieldset>
-        </div>
-
-        <div className="sidebar-group">
-          <span className="sidebar-label">Category</span>
-          <fieldset className="chip-group">
-            <legend className="sr-only">Font category filter</legend>
-            {CATEGORY_OPTIONS.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className={`filter-chip ${categoryFilter === cat.id ? "is-active" : ""}`}
-                aria-pressed={categoryFilter === cat.id}
-                onClick={() => onCategoryChange(cat.id)}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </fieldset>
-        </div>
-
-        <div className="sidebar-group">
-          <span className="sidebar-label">License</span>
-          <fieldset className="chip-group">
-            <legend className="sr-only">Commercial license filter</legend>
-            {(
-              [
-                { id: "all", label: "All" },
-                {
-                  id: "commercial",
-                  label: `Commercial OK (${commercialCount})`,
-                },
-                {
-                  id: "non-commercial",
-                  label: `Non-Commercial (${nonCommercialCount})`,
-                },
-                { id: "verify", label: `Check License (${verifyCount})` },
-              ] as const
-            ).map((lic) => (
-              <button
-                key={lic.id}
-                type="button"
-                className={`filter-chip tabular ${licenseFilter === lic.id ? "is-active" : ""}`}
-                aria-pressed={licenseFilter === lic.id}
-                onClick={() => onLicenseChange(lic.id)}
-              >
-                {lic.label}
-              </button>
-            ))}
-          </fieldset>
-        </div>
-
-        <div className="sidebar-group">
-          <span className="sidebar-label">Local Fonts</span>
-          <div className="local-box">
-            <p className="local-box__hint">
-              Drop <code>.ttf</code>, <code>.otf</code>, <code>.woff</code>, or{" "}
-              <code>.woff2</code> files/folders anywhere—parsed locally in your
-              browser.
-            </p>
-            <div className="local-box__actions">
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm btn--icon-left"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <UploadIcon size={13} strokeWidth={2} />
-                <span>Files</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm btn--icon-left"
-                onClick={() => folderInputRef.current?.click()}
-              >
-                <UploadIcon size={13} strokeWidth={2} />
-                <span>Folder</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                disabled={importingSystem}
-                onClick={onSystemImport}
-              >
-                <span>{importingSystem ? "Scanning…" : "System"}</span>
-              </button>
+        <details className="sidebar-filters">
+          <summary className="sidebar-filters__summary">
+            <span>Filters</span>
+            {activeFilterCount > 0 && (
+              <span className="count-pill tabular">{activeFilterCount}</span>
+            )}
+            <span className="sidebar-filters__hint">
+              {activeFilterCount > 0 ? "active" : "source · category · license"}
+            </span>
+          </summary>
+          <div className="sidebar-filters__body">
+            <div className="sidebar-group">
+              <span className="sidebar-label">Source</span>
+              <fieldset className="chip-group">
+                <legend className="sr-only">Font source filter</legend>
+                {(
+                  [
+                    { id: "all", label: "All" },
+                    {
+                      id: "google",
+                      label:
+                        googleCount > 0
+                          ? `Google Fonts (${googleCount})`
+                          : "Google Fonts",
+                    },
+                    { id: "fontshare", label: `Fontshare (${fontshareCount})` },
+                    {
+                      id: "fontsource",
+                      label:
+                        fontsourceCount > 0
+                          ? `Fontsource (${fontsourceCount})`
+                          : "Fontsource",
+                    },
+                    { id: "local", label: `Local (${localCount})` },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`filter-chip tabular ${sourceFilter === opt.id ? "is-active" : ""}`}
+                    aria-pressed={sourceFilter === opt.id}
+                    onClick={() => onSourceChange(opt.id)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </fieldset>
             </div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept=".ttf,.otf,.woff,.woff2"
-              hidden
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(e) => {
-                const files = (e.target as HTMLInputElement).files;
-                if (files) onFilesSelected(files);
-                (e.target as HTMLInputElement).value = "";
-              }}
-            />
-            <input
-              ref={folderInputRef}
-              type="file"
-              multiple
-              // @ts-expect-error webkitdirectory is standard in desktop browsers for folder picking
-              webkitdirectory=""
-              hidden
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(e) => {
-                const files = (e.target as HTMLInputElement).files;
-                if (files) onFilesSelected(files);
-                (e.target as HTMLInputElement).value = "";
-              }}
-            />
-            <p className="local-box__status" role="status">
-              {localStatus ?? ""}
-            </p>
+
+            <div className="sidebar-group">
+              <span className="sidebar-label">Category</span>
+              <fieldset className="chip-group">
+                <legend className="sr-only">Font category filter</legend>
+                {CATEGORY_OPTIONS.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    className={`filter-chip ${categoryFilter === cat.id ? "is-active" : ""}`}
+                    aria-pressed={categoryFilter === cat.id}
+                    onClick={() => onCategoryChange(cat.id)}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </fieldset>
+            </div>
+
+            <div className="sidebar-group">
+              <span className="sidebar-label">License</span>
+              <fieldset className="chip-group">
+                <legend className="sr-only">Commercial license filter</legend>
+                {(
+                  [
+                    { id: "all", label: "All" },
+                    {
+                      id: "commercial",
+                      label: `Commercial OK (${commercialCount})`,
+                    },
+                    {
+                      id: "non-commercial",
+                      label: `Non-Commercial (${nonCommercialCount})`,
+                    },
+                    { id: "verify", label: `Check License (${verifyCount})` },
+                  ] as const
+                ).map((lic) => (
+                  <button
+                    key={lic.id}
+                    type="button"
+                    className={`filter-chip tabular ${licenseFilter === lic.id ? "is-active" : ""}`}
+                    aria-pressed={licenseFilter === lic.id}
+                    onClick={() => onLicenseChange(lic.id)}
+                  >
+                    {lic.label}
+                  </button>
+                ))}
+              </fieldset>
+            </div>
+
+            <div className="sidebar-group">
+              <span className="sidebar-label">Local Fonts</span>
+              <div className="local-box">
+                <p className="local-box__hint">
+                  Drop <code>.ttf</code>, <code>.otf</code>, <code>.woff</code>,
+                  or <code>.woff2</code> files/folders anywhere—parsed locally
+                  in your browser.
+                </p>
+                <div className="local-box__actions">
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm btn--icon-left"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <UploadIcon size={13} strokeWidth={2} />
+                    <span>Files</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm btn--icon-left"
+                    onClick={() => folderInputRef.current?.click()}
+                  >
+                    <UploadIcon size={13} strokeWidth={2} />
+                    <span>Folder</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm"
+                    disabled={importingSystem}
+                    onClick={onSystemImport}
+                  >
+                    <span>{importingSystem ? "Scanning…" : "System"}</span>
+                  </button>
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept=".ttf,.otf,.woff,.woff2"
+                  hidden
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(e) => {
+                    const files = (e.target as HTMLInputElement).files;
+                    if (files) onFilesSelected(files);
+                    (e.target as HTMLInputElement).value = "";
+                  }}
+                />
+                <input
+                  ref={folderInputRef}
+                  type="file"
+                  multiple
+                  // @ts-expect-error webkitdirectory is standard in desktop browsers for folder picking
+                  webkitdirectory=""
+                  hidden
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(e) => {
+                    const files = (e.target as HTMLInputElement).files;
+                    if (files) onFilesSelected(files);
+                    (e.target as HTMLInputElement).value = "";
+                  }}
+                />
+                <p className="local-box__status" role="status">
+                  {localStatus ?? ""}
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
+        </details>
 
         <div className="sidebar-group">
           <div className="sidebar-label-row">
@@ -332,15 +349,6 @@ export function Sidebar({
                 ? "Glyph Controls"
                 : "Scale & Paragraphs"}
             </span>
-            {comparisonMode === "scale" && (
-              <button
-                type="button"
-                className="text-btn"
-                onClick={onOpenScaleConfig}
-              >
-                Configure
-              </button>
-            )}
           </div>
 
           <div className="sidebar-panel" key={comparisonMode}>

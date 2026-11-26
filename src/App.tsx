@@ -63,6 +63,7 @@ const COMPARE_KEY = "typediff:compare-v1";
 const SCALE_KEY = "typediff:scale-slots-v2";
 const SIDEBAR_KEY = "typediff:sidebar-collapsed-v1";
 const PAGE_SIZE = 40;
+const MOBILE_QUERY = "(max-width: 60em)";
 
 function readSavedStringList(key: string, fallback: string[]): string[] {
   try {
@@ -163,7 +164,7 @@ export function App(): JSX.Element {
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
     typeof window === "undefined"
       ? false
-      : window.matchMedia("(max-width: 960px)").matches,
+      : window.matchMedia(MOBILE_QUERY).matches,
   );
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -192,7 +193,7 @@ export function App(): JSX.Element {
   });
 
   useEffect(() => {
-    const mql = window.matchMedia("(max-width: 960px)");
+    const mql = window.matchMedia(MOBILE_QUERY);
     const onChange = (): void => setIsMobileViewport(mql.matches);
     mql.addEventListener("change", onChange);
     return () => mql.removeEventListener("change", onChange);
@@ -316,7 +317,9 @@ export function App(): JSX.Element {
     try {
       localStorage.setItem(
         FAVORITES_KEY,
-        JSON.stringify(Array.from(favorites)),
+        JSON.stringify(
+          Array.from(favorites).filter((id) => !id.startsWith("local:")),
+        ),
       );
     } catch {
       // ignore
@@ -680,6 +683,21 @@ export function App(): JSX.Element {
   const activeOpenTypeValue = openTypeTargetColumnId
     ? (columnOverrides[openTypeTargetColumnId]?.openType ?? globalOpenType)
     : globalOpenType;
+
+  const clearOpenTypeOverride = (fontId: string): void => {
+    setColumnOverrides((prev) => {
+      if (!prev[fontId]) return prev;
+      const next = { ...prev };
+      const entry = { ...next[fontId] };
+      delete entry.openType;
+      if (entry.weight === undefined && entry.italic === undefined) {
+        delete next[fontId];
+      } else {
+        next[fontId] = entry;
+      }
+      return next;
+    });
+  };
 
   const handleOpenTypeChange = (next: OpenTypeFeatureState): void => {
     if (openTypeTargetColumnId) {
@@ -1133,6 +1151,15 @@ export function App(): JSX.Element {
         previewFont={activePreviewFont}
         availableFonts={otSelectableFonts}
         onSelectPreviewFont={(id) => setOpenTypeTargetFontId(id)}
+        isCompared={
+          activePreviewFont ? compareSet.has(activePreviewFont.id) : false
+        }
+        onToggleCompare={(id) => toggleCompare(id)}
+        onUseGlobal={
+          openTypeTargetColumnId
+            ? () => clearOpenTypeOverride(openTypeTargetColumnId)
+            : undefined
+        }
         title={
           openTypeTargetColumnId && activePreviewFont
             ? `OpenType — ${activePreviewFont.familyName}`

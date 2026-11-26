@@ -48,11 +48,9 @@ interface CachedVariantRecord {
 
 const CACHE_KEY = "typediff:fontsource-other-v1";
 const VARIANT_CACHE_KEY = "typediff:fontsource-variants-v2";
-const FONT_BINARY_CACHE_NAME = "typediff-fonts-v1";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const VARIANT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_CACHED_VARIANTS = 200;
-const MAX_CACHED_BINARIES = 250;
 
 const VALID_CATEGORIES = new Set<FontCategory>([
   "sans-serif",
@@ -139,46 +137,6 @@ function writeVariantCache(slug: string, faces: CachedFaceRef[]): void {
       localStorage.setItem(VARIANT_CACHE_KEY, JSON.stringify(trimmed));
     } else {
       localStorage.setItem(VARIANT_CACHE_KEY, JSON.stringify(cache));
-    }
-  } catch {
-    // non-fatal
-  }
-}
-
-type BinaryCacheOutcome =
-  | { kind: "ok"; buffer: ArrayBuffer }
-  | { kind: "unavailable" }
-  | { kind: "failed" };
-
-async function fetchFontBinaryWithCache(
-  url: string,
-): Promise<BinaryCacheOutcome> {
-  if (typeof caches === "undefined") {
-    return { kind: "unavailable" };
-  }
-  try {
-    const cache = await caches.open(FONT_BINARY_CACHE_NAME);
-    const hit = await cache.match(url);
-    if (hit) {
-      return { kind: "ok", buffer: await hit.arrayBuffer() };
-    }
-    const res = await fetch(url);
-    if (!res.ok) return { kind: "failed" };
-    await cache.put(url, res.clone());
-    return { kind: "ok", buffer: await res.arrayBuffer() };
-  } catch {
-    return { kind: "failed" };
-  }
-}
-
-async function trimFontBinaryCache(): Promise<void> {
-  if (typeof caches === "undefined") return;
-  try {
-    const cache = await caches.open(FONT_BINARY_CACHE_NAME);
-    const keys = await cache.keys();
-    if (keys.length > MAX_CACHED_BINARIES) {
-      const toRemove = keys.slice(0, keys.length - MAX_CACHED_BINARIES);
-      await Promise.all(toRemove.map((req) => cache.delete(req)));
     }
   } catch {
     // non-fatal
@@ -272,6 +230,35 @@ async function resolveFaces(slug: string): Promise<CachedFaceRef[]> {
   return faces;
 }
 
+const COMMON_FACE_WEIGHTS = new Set([400, 700]);
+
+function selectRenderedFaces(
+  faces: CachedFaceRef[],
+  font: FontEntry,
+): CachedFaceRef[] {
+  const declared = new Set(font.weights);
+  const supported = faces.filter(
+    (face) =>
+      declared.has(Number(face.weight)) ||
+      COMMON_FACE_WEIGHTS.has(Number(face.weight)),
+  );
+  const pool = supported.length > 0 ? supported : faces;
+
+  // One subset keeps the payload small; the descriptor's unicode-range still covers it.
+  const subsets = new Map<string | undefined, typeof pool>();
+  for (const face of pool) {
+    const key = face.unicodeRange;
+    const list = subsets.get(key) ?? [];
+    list.push(face);
+    subsets.set(key, list);
+  }
+  const latinish =
+    Array.from(subsets.values()).find((list) =>
+      list.some((face) => /U\+0000-00FF/i.test(face.unicodeRange ?? "")),
+    ) ?? Array.from(subsets.values())[0];
+  return latinish ?? pool;
+}
+
 export function loadFontsourceFont(font: FontEntry): Promise<void> {
   if (font.source !== "fontsource") return Promise.resolve();
   if (loadedFontsourceIds.has(font.slug)) return Promise.resolve();
@@ -280,7 +267,8 @@ export function loadFontsourceFont(font: FontEntry): Promise<void> {
 
   const promise = (async () => {
     try {
-      const faces = await resolveFaces(font.slug);
+      const allFaces = await resolveFaces(font.slug);
+      const faces = selectRenderedFaces(allFaces, font);
       if (faces.length === 0) return;
 
       let loadedTotal = 0;
@@ -292,10 +280,6 @@ export function loadFontsourceFont(font: FontEntry): Promise<void> {
             return;
           }
           try {
-            const binary = await fetchFontBinaryWithCache(f.url);
-            if (binary.kind === "failed") {
-              return;
-            }
             const descriptors: FontFaceDescriptors = {
               weight: f.weight,
               style: f.style,
@@ -304,11 +288,13 @@ export function loadFontsourceFont(font: FontEntry): Promise<void> {
             if (f.unicodeRange) {
               descriptors.unicodeRange = f.unicodeRange;
             }
-            const face =
-              binary.kind === "ok"
-                ? new FontFace(font.cssFamily, binary.buffer, descriptors)
-                : new FontFace(font.cssFamily, `url("${f.url}")`, descriptors);
-            await face.load();
+            // URL form: the browser fetches and caches only faces that are actually used,
+            // instead of pre-fetching every weight/style/subset combination up front.
+            const face = new FontFace(
+              font.cssFamily,
+              `url("${f.url}")`,
+              descriptors,
+            );
             document.fonts.add(face);
             loadedFontsourceFaceKeys.add(faceKey);
             loadedTotal += 1;
@@ -318,10 +304,9 @@ export function loadFontsourceFont(font: FontEntry): Promise<void> {
         }),
       );
 
-      if (loadedTotal === faces.length) {
+      if (loadedTotal >= faces.length) {
         loadedFontsourceIds.add(font.slug);
       }
-      await trimFontBinaryCache();
     } catch {
       // network/decode failure remains retryable
     } finally {
