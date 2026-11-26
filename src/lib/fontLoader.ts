@@ -1,0 +1,71 @@
+import type { CommercialStatus, FontEntry } from "../types";
+import { loadGoogleFont } from "./bunny";
+import { loadFontshareFont } from "./fontshare";
+import { loadFontsourceFont } from "./fontsource";
+
+export function loadRemoteFont(font: FontEntry): void {
+  if (font.source === "google") {
+    void loadGoogleFont(font);
+  } else if (font.source === "fontshare") {
+    void loadFontshareFont(font);
+  } else if (font.source === "fontsource") {
+    void loadFontsourceFont(font);
+  }
+}
+
+export function formatSourceLabel(font: FontEntry): string {
+  switch (font.source) {
+    case "google":
+      return "Google Fonts";
+    case "fontshare":
+      return "Fontshare";
+    case "fontsource":
+      return "Fontsource";
+    case "local":
+      return font.localOrigin === "system" ? "System" : "Local";
+  }
+}
+
+export interface CommercialBadgeInfo {
+  status: CommercialStatus;
+  label: string;
+  title: string;
+}
+
+export function getCommercialBadge(font: FontEntry): CommercialBadgeInfo {
+  const status: CommercialStatus =
+    font.commercialStatus ??
+    (font.source === "local" ? "verify" : "commercial");
+
+  if (status === "commercial") {
+    let title = "Open-source license — free for personal and commercial use";
+    if (font.source === "fontshare") {
+      title =
+        font.license === "SIL OFL"
+          ? "SIL Open Font License — free for personal and commercial use"
+          : "ITF Free Font License — free for personal and commercial use (proprietary freeware)";
+    } else if (font.license) {
+      title = `${font.license} — free for personal and commercial use`;
+    }
+    return {
+      status,
+      label: "Commercial OK",
+      title,
+    };
+  }
+  if (status === "non-commercial") {
+    return {
+      status,
+      label: "Non-Commercial",
+      title: font.license
+        ? `${font.license} — restricted to non-commercial / personal use`
+        : "Restricted to personal or non-commercial use — check license before commercial work",
+    };
+  }
+  return {
+    status,
+    label: "Check License",
+    title:
+      "Local or system font — verify commercial rights in the font's license",
+  };
+}

@@ -1,0 +1,1151 @@
+import type { JSX } from "preact";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "preact/hooks";
+import { BrowseCard } from "./components/BrowseCard";
+import { CompareView } from "./components/CompareView";
+import {
+  CloseIcon,
+  ColumnsIcon,
+  MenuIcon,
+  MoonIcon,
+  SlidersIcon,
+  SunIcon,
+  UploadIcon,
+} from "./components/Icons";
+import { OpenTypeEditor } from "./components/OpenTypeEditor";
+import { ScaleConfigurator } from "./components/ScaleConfigurator";
+import { Sidebar } from "./components/Sidebar";
+import { fetchBunnyCatalog } from "./lib/bunny";
+import {
+  DEFAULT_COMPARE_IDS,
+  DEFAULT_GLYPH_SETTINGS,
+  DEFAULT_OPENTYPE_STATE,
+  DEFAULT_SCALE_SLOTS,
+} from "./lib/defaults";
+import { getFontshareCatalog } from "./lib/fontshare";
+import { getCommercialBadge } from "./lib/fontLoader";
+import { fetchFontsourceCommunityCatalog } from "./lib/fontsource";
+import {
+  collectDroppedFontFiles,
+  importSystemFonts,
+  ingestLocalFontFiles,
+  inspectSystemFontFeatures,
+  isLocalFontAccessSupported,
+} from "./lib/localFonts";
+import {
+  applyThemeWithSuppression,
+  getInitialTheme,
+  type Theme,
+} from "./lib/theme";
+import { useAnimatedList, usePresence } from "./lib/usePresence";
+import { runViewTransition } from "./lib/viewTransition";
+import type {
+  CategoryFilter,
+  CollectionFilter,
+  CompareColumnOverride,
+  ComparisonMode,
+  FontEntry,
+  GlyphSettings,
+  LicenseFilter,
+  OpenTypeFeatureState,
+  ScaleSlot,
+  SourceFilter,
+  ViewMode,
+} from "./types";
+
+const FAVORITES_KEY = "typediff:favorites-v1";
+const COMPARE_KEY = "typediff:compare-v1";
+const SCALE_KEY = "typediff:scale-slots-v2";
+const SIDEBAR_KEY = "typediff:sidebar-collapsed-v1";
+const PAGE_SIZE = 40;
+
+function readSavedStringList(key: string, fallback: string[]): string[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === "string")
+      : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function readSavedScaleSlots(): ScaleSlot[] {
+  try {
+    const raw = localStorage.getItem(SCALE_KEY);
+    if (!raw) return DEFAULT_SCALE_SLOTS;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0
+      ? (parsed as ScaleSlot[])
+      : DEFAULT_SCALE_SLOTS;
+  } catch {
+    return DEFAULT_SCALE_SLOTS;
+  }
+}
+
+function countActiveOpenType(state: OpenTypeFeatureState): number {
+  let count = 0;
+  if (!state.liga) count++;
+  if (state.dlig) count++;
+  if (!state.calt) count++;
+  if (!state.kern) count++;
+  if (state.tnum) count++;
+  if (state.pnum) count++;
+  if (state.onum) count++;
+  if (state.lnum) count++;
+  if (state.zero) count++;
+  if (state.frac) count++;
+  if (state.smcp) count++;
+  if (state.c2sc) count++;
+  if (state.swsh) count++;
+  count +=
+    state.stylisticSets.length +
+    state.characterVariants.length +
+    state.customTags.length;
+  return count;
+}
+
+export function App(): JSX.Element {
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [googleFonts, setGoogleFonts] = useState<FontEntry[]>([]);
+  const fontshareFonts = useMemo(() => getFontshareCatalog(), []);
+  const [fontsourceFonts, setFontsourceFonts] = useState<FontEntry[]>([]);
+  const [localFonts, setLocalFonts] = useState<FontEntry[]>([]);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+
+  const [viewMode, setViewMode] = useState<ViewMode>("browse");
+  const [comparisonMode, setComparisonMode] =
+    useState<ComparisonMode>("glyphs");
+  const [collectionFilter, setCollectionFilter] =
+    useState<CollectionFilter>("all");
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
+  const [licenseFilter, setLicenseFilter] = useState<LicenseFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
+
+  const [favorites, setFavorites] = useState<Set<string>>(
+    () => new Set(readSavedStringList(FAVORITES_KEY, [])),
+  );
+  const [compareIds, setCompareIds] = useState<string[]>(() =>
+    readSavedStringList(COMPARE_KEY, DEFAULT_COMPARE_IDS),
+  );
+  const [columnOverrides, setColumnOverrides] = useState<
+    Record<string, CompareColumnOverride>
+  >({});
+
+  const [glyphSettings, setGlyphSettings] = useState<GlyphSettings>(
+    DEFAULT_GLYPH_SETTINGS,
+  );
+  const [scaleSlots, setScaleSlots] =
+    useState<ScaleSlot[]>(readSavedScaleSlots);
+  const [globalOpenType, setGlobalOpenType] = useState<OpenTypeFeatureState>(
+    DEFAULT_OPENTYPE_STATE,
+  );
+
+  const [openTypeTargetFontId, setOpenTypeTargetFontId] = useState<
+    string | null
+  >(null);
+  const [openTypeTargetColumnId, setOpenTypeTargetColumnId] = useState<
+    string | null
+  >(null);
+  const [openTypeOpen, setOpenTypeOpen] = useState(false);
+  const [scaleConfigOpen, setScaleConfigOpen] = useState(false);
+
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window === "undefined"
+      ? false
+      : window.matchMedia("(max-width: 960px)").matches,
+  );
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_KEY) === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [localStatus, setLocalStatus] = useState<string | null>(null);
+  const [importingSystem, setImportingSystem] = useState(false);
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
+  const topbarRef = useRef<HTMLElement>(null);
+  const sidebarToggleBtnRef = useRef<HTMLButtonElement>(null);
+  const sidebarCloseBtnRef = useRef<HTMLButtonElement>(null);
+  const prevMobileOpenRef = useRef(false);
+  const openedForSearchRef = useRef(false);
+  const failedProvidersRef = useRef<{ google: boolean; fontsource: boolean }>({
+    google: false,
+    fontsource: false,
+  });
+
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 960px)");
+    const onChange = (): void => setIsMobileViewport(mql.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    const el = topbarRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const syncHeight = (): void => {
+      document.documentElement.style.setProperty(
+        "--topbar-height",
+        `${Math.round(el.getBoundingClientRect().height)}px`,
+      );
+    };
+    syncHeight();
+    const ro = new ResizeObserver(syncHeight);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!isMobileViewport) {
+      prevMobileOpenRef.current = mobileSidebarOpen;
+      return;
+    }
+    if (mobileSidebarOpen && !prevMobileOpenRef.current) {
+      if (openedForSearchRef.current) {
+        openedForSearchRef.current = false;
+        window.setTimeout(() => searchInputRef.current?.focus(), 0);
+      } else {
+        window.setTimeout(() => sidebarCloseBtnRef.current?.focus(), 0);
+      }
+    } else if (!mobileSidebarOpen && prevMobileOpenRef.current) {
+      window.setTimeout(() => sidebarToggleBtnRef.current?.focus(), 0);
+    }
+    prevMobileOpenRef.current = mobileSidebarOpen;
+  }, [mobileSidebarOpen, isMobileViewport]);
+
+  const loadRemoteCatalogs = (retryFailedOnly = false): Promise<void> => {
+    setCatalogError(null);
+    setLoadingCatalog(true);
+    const shouldRefreshGoogle =
+      !retryFailedOnly || failedProvidersRef.current.google;
+    const shouldRefreshFontsource =
+      !retryFailedOnly || failedProvidersRef.current.fontsource;
+    return Promise.allSettled([
+      fetchBunnyCatalog(shouldRefreshGoogle),
+      fetchFontsourceCommunityCatalog(shouldRefreshFontsource),
+    ]).then(([bunnyRes, fsRes]) => {
+      const errors: string[] = [];
+      if (bunnyRes.status === "fulfilled") {
+        setGoogleFonts(bunnyRes.value.fonts);
+        failedProvidersRef.current.google = false;
+      } else {
+        failedProvidersRef.current.google = true;
+        errors.push(
+          bunnyRes.reason instanceof Error
+            ? bunnyRes.reason.message
+            : "Failed to load Google Fonts catalog",
+        );
+      }
+      if (fsRes.status === "fulfilled") {
+        setFontsourceFonts(fsRes.value);
+        failedProvidersRef.current.fontsource = false;
+      } else {
+        failedProvidersRef.current.fontsource = true;
+        errors.push(
+          fsRes.reason instanceof Error
+            ? fsRes.reason.message
+            : "Failed to load Fontsource catalog",
+        );
+      }
+      if (errors.length > 0) {
+        setCatalogError(errors.join("; "));
+      }
+      setLoadingCatalog(false);
+    });
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.allSettled([
+      fetchBunnyCatalog(),
+      fetchFontsourceCommunityCatalog(),
+    ]).then(([bunnyRes, fsRes]) => {
+      if (cancelled) return;
+      const errors: string[] = [];
+      if (bunnyRes.status === "fulfilled") {
+        setGoogleFonts(bunnyRes.value.fonts);
+        failedProvidersRef.current.google = false;
+      } else {
+        failedProvidersRef.current.google = true;
+        errors.push(
+          bunnyRes.reason instanceof Error
+            ? bunnyRes.reason.message
+            : "Failed to load Google Fonts catalog",
+        );
+      }
+      if (fsRes.status === "fulfilled") {
+        setFontsourceFonts(fsRes.value);
+        failedProvidersRef.current.fontsource = false;
+      } else {
+        failedProvidersRef.current.fontsource = true;
+        errors.push(
+          fsRes.reason instanceof Error
+            ? fsRes.reason.message
+            : "Failed to load Fontsource catalog",
+        );
+      }
+      if (errors.length > 0) {
+        setCatalogError(errors.join("; "));
+      }
+      setLoadingCatalog(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        FAVORITES_KEY,
+        JSON.stringify(Array.from(favorites)),
+      );
+    } catch {
+      // ignore
+    }
+  }, [favorites]);
+
+  useEffect(() => {
+    try {
+      // Persist remote font comparison picks across reloads (local files are session-only).
+      const persistable = compareIds.filter((id) => !id.startsWith("local:"));
+      localStorage.setItem(COMPARE_KEY, JSON.stringify(persistable));
+    } catch {
+      // ignore
+    }
+  }, [compareIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_KEY, String(sidebarCollapsed));
+    } catch {
+      // ignore
+    }
+  }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SCALE_KEY, JSON.stringify(scaleSlots));
+    } catch {
+      // ignore
+    }
+  }, [scaleSlots]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT";
+      if (e.key === "/" && !isInput && !openTypeOpen && !scaleConfigOpen) {
+        e.preventDefault();
+        if (isMobileViewport && !mobileSidebarOpen) {
+          openedForSearchRef.current = true;
+          setMobileSidebarOpen(true);
+        } else {
+          if (!isMobileViewport && sidebarCollapsed) {
+            setSidebarCollapsed(false);
+          }
+          window.setTimeout(() => searchInputRef.current?.focus(), 0);
+        }
+      } else if (
+        e.key === "Escape" &&
+        mobileSidebarOpen &&
+        !openTypeOpen &&
+        !scaleConfigOpen
+      ) {
+        setMobileSidebarOpen(false);
+      } else if (
+        e.key === "Tab" &&
+        isMobileViewport &&
+        mobileSidebarOpen &&
+        !openTypeOpen &&
+        !scaleConfigOpen
+      ) {
+        const sidebarEl = document.getElementById("controls-sidebar");
+        if (!sidebarEl) return;
+        const focusables = Array.from(
+          sidebarEl.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    openTypeOpen,
+    scaleConfigOpen,
+    mobileSidebarOpen,
+    isMobileViewport,
+    sidebarCollapsed,
+  ]);
+
+  const allFonts = useMemo(() => {
+    const remote = [...googleFonts, ...fontshareFonts, ...fontsourceFonts].sort(
+      (a, b) => a.familyName.localeCompare(b.familyName),
+    );
+    return [...localFonts, ...remote];
+  }, [localFonts, googleFonts, fontshareFonts, fontsourceFonts]);
+
+  const fontById = useMemo(() => {
+    const map = new Map<string, FontEntry>();
+    for (const f of allFonts) map.set(f.id, f);
+    return map;
+  }, [allFonts]);
+
+  const licenseCounts = useMemo(() => {
+    let commercial = 0;
+    let nonCommercial = 0;
+    let verify = 0;
+    for (const font of allFonts) {
+      const status = getCommercialBadge(font).status;
+      if (status === "commercial") commercial += 1;
+      else if (status === "non-commercial") nonCommercial += 1;
+      else verify += 1;
+    }
+    return { commercial, nonCommercial, verify };
+  }, [allFonts]);
+
+  const filteredFonts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allFonts.filter((font) => {
+      if (collectionFilter === "favorites" && !favorites.has(font.id))
+        return false;
+      if (sourceFilter !== "all" && font.source !== sourceFilter) return false;
+      if (categoryFilter !== "all" && font.category !== categoryFilter)
+        return false;
+      if (
+        licenseFilter !== "all" &&
+        getCommercialBadge(font).status !== licenseFilter
+      )
+        return false;
+      if (q && !font.familyName.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [
+    allFonts,
+    collectionFilter,
+    favorites,
+    sourceFilter,
+    categoryFilter,
+    licenseFilter,
+    searchQuery,
+  ]);
+
+  const visibleFonts = useMemo(
+    () => filteredFonts.slice(0, visibleLimit),
+    [filteredFonts, visibleLimit],
+  );
+
+  const compareFonts = useMemo(
+    () =>
+      compareIds
+        .map((id) => fontById.get(id))
+        .filter((f): f is FontEntry => Boolean(f)),
+    [compareIds, fontById],
+  );
+
+  const compareSet = useMemo(() => new Set(compareIds), [compareIds]);
+
+  const otSelectableFonts = useMemo(() => {
+    const merged = new Map<string, FontEntry>();
+    for (const f of compareFonts) merged.set(f.id, f);
+    for (const f of localFonts) merged.set(f.id, f);
+    for (const f of fontshareFonts) {
+      if (f.detectedFeatures && f.detectedFeatures.length > 0) {
+        merged.set(f.id, f);
+      }
+    }
+    for (const f of visibleFonts) merged.set(f.id, f);
+    return Array.from(merged.values());
+  }, [compareFonts, localFonts, fontshareFonts, visibleFonts]);
+
+  const toggleTheme = (): void => {
+    const next: Theme = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    applyThemeWithSuppression(next);
+  };
+
+  const switchViewMode = (next: ViewMode): void => {
+    if (next === viewMode) return;
+    runViewTransition(() => {
+      setViewMode(next);
+      setVisibleLimit(PAGE_SIZE);
+    });
+  };
+
+  const switchComparisonMode = (next: ComparisonMode): void => {
+    if (next === comparisonMode) return;
+    // Specimen mode swaps content inside the current page, so only the affected
+    // previews and the sidebar panel animate; no page-level transition.
+    setComparisonMode(next);
+  };
+
+  const handleToggleSidebar = (): void => {
+    if (isMobileViewport) {
+      setMobileSidebarOpen((v) => !v);
+    } else {
+      setSidebarCollapsed((v) => !v);
+    }
+  };
+
+  const toggleFavorite = (fontId: string): void => {
+    setFavorites((prev) => {
+      const next = new Set(prev);
+      if (next.has(fontId)) next.delete(fontId);
+      else next.add(fontId);
+      return next;
+    });
+  };
+
+  const toggleCompare = (fontId: string): void => {
+    setCompareIds((prev) =>
+      prev.includes(fontId)
+        ? prev.filter((id) => id !== fontId)
+        : [...prev, fontId],
+    );
+  };
+
+  const reorderCompareFont = (fromId: string, toId: string): void => {
+    if (fromId === toId) return;
+    setCompareIds((prev) => {
+      const fromIdx = prev.indexOf(fromId);
+      const toIdx = prev.indexOf(toId);
+      if (fromIdx < 0 || toIdx < 0) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(fromIdx, 1);
+      copy.splice(toIdx, 0, item);
+      return copy;
+    });
+  };
+
+  const moveCompareFont = (fontId: string, dir: -1 | 1): void => {
+    setCompareIds((prev) => {
+      const visibleIds = prev.filter((id) => fontById.has(id));
+      const idx = visibleIds.indexOf(fontId);
+      if (idx < 0) return prev;
+      const target = idx + dir;
+      if (target < 0 || target >= visibleIds.length) return prev;
+      const neighborId = visibleIds[target];
+      const rawA = prev.indexOf(fontId);
+      const rawB = prev.indexOf(neighborId);
+      if (rawA < 0 || rawB < 0) return prev;
+      const copy = [...prev];
+      copy[rawA] = neighborId;
+      copy[rawB] = fontId;
+      return copy;
+    });
+  };
+
+  const mergeLocalEntries = (incoming: FontEntry[]): void => {
+    setLocalFonts((prev) => {
+      const byId = new Map<string, FontEntry>();
+      for (const f of prev) byId.set(f.id, f);
+      for (const f of incoming) {
+        const existing = byId.get(f.id);
+        if (!existing) {
+          byId.set(f.id, f);
+        } else {
+          const weights = Array.from(
+            new Set([...existing.weights, ...f.weights]),
+          ).sort((a, b) => a - b);
+          const styles = Array.from(new Set([...existing.styles, ...f.styles]));
+          const features = Array.from(
+            new Set([
+              ...(existing.detectedFeatures ?? []),
+              ...(f.detectedFeatures ?? []),
+            ]),
+          ).sort((a, b) => a.localeCompare(b));
+          byId.set(f.id, {
+            ...existing,
+            ...f,
+            weights,
+            styles,
+            isVariable: existing.isVariable || f.isVariable,
+            detectedFeatures: features.length > 0 ? features : undefined,
+            fileCount: (existing.fileCount ?? 0) + (f.fileCount ?? 0),
+          });
+        }
+      }
+      return Array.from(byId.values()).sort((a, b) =>
+        a.familyName.localeCompare(b.familyName),
+      );
+    });
+  };
+
+  const handleFiles = async (files: FileList | File[]): Promise<void> => {
+    if (files.length === 0) return;
+    setLocalStatus("Loading local fonts...");
+    const { entries, failed } = await ingestLocalFontFiles(files);
+    if (entries.length > 0) {
+      mergeLocalEntries(entries);
+    }
+    if (entries.length === 0 && failed.length === 0) {
+      setLocalStatus("No .ttf, .otf, .woff, or .woff2 files found.");
+    } else if (failed.length > 0) {
+      setLocalStatus(
+        `Loaded ${entries.length} local families (${failed.length} files failed).`,
+      );
+    } else {
+      setLocalStatus(
+        `Loaded ${entries.length} local ${entries.length === 1 ? "family" : "families"}.`,
+      );
+    }
+  };
+
+  const handleSystemImport = async (): Promise<void> => {
+    if (!isLocalFontAccessSupported()) {
+      setLocalStatus(
+        "System font scan requires a Chromium browser on localhost or HTTPS. Drop font files or folders instead.",
+      );
+      return;
+    }
+    setImportingSystem(true);
+    setLocalStatus("Requesting system fonts...");
+    try {
+      const entries = await importSystemFonts();
+      mergeLocalEntries(entries);
+      setLocalStatus(`Imported ${entries.length} system font families.`);
+    } catch (err: unknown) {
+      setLocalStatus(
+        err instanceof Error ? err.message : "Could not access system fonts.",
+      );
+    } finally {
+      setImportingSystem(false);
+    }
+  };
+
+  const openOpenTypeModal = async (
+    fontId: string | null,
+    columnFontId: string | null,
+  ): Promise<void> => {
+    const resolvedId =
+      fontId ?? compareFonts[0]?.id ?? visibleFonts[0]?.id ?? null;
+    setOpenTypeTargetFontId(resolvedId);
+    setOpenTypeTargetColumnId(columnFontId);
+    setOpenTypeOpen(true);
+
+    if (resolvedId && resolvedId.startsWith("local:sys:")) {
+      const target = fontById.get(resolvedId);
+      if (target && !target.detectedFeatures) {
+        const feats = await inspectSystemFontFeatures(resolvedId);
+        if (feats) {
+          setLocalFonts((prev) =>
+            prev.map((f) =>
+              f.id === resolvedId ? { ...f, detectedFeatures: feats } : f,
+            ),
+          );
+        }
+      }
+    }
+  };
+
+  const activeOpenTypeCount = countActiveOpenType(globalOpenType);
+  const activePreviewFont =
+    (openTypeTargetFontId ? fontById.get(openTypeTargetFontId) : undefined) ??
+    compareFonts[0] ??
+    visibleFonts[0] ??
+    null;
+
+  const activeOpenTypeValue = openTypeTargetColumnId
+    ? (columnOverrides[openTypeTargetColumnId]?.openType ?? globalOpenType)
+    : globalOpenType;
+
+  const handleOpenTypeChange = (next: OpenTypeFeatureState): void => {
+    if (openTypeTargetColumnId) {
+      setColumnOverrides((prev) => ({
+        ...prev,
+        [openTypeTargetColumnId]: {
+          ...prev[openTypeTargetColumnId],
+          openType: next,
+        },
+      }));
+    } else {
+      setGlobalOpenType(next);
+    }
+  };
+
+  const isSidebarExpanded = isMobileViewport
+    ? mobileSidebarOpen
+    : !sidebarCollapsed;
+
+  const errorPresence = usePresence(Boolean(catalogError), 160);
+  const lastErrorRef = useRef<string | null>(null);
+  if (catalogError) {
+    lastErrorRef.current = catalogError;
+  }
+
+  const dockActive = viewMode === "browse" && compareFonts.length > 0;
+  const dockPresence = usePresence(dockActive, 170);
+  const getFontKey = useCallback((f: FontEntry) => f.id, []);
+  const animatedDockFonts = useAnimatedList(compareFonts, getFontKey, 150);
+  const lastDockCountRef = useRef(0);
+  if (compareFonts.length > 0) {
+    lastDockCountRef.current = compareFonts.length;
+  }
+
+  useEffect(() => {
+    const hasFiles = (e: DragEvent): boolean =>
+      Boolean(
+        e.dataTransfer?.types &&
+        Array.from(e.dataTransfer.types).includes("Files"),
+      );
+    const onDragOver = (e: DragEvent): void => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      setIsDraggingFiles(true);
+    };
+    const onDragLeave = (e: DragEvent): void => {
+      if (e.relatedTarget === null) {
+        setIsDraggingFiles(false);
+      }
+    };
+    const onDrop = async (e: DragEvent): Promise<void> => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      setIsDraggingFiles(false);
+      if (!e.dataTransfer) return;
+      const files = await collectDroppedFontFiles(e.dataTransfer);
+      await handleFiles(files);
+    };
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("dragleave", onDragLeave);
+    window.addEventListener("drop", onDrop);
+    return () => {
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("dragleave", onDragLeave);
+      window.removeEventListener("drop", onDrop);
+    };
+  }, []);
+
+  const renderBrowseBody = (): JSX.Element => {
+    if (!loadingCatalog && filteredFonts.length === 0) {
+      return (
+        <div className="empty-state">
+          <h2>No matching fonts</h2>
+          <p>
+            Try clearing a category filter, switching source, or adjusting your
+            search query.
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <>
+        <div className="font-list">
+          {visibleFonts.map((font) => (
+            <BrowseCard
+              key={font.id}
+              font={font}
+              mode={comparisonMode}
+              glyphSettings={glyphSettings}
+              scaleSlots={scaleSlots}
+              openType={columnOverrides[font.id]?.openType ?? globalOpenType}
+              hasCustomOpenType={Boolean(columnOverrides[font.id]?.openType)}
+              isFavorite={favorites.has(font.id)}
+              isCompared={compareSet.has(font.id)}
+              onToggleFavorite={toggleFavorite}
+              onToggleCompare={toggleCompare}
+              onOpenOpenType={(id) => void openOpenTypeModal(id, id)}
+            />
+          ))}
+        </div>
+
+        {visibleLimit < filteredFonts.length && (
+          <div className="load-more-wrap">
+            <button
+              type="button"
+              className="btn btn--secondary tabular"
+              onClick={() => setVisibleLimit((n) => n + PAGE_SIZE)}
+            >
+              Show more ({filteredFonts.length - visibleLimit} remaining)
+            </button>
+          </div>
+        )}
+      </>
+    );
+  };
+
+  const drawerModalActive = isMobileViewport && mobileSidebarOpen;
+
+  return (
+    <div className="app-shell">
+      <a href="#main-workspace" className="skip-link" inert={drawerModalActive}>
+        Skip to workspace
+      </a>
+
+      <header ref={topbarRef} className="topbar" inert={drawerModalActive}>
+        <div className="topbar__left">
+          <button
+            ref={sidebarToggleBtnRef}
+            type="button"
+            className="icon-btn sidebar-toggle-btn"
+            aria-label="Toggle sidebar"
+            aria-controls="controls-sidebar"
+            aria-expanded={isSidebarExpanded}
+            onClick={handleToggleSidebar}
+          >
+            <MenuIcon size={18} />
+          </button>
+          <div className="brand">
+            <h1 className="brand__name">typediff</h1>
+            <span className="brand__tag">
+              Bunny · Fontshare · Fontsource · Local
+            </span>
+          </div>
+        </div>
+
+        <nav className="topbar__center" aria-label="Primary workspace views">
+          <fieldset className="segmented">
+            <legend className="sr-only">Workspace view</legend>
+            <button
+              type="button"
+              className={`segmented__btn ${viewMode === "browse" ? "is-active" : ""}`}
+              aria-pressed={viewMode === "browse"}
+              onClick={() => switchViewMode("browse")}
+            >
+              Browse
+            </button>
+            <button
+              type="button"
+              className={`segmented__btn ${viewMode === "compare" ? "is-active" : ""}`}
+              aria-pressed={viewMode === "compare"}
+              onClick={() => switchViewMode("compare")}
+            >
+              <ColumnsIcon size={14} />
+              <span>Compare</span>
+              <span className="count-pill tabular">{compareFonts.length}</span>
+            </button>
+          </fieldset>
+
+          <fieldset className="segmented">
+            <legend className="sr-only">Specimen mode</legend>
+            <button
+              type="button"
+              className={`segmented__btn ${comparisonMode === "glyphs" ? "is-active" : ""}`}
+              aria-pressed={comparisonMode === "glyphs"}
+              onClick={() => switchComparisonMode("glyphs")}
+            >
+              Glyphs
+            </button>
+            <button
+              type="button"
+              className={`segmented__btn ${comparisonMode === "scale" ? "is-active" : ""}`}
+              aria-pressed={comparisonMode === "scale"}
+              onClick={() => switchComparisonMode("scale")}
+            >
+              Scale &amp; Paragraphs
+            </button>
+          </fieldset>
+        </nav>
+
+        <div className="topbar__right">
+          <button
+            type="button"
+            className={`btn btn--secondary btn--icon-left ${activeOpenTypeCount > 0 ? "is-marked" : ""}`}
+            onClick={() => void openOpenTypeModal(null, null)}
+          >
+            <SlidersIcon size={14} />
+            <span>OpenType</span>
+            {activeOpenTypeCount > 0 && (
+              <span className="count-pill tabular">{activeOpenTypeCount}</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={
+              theme === "light"
+                ? "Switch to dark theme"
+                : "Switch to light theme"
+            }
+            onClick={toggleTheme}
+          >
+            {theme === "light" ? <MoonIcon size={16} /> : <SunIcon size={16} />}
+          </button>
+        </div>
+      </header>
+
+      <div
+        className={`workspace-grid ${sidebarCollapsed ? "is-collapsed" : ""}`}
+      >
+        <div
+          className={`sidebar-backdrop ${mobileSidebarOpen ? "is-open" : ""}`}
+          aria-hidden="true"
+          onClick={() => setMobileSidebarOpen(false)}
+        />
+
+        <Sidebar
+          isMobileViewport={isMobileViewport}
+          desktopCollapsed={sidebarCollapsed}
+          mobileOpen={mobileSidebarOpen}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
+          closeBtnRef={sidebarCloseBtnRef}
+          searchInputRef={searchInputRef}
+          searchQuery={searchQuery}
+          onSearchChange={(val) => {
+            setSearchQuery(val);
+            setVisibleLimit(PAGE_SIZE);
+          }}
+          collectionFilter={collectionFilter}
+          onCollectionChange={(val) => {
+            setCollectionFilter(val);
+            setVisibleLimit(PAGE_SIZE);
+          }}
+          favoritesCount={favorites.size}
+          sourceFilter={sourceFilter}
+          onSourceChange={(val) => {
+            setSourceFilter(val);
+            setVisibleLimit(PAGE_SIZE);
+          }}
+          googleCount={googleFonts.length}
+          fontshareCount={fontshareFonts.length}
+          fontsourceCount={fontsourceFonts.length}
+          localCount={localFonts.length}
+          categoryFilter={categoryFilter}
+          onCategoryChange={(val) => {
+            setCategoryFilter(val);
+            setVisibleLimit(PAGE_SIZE);
+          }}
+          licenseFilter={licenseFilter}
+          onLicenseChange={(val) => {
+            setLicenseFilter(val);
+            setVisibleLimit(PAGE_SIZE);
+          }}
+          commercialCount={licenseCounts.commercial}
+          nonCommercialCount={licenseCounts.nonCommercial}
+          verifyCount={licenseCounts.verify}
+          fileInputRef={fileInputRef}
+          folderInputRef={folderInputRef}
+          onFilesSelected={(files) => void handleFiles(files)}
+          importingSystem={importingSystem}
+          onSystemImport={() => void handleSystemImport()}
+          localStatus={localStatus}
+          comparisonMode={comparisonMode}
+          glyphSettings={glyphSettings}
+          onGlyphSettingsChange={setGlyphSettings}
+          scaleSlots={scaleSlots}
+          onScaleSlotsReset={setScaleSlots}
+          onOpenScaleConfig={() => setScaleConfigOpen(true)}
+        />
+
+        <main
+          id="main-workspace"
+          className="main-workspace"
+          inert={drawerModalActive}
+        >
+          {errorPresence.mounted && (
+            <div
+              className={`error-banner ${errorPresence.visible ? "is-open" : "is-closing"}`}
+              role="alert"
+            >
+              <span>{catalogError ?? lastErrorRef.current}</span>
+              <div className="error-banner__actions">
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => void loadRemoteCatalogs(true)}
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Dismiss catalog error"
+                  onClick={() => setCatalogError(null)}
+                >
+                  <CloseIcon size={14} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="view-panel" key={viewMode}>
+            {viewMode === "browse" ? (
+              <>
+                <div className="workspace-bar">
+                  <p className="result-count tabular" role="status">
+                    {loadingCatalog
+                      ? `Loading catalogs… (${allFonts.length} ready)`
+                      : `${filteredFonts.length} ${filteredFonts.length === 1 ? "font" : "fonts"}`}
+                  </p>
+
+                  <div className="workspace-bar__right">
+                    {comparisonMode === "scale" && (
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        onClick={() => setScaleConfigOpen(true)}
+                      >
+                        Configure scale
+                      </button>
+                    )}
+                    {(searchQuery ||
+                      collectionFilter !== "all" ||
+                      sourceFilter !== "all" ||
+                      categoryFilter !== "all" ||
+                      licenseFilter !== "all") && (
+                      <button
+                        type="button"
+                        className="text-btn"
+                        onClick={() => {
+                          setSearchQuery("");
+                          setCollectionFilter("all");
+                          setSourceFilter("all");
+                          setCategoryFilter("all");
+                          setLicenseFilter("all");
+                          setVisibleLimit(PAGE_SIZE);
+                        }}
+                      >
+                        Reset filters
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {renderBrowseBody()}
+              </>
+            ) : (
+              <CompareView
+                fonts={compareFonts}
+                allFonts={allFonts}
+                favorites={favorites}
+                mode={comparisonMode}
+                glyphSettings={glyphSettings}
+                scaleSlots={scaleSlots}
+                globalOpenType={globalOpenType}
+                overrides={columnOverrides}
+                onToggleFavorite={toggleFavorite}
+                onAddFont={(fontId) =>
+                  setCompareIds((prev) =>
+                    prev.includes(fontId) ? prev : [...prev, fontId],
+                  )
+                }
+                onRemoveFont={toggleCompare}
+                onMoveFont={moveCompareFont}
+                onReorderFont={reorderCompareFont}
+                onUpdateOverride={(id, patch) =>
+                  setColumnOverrides((prev) => ({
+                    ...prev,
+                    [id]: { ...prev[id], ...patch },
+                  }))
+                }
+                onOpenFontOpenType={(id) => void openOpenTypeModal(id, id)}
+                onClearAll={() => setCompareIds([])}
+                onRestore={(ids) => setCompareIds(ids)}
+                onBackToBrowse={() => switchViewMode("browse")}
+              />
+            )}
+          </div>
+        </main>
+      </div>
+
+      {dockPresence.mounted && (
+        <aside
+          className={`compare-dock ${dockPresence.visible ? "is-open" : "is-closing"}`}
+          aria-label="Selected fonts for comparison"
+          inert={drawerModalActive || !dockActive}
+        >
+          <div className="compare-dock__chips">
+            {animatedDockFonts.map(({ item: f, exiting }) => (
+              <span
+                key={f.id}
+                className={`dock-chip ${exiting ? "is-exiting" : ""}`}
+              >
+                <span>{f.familyName}</span>
+                <button
+                  type="button"
+                  className="dock-chip__remove"
+                  aria-label={`Remove ${f.familyName} from comparison`}
+                  onClick={() => toggleCompare(f.id)}
+                >
+                  <CloseIcon size={12} />
+                </button>
+              </span>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="btn btn--primary btn--sm btn--icon-left tabular"
+            onClick={() => setViewMode("compare")}
+          >
+            <ColumnsIcon size={14} strokeWidth={2} />
+            <span>
+              Compare{" "}
+              {compareFonts.length > 0
+                ? compareFonts.length
+                : lastDockCountRef.current}
+            </span>
+          </button>
+        </aside>
+      )}
+
+      <div
+        className={`drop-overlay ${isDraggingFiles ? "is-active" : ""}`}
+        aria-hidden="true"
+      >
+        <div className="drop-overlay__card">
+          <UploadIcon size={24} />
+          <p>Drop font files or folders to load locally</p>
+        </div>
+      </div>
+
+      <OpenTypeEditor
+        open={openTypeOpen}
+        value={activeOpenTypeValue}
+        onChange={handleOpenTypeChange}
+        onClose={() => {
+          setOpenTypeOpen(false);
+          setOpenTypeTargetColumnId(null);
+        }}
+        previewFont={activePreviewFont}
+        availableFonts={otSelectableFonts}
+        onSelectPreviewFont={(id) => setOpenTypeTargetFontId(id)}
+        title={
+          openTypeTargetColumnId && activePreviewFont
+            ? `OpenType — ${activePreviewFont.familyName}`
+            : "Global OpenType Features"
+        }
+      />
+
+      <ScaleConfigurator
+        open={scaleConfigOpen}
+        slots={scaleSlots}
+        onChange={setScaleSlots}
+        onClose={() => setScaleConfigOpen(false)}
+      />
+    </div>
+  );
+}
