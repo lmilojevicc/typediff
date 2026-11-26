@@ -1,7 +1,7 @@
 export type FontCategory =
   "sans-serif" | "serif" | "monospace" | "display" | "handwriting";
 
-export type FontSource = "google" | "fontshare" | "fontsource" | "local";
+type FontSource = "google" | "fontshare" | "fontsource" | "local";
 
 export type CommercialStatus = "commercial" | "non-commercial" | "verify";
 

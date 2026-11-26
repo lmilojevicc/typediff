@@ -30,6 +30,9 @@ export function applyThemeWithSuppression(next: Theme): void {
 
   // Commit the recalculated theme while transitions are suppressed. Reading a cheap
   // element is enough: the invalidation above is already document-wide.
+  // Forced synchronous reflow. The read has no other purpose, which is exactly why the
+  // `void` is needed here and why the rule cannot tell it from a useless statement.
+  // oxlint-disable-next-line typescript/no-meaningless-void-operator
   void document.documentElement.offsetWidth;
 
   requestAnimationFrame(() => {

@@ -330,11 +330,11 @@ export function App(): JSX.Element {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled([
+    void Promise.allSettled([
       fetchBunnyCatalog(),
       fetchFontsourceCommunityCatalog(),
     ]).then(([bunnyRes, fsRes]) => {
-      if (cancelled) return;
+      if (cancelled) return undefined;
       const errors: string[] = [];
       if (bunnyRes.status === "fulfilled") {
         setGoogleFonts(bunnyRes.value.fonts);
@@ -416,7 +416,7 @@ export function App(): JSX.Element {
   }, [specimen]);
 
   useEffect(() => {
-    if (!sampleEditedRef.current) return;
+    if (!sampleEditedRef.current) return undefined;
     try {
       localStorage.setItem(SAMPLE_KEY, sampleText);
     } catch {
@@ -457,13 +457,13 @@ export function App(): JSX.Element {
         !scaleConfigOpen
       ) {
         const sidebarEl = document.getElementById("controls-sidebar");
-        if (!sidebarEl) return;
+        if (!sidebarEl) return undefined;
         const focusables = Array.from(
           sidebarEl.querySelectorAll<HTMLElement>(
             'button:not([disabled]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
           ),
         ).filter((el) => el.offsetParent !== null);
-        if (focusables.length === 0) return;
+        if (focusables.length === 0) return undefined;
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
         if (e.shiftKey && document.activeElement === first) {
@@ -486,9 +486,11 @@ export function App(): JSX.Element {
   ]);
 
   const allFonts = useMemo(() => {
-    const remote = [...googleFonts, ...fontshareFonts, ...fontsourceFonts].sort(
-      (a, b) => a.familyName.localeCompare(b.familyName),
-    );
+    const remote = [
+      ...googleFonts,
+      ...fontshareFonts,
+      ...fontsourceFonts,
+    ].toSorted((a, b) => a.familyName.localeCompare(b.familyName));
     return [...localFonts, ...remote];
   }, [localFonts, googleFonts, fontshareFonts, fontsourceFonts]);
 
@@ -500,7 +502,7 @@ export function App(): JSX.Element {
 
   useEffect(() => {
     const shared = pendingShareRef.current;
-    if (!shared || allFonts.length === 0) return;
+    if (!shared || allFonts.length === 0) return undefined;
     pendingShareRef.current = null;
 
     if (shared.view) setViewMode(shared.view);
@@ -518,11 +520,11 @@ export function App(): JSX.Element {
       italic: shared.italic ?? prev.italic,
     }));
     if (shared.sample) updateSampleText(shared.sample);
-  }, [allFonts, fontById]);
+  }, [allFonts, fontById, updateSampleText]);
 
   // Keep the address bar shareable without adding history entries per keystroke.
   useEffect(() => {
-    if (pendingShareRef.current) return;
+    if (pendingShareRef.current) return undefined;
     const timer = window.setTimeout(() => {
       const hash = encodeShareState({
         view: viewMode,
@@ -537,7 +539,9 @@ export function App(): JSX.Element {
       });
       window.history.replaceState(null, "", `#${hash}`);
     }, 400);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [
     viewMode,
     comparisonMode,
@@ -651,7 +655,7 @@ export function App(): JSX.Element {
   };
 
   const switchViewMode = (next: ViewMode): void => {
-    if (next === viewMode) return;
+    if (next === viewMode) return undefined;
     runViewTransition(() => {
       setViewMode(next);
       setVisibleLimit(PAGE_SIZE);
@@ -659,7 +663,7 @@ export function App(): JSX.Element {
   };
 
   const switchComparisonMode = (next: ComparisonMode): void => {
-    if (next === comparisonMode) return;
+    if (next === comparisonMode) return undefined;
     // Specimen mode swaps content inside the current page, so only the affected
     // previews and the sidebar panel animate; no page-level transition.
     setComparisonMode(next);
@@ -740,7 +744,7 @@ export function App(): JSX.Element {
               ...(existing.detectedFeatures ?? []),
               ...(f.detectedFeatures ?? []),
             ]),
-          ).sort((a, b) => a.localeCompare(b));
+          ).toSorted((a, b) => a.localeCompare(b));
           byId.set(f.id, {
             ...existing,
             ...f,
@@ -752,14 +756,14 @@ export function App(): JSX.Element {
           });
         }
       }
-      return Array.from(byId.values()).sort((a, b) =>
+      return Array.from(byId.values()).toSorted((a, b) =>
         a.familyName.localeCompare(b.familyName),
       );
     });
   };
 
   const handleFiles = async (files: FileList | File[]): Promise<void> => {
-    if (files.length === 0) return;
+    if (files.length === 0) return undefined;
     setLocalStatus("Loading local fonts...");
     const { entries, failed } = await ingestLocalFontFiles(files);
     if (entries.length > 0) {
@@ -870,19 +874,23 @@ export function App(): JSX.Element {
     : !sidebarCollapsed;
 
   const errorPresence = usePresence(Boolean(catalogError), 160);
-  const lastErrorRef = useRef<string | null>(null);
-  if (catalogError) {
-    lastErrorRef.current = catalogError;
-  }
+  // Remembered so the closing banner keeps its text; writing during render is a
+  // side effect React and Preact both tolerate but neither guarantees.
+  const [lastError, setLastError] = useState<string | null>(null);
+  useEffect(() => {
+    if (catalogError) setLastError(catalogError);
+  }, [catalogError]);
 
   const dockActive = viewMode === "browse" && compareFonts.length > 0;
   const dockPresence = usePresence(dockActive, 170);
   const getFontKey = useCallback((f: FontEntry) => f.id, []);
   const animatedDockFonts = useAnimatedList(compareFonts, getFontKey, 150);
-  const lastDockCountRef = useRef(0);
-  if (compareFonts.length > 0) {
-    lastDockCountRef.current = compareFonts.length;
-  }
+  // State, not a ref: the dock label reads it during render, and refs must not be
+  // read there. It holds the last non-zero count so the closing dock keeps its number.
+  const [dockCount, setDockCount] = useState(0);
+  useEffect(() => {
+    if (compareFonts.length > 0) setDockCount(compareFonts.length);
+  }, [compareFonts.length]);
 
   useEffect(() => {
     const hasFiles = (e: DragEvent): boolean =>
@@ -891,7 +899,7 @@ export function App(): JSX.Element {
         Array.from(e.dataTransfer.types).includes("Files"),
       );
     const onDragOver = (e: DragEvent): void => {
-      if (!hasFiles(e)) return;
+      if (!hasFiles(e)) return undefined;
       e.preventDefault();
       setIsDraggingFiles(true);
     };
@@ -901,10 +909,10 @@ export function App(): JSX.Element {
       }
     };
     const onDrop = async (e: DragEvent): Promise<void> => {
-      if (!hasFiles(e)) return;
+      if (!hasFiles(e)) return undefined;
       e.preventDefault();
       setIsDraggingFiles(false);
-      if (!e.dataTransfer) return;
+      if (!e.dataTransfer) return undefined;
       const files = await collectDroppedFontFiles(e.dataTransfer);
       await handleFiles(files);
     };
@@ -1155,7 +1163,7 @@ export function App(): JSX.Element {
               className={`error-banner ${errorPresence.visible ? "is-open" : "is-closing"}`}
               role="alert"
             >
-              <span>{catalogError ?? lastErrorRef.current}</span>
+              <span>{catalogError ?? lastError}</span>
               <div className="error-banner__actions">
                 <button
                   type="button"
@@ -1180,11 +1188,11 @@ export function App(): JSX.Element {
             {viewMode === "browse" ? (
               <>
                 <div className="workspace-bar">
-                  <p className="result-count tabular" role="status">
+                  <output className="result-count tabular">
                     {loadingCatalog
                       ? `Loading catalogs… (${allFonts.length} ready)`
                       : `${filteredFonts.length} ${filteredFonts.length === 1 ? "font" : "fonts"}`}
-                  </p>
+                  </output>
 
                   <div className="workspace-bar__right">
                     {comparisonMode === "scale" && (
@@ -1300,9 +1308,7 @@ export function App(): JSX.Element {
             <ColumnsIcon size={14} strokeWidth={2} />
             <span>
               Compare{" "}
-              {compareFonts.length > 0
-                ? compareFonts.length
-                : lastDockCountRef.current}
+              {compareFonts.length > 0 ? compareFonts.length : dockCount}
             </span>
           </button>
         </aside>
@@ -1381,11 +1387,7 @@ export function App(): JSX.Element {
         initialText={sampleText.trim() || SCALE_BODY_DEFAULT}
       />
 
-      {linkCopied && (
-        <p className="copy-toast" role="status">
-          Link copied
-        </p>
-      )}
+      {linkCopied && <output className="copy-toast">Link copied</output>}
     </div>
   );
 }

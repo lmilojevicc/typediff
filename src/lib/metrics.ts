@@ -126,10 +126,6 @@ export function measureFontMetrics(
   return promise;
 }
 
-export function isMetricsMeasurable(metrics: FontMetrics | null): boolean {
-  return Boolean(metrics && metrics.xHeight > 0);
-}
-
 export type MetricNormalization = "none" | "x" | "cap" | "width";
 
 export interface MetricNormalizationInput {

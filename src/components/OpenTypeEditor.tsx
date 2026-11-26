@@ -1,5 +1,6 @@
-import type { CSSProperties, JSX } from "preact";
+import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { useBackdropClose } from "../lib/useBackdropClose";
 import { DEFAULT_OPENTYPE_STATE } from "../lib/defaults";
 import { formatSourceLabel, loadRemoteFont } from "../lib/fontLoader";
 import {
@@ -51,7 +52,7 @@ export function OpenTypeEditor({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
+    if (!dialog) return undefined;
     if (open && !dialog.open) {
       triggerRef.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
@@ -130,6 +131,8 @@ export function OpenTypeEditor({
     { id: "letters", label: "Capitals & Alternates" },
   ];
 
+  useBackdropClose(dialogRef, onClose);
+
   return (
     <dialog
       ref={dialogRef}
@@ -138,9 +141,6 @@ export function OpenTypeEditor({
       onCancel={(e) => {
         e.preventDefault();
         onClose();
-      }}
-      onMouseDown={(e) => {
-        if (e.target === dialogRef.current) onClose();
       }}
     >
       {panelPresence.mounted && (
@@ -227,12 +227,12 @@ export function OpenTypeEditor({
                   fontFamily: previewFont
                     ? `"${previewFont.cssFamily}", system-ui, sans-serif`
                     : "inherit",
-                  ...(openTypeCss.style as CSSProperties),
+                  ...openTypeCss.style,
                 }}
               >
                 {previewText || OPENTYPE_SPECIMEN_DEFAULT}
               </p>
-              <label className="sr-only" for="ot-sample-input">
+              <label className="sr-only" htmlFor="ot-sample-input">
                 Edit OpenType preview sample text
               </label>
               <input
@@ -395,7 +395,7 @@ export function OpenTypeEditor({
               <section className="ot-section">
                 <h3 className="ot-section__title">Custom Feature Tags</h3>
                 <form className="custom-tag-form" onSubmit={handleAddCustomTag}>
-                  <label className="sr-only" for="custom-ot-tag">
+                  <label className="sr-only" htmlFor="custom-ot-tag">
                     4-character OpenType feature tag
                   </label>
                   <input

@@ -8,6 +8,7 @@ import {
   percentDelta,
   type FontMetrics,
 } from "../lib/metrics";
+import { useBackdropClose } from "../lib/useBackdropClose";
 import { usePresence } from "../lib/usePresence";
 import type { CompareColumnOverride, FontEntry } from "../types";
 import { CloseIcon } from "./Icons";
@@ -73,7 +74,7 @@ export function MetricsDialog({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
+    if (!dialog) return undefined;
     if (open && !dialog.open) {
       triggerRef.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
@@ -85,7 +86,7 @@ export function MetricsDialog({
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     let cancelled = false;
     setRows(
       requests.map(({ font, key }) => ({
@@ -97,7 +98,7 @@ export function MetricsDialog({
     for (const { font, key } of requests) {
       if (getCachedMetrics(key)) continue;
       void measureFontMetrics(key).then((metrics) => {
-        if (cancelled || !metrics) return;
+        if (cancelled || !metrics) return undefined;
         setRows((prev) =>
           prev.map((row) =>
             row.font.id === font.id ? { ...row, metrics } : row,
@@ -114,6 +115,8 @@ export function MetricsDialog({
   const reference = rows.find((row) => row.metrics)?.metrics ?? null;
   const measured = rows.filter((row) => row.metrics).length;
 
+  useBackdropClose(dialogRef, onClose);
+
   return (
     <dialog
       ref={dialogRef}
@@ -122,9 +125,6 @@ export function MetricsDialog({
       onCancel={(e) => {
         e.preventDefault();
         onClose();
-      }}
-      onMouseDown={(e) => {
-        if (e.target === dialogRef.current) onClose();
       }}
     >
       {presence.mounted && (

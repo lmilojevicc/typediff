@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { useBackdropClose } from "../lib/useBackdropClose";
 import { DEFAULT_SCALE_SLOTS } from "../lib/defaults";
 import { usePresence } from "../lib/usePresence";
 import type { ScaleSlot } from "../types";
@@ -35,7 +36,7 @@ export function ScaleConfigurator({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
+    if (!dialog) return undefined;
     if (open && !dialog.open) {
       triggerRef.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
@@ -73,6 +74,8 @@ export function ScaleConfigurator({
     ]);
   };
 
+  useBackdropClose(dialogRef, onClose);
+
   return (
     <dialog
       ref={dialogRef}
@@ -81,9 +84,6 @@ export function ScaleConfigurator({
       onCancel={(e) => {
         e.preventDefault();
         onClose();
-      }}
-      onMouseDown={(e) => {
-        if (e.target === dialogRef.current) onClose();
       }}
     >
       {panelPresence.mounted && (

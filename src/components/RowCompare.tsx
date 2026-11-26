@@ -1,5 +1,5 @@
 import type { CSSProperties, JSX } from "preact";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
 import {
   getCachedMetrics,
@@ -23,19 +23,6 @@ interface RowCompareProps {
   normalization: MetricNormalization;
   overrides: Record<string, CompareColumnOverride>;
 }
-
-// `plaintext-only` keeps pasted markup out; older engines reject the value and need
-// `true` plus the paste/key guards below.
-const SUPPORTS_PLAINTEXT_ONLY = ((): boolean => {
-  if (typeof document === "undefined") return false;
-  const probe = document.createElement("div");
-  try {
-    probe.contentEditable = "plaintext-only";
-    return probe.contentEditable === "plaintext-only";
-  } catch {
-    return false;
-  }
-})();
 
 interface RowState {
   font: FontEntry;
@@ -94,17 +81,6 @@ export function RowCompare({
   }, [rows]);
 
   const reference = rows.find((row) => row.metrics)?.metrics ?? null;
-  const editableRefs = useRef<Map<string, HTMLElement>>(new Map());
-
-  // Controlled contenteditable would move the caret on every keystroke, so the sync
-  // skips the focused row and lets the browser own that node while it is being typed in.
-  useEffect(() => {
-    for (const el of editableRefs.current.values()) {
-      if (document.activeElement === el) continue;
-      if (el.textContent !== sampleText) el.textContent = sampleText;
-    }
-  }, [sampleText, rows.length]);
-
   return (
     <section className="row-compare" aria-label="Aligned row comparison">
       {rows.length === 0 ? (
@@ -175,33 +151,16 @@ export function RowCompare({
                   className={`row-compare__cell ${hasGuides ? "has-guides" : ""}`}
                   style={cellStyle}
                 >
-                  <span
-                    ref={(el) => {
-                      if (!el) {
-                        editableRefs.current.delete(row.font.id);
-                        return;
-                      }
-                      editableRefs.current.set(row.font.id, el);
-                      if (document.activeElement !== el) {
-                        el.textContent = sampleText;
-                      }
-                    }}
+                  <textarea
                     className="row-compare__text"
-                    contentEditable={
-                      SUPPORTS_PLAINTEXT_ONLY ? "plaintext-only" : "true"
-                    }
-                    role="textbox"
+                    rows={1}
+                    value={sampleText}
                     aria-label={`Sample text for ${row.font.familyName}`}
+                    placeholder="Type to set the sample…"
                     spellcheck={false}
-                    data-placeholder="Type to set the sample…"
                     onInput={(e) =>
-                      onSampleChange((e.currentTarget as HTMLElement).innerText)
+                      onSampleChange((e.target as HTMLTextAreaElement).value)
                     }
-                    onPaste={(e) => {
-                      e.preventDefault();
-                      const text = e.clipboardData?.getData("text/plain") ?? "";
-                      document.execCommand("insertText", false, text);
-                    }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") e.preventDefault();
                     }}

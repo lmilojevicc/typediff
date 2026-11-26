@@ -23,6 +23,11 @@ export function formatSourceLabel(font: FontEntry): string {
       return "Fontsource";
     case "local":
       return font.localOrigin === "system" ? "System" : "Local";
+    default: {
+      // Exhaustive over FontSource; the assignment fails to compile if a source is added.
+      const unreachable: never = font.source;
+      return unreachable;
+    }
   }
 }
 

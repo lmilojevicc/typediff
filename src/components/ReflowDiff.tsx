@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { useBackdropClose } from "../lib/useBackdropClose";
 import {
   compareReflow,
   measureReflow,
@@ -47,7 +48,7 @@ export function ReflowDiff({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
+    if (!dialog) return undefined;
     if (open && !dialog.open) {
       triggerRef.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
@@ -63,13 +64,13 @@ export function ReflowDiff({
   }, [open, initialText]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     const root = probeRef.current;
-    if (!root) return;
+    if (!root) return undefined;
 
     let cancelled = false;
     const run = (): void => {
-      if (cancelled) return;
+      if (cancelled) return undefined;
       const next: Measured[] = [];
       for (const font of fonts) {
         const container = root.querySelector<HTMLElement>(
@@ -107,6 +108,8 @@ export function ReflowDiff({
     0,
   );
 
+  useBackdropClose(dialogRef, onClose);
+
   return (
     <dialog
       ref={dialogRef}
@@ -115,9 +118,6 @@ export function ReflowDiff({
       onCancel={(e) => {
         e.preventDefault();
         onClose();
-      }}
-      onMouseDown={(e) => {
-        if (e.target === dialogRef.current) onClose();
       }}
     >
       {presence.mounted && (

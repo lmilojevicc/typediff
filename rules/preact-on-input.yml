@@ -1,0 +1,13 @@
+id: preact-on-input
+language: tsx
+severity: warning
+message: "In Preact `onChange` on a text field is the native change event (fires on blur), not React's per-keystroke input. Use `onInput`."
+# Selects, checkboxes, ranges and the like fire change natively and are deliberately not
+# matched; only text entry loses keystrokes under Preact semantics.
+rule:
+  any:
+    - pattern: <input $$$P onChange={$H} />
+    - pattern: <textarea $$$P onChange={$H} />
+    - pattern: <textarea $$$P onChange={$H}>$$$C</textarea>
+  not:
+    regex: '(?s).*type="(checkbox|radio|range|file|color|date|time|month|week|submit|button|reset)".*'

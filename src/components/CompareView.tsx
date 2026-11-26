@@ -108,7 +108,9 @@ export function CompareView({
   const pickerInputRef = useRef<HTMLInputElement>(null);
   const columnsRef = useRef<HTMLDivElement>(null);
   const onReorderOrderRef = useRef(onReorderOrder);
-  onReorderOrderRef.current = onReorderOrder;
+  useEffect(() => {
+    onReorderOrderRef.current = onReorderOrder;
+  }, [onReorderOrder]);
 
   const pickerPresence = usePresence(pickerOpen, 160);
   const getFontKey = useCallback((f: FontEntry) => f.id, []);
@@ -158,7 +160,7 @@ export function CompareView({
   }, [mode, fonts.length]);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen) return undefined;
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key === "Escape") {
         setMenuOpen(false);
@@ -179,7 +181,7 @@ export function CompareView({
   }, [menuOpen]);
 
   useEffect(() => {
-    if (!pickerOpen) return;
+    if (!pickerOpen) return undefined;
     pickerInputRef.current?.focus();
 
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -267,7 +269,7 @@ export function CompareView({
                 aria-label="Add font to comparison"
               >
                 <div className="picker-popover__head">
-                  <label className="sr-only" for="compare-add-search">
+                  <label className="sr-only" htmlFor="compare-add-search">
                     Search fonts to add
                   </label>
                   <input
@@ -385,7 +387,7 @@ export function CompareView({
                   >
                     Copy share link
                   </button>
-                  <span className="menu-separator" role="separator" />
+                  <hr className="menu-separator" />
                   <button
                     type="button"
                     role="menuitem"

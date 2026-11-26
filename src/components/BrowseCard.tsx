@@ -1,4 +1,4 @@
-import type { CSSProperties, JSX } from "preact";
+import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
 import {
@@ -53,7 +53,7 @@ export function BrowseCard({
   useEffect(() => {
     if (font.source === "local") return;
     const el = cardRef.current;
-    if (!el) return;
+    if (!el) return undefined;
 
     let timer: number | undefined;
     const observer = new IntersectionObserver(
@@ -203,7 +203,7 @@ export function BrowseCard({
                 fontWeight: weight,
                 fontStyle: specimen.italic ? "italic" : "normal",
                 letterSpacing: `${specimen.letterSpacingEm}em`,
-                ...(openTypeCss.style as CSSProperties),
+                ...openTypeCss.style,
               }}
             >
               {sample}

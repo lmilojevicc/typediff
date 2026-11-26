@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { useBackdropClose } from "../lib/useBackdropClose";
 import { DEFAULT_SAMPLE_TEXT } from "../lib/defaults";
 import { fitToWidth, charsPerLine, type FitResult } from "../lib/fit";
 import { usePresence } from "../lib/usePresence";
@@ -34,7 +35,7 @@ export function FitChecker({
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
+    if (!dialog) return undefined;
     if (open && !dialog.open) {
       triggerRef.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
@@ -50,10 +51,10 @@ export function FitChecker({
   }, [open, initialText]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     let cancelled = false;
     void document.fonts.ready.then(() => {
-      if (cancelled) return;
+      if (cancelled) return undefined;
       setResults(
         fitToWidth(
           fonts.map((font) => ({
@@ -72,6 +73,8 @@ export function FitChecker({
     };
   }, [open, fonts, text, weight, italic, trackingEm, targetWidth]);
 
+  useBackdropClose(dialogRef, onClose);
+
   return (
     <dialog
       ref={dialogRef}
@@ -80,9 +83,6 @@ export function FitChecker({
       onCancel={(e) => {
         e.preventDefault();
         onClose();
-      }}
-      onMouseDown={(e) => {
-        if (e.target === dialogRef.current) onClose();
       }}
     >
       {presence.mounted && (

@@ -154,7 +154,7 @@ export function Sidebar({
         </div>
 
         <div className="sidebar-group">
-          <label className="sr-only" for="font-search-input">
+          <label className="sr-only" htmlFor="font-search-input">
             Search fonts by name
           </label>
           <div className="search-field">
@@ -415,9 +415,9 @@ export function Sidebar({
                     (e.target as HTMLInputElement).value = "";
                   }}
                 />
-                <p className="local-box__status" role="status">
+                <output className="local-box__status">
                   {localStatus ?? ""}
-                </p>
+                </output>
               </div>
             </div>
           </div>
@@ -437,12 +437,13 @@ export function Sidebar({
                   Edit the sample line in the comparison itself.
                 </p>
 
-                <label className="slider-field">
+                <div className="slider-field">
                   <div className="slider-field__head">
                     <span>Size</span>
                     <span className="tabular">{specimen.fontSizePx}px</span>
                   </div>
                   <input
+                    aria-label="Size"
                     type="range"
                     min={14}
                     max={96}
@@ -457,14 +458,15 @@ export function Sidebar({
                       }))
                     }
                   />
-                </label>
+                </div>
 
-                <label className="slider-field">
+                <div className="slider-field">
                   <div className="slider-field__head">
                     <span>Weight</span>
                     <span className="tabular">{specimen.weight}</span>
                   </div>
                   <input
+                    aria-label="Weight"
                     type="range"
                     min={100}
                     max={900}
@@ -477,9 +479,9 @@ export function Sidebar({
                       }))
                     }
                   />
-                </label>
+                </div>
 
-                <label className="slider-field">
+                <div className="slider-field">
                   <div className="slider-field__head">
                     <span>Line height</span>
                     <span className="tabular">
@@ -487,6 +489,7 @@ export function Sidebar({
                     </span>
                   </div>
                   <input
+                    aria-label="Line height"
                     type="range"
                     min={1.0}
                     max={2.2}
@@ -501,9 +504,9 @@ export function Sidebar({
                       }))
                     }
                   />
-                </label>
+                </div>
 
-                <label className="slider-field">
+                <div className="slider-field">
                   <div className="slider-field__head">
                     <span>Tracking</span>
                     <span className="tabular">
@@ -511,6 +514,7 @@ export function Sidebar({
                     </span>
                   </div>
                   <input
+                    aria-label="Tracking"
                     type="range"
                     min={-0.05}
                     max={0.2}
@@ -525,7 +529,7 @@ export function Sidebar({
                       }))
                     }
                   />
-                </label>
+                </div>
 
                 <div className="check-grid">
                   <label className="checkbox-inline">

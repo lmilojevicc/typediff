@@ -1,0 +1,6 @@
+id: no-explicit-any
+language: typescript
+severity: warning
+message: "Cast to a concrete type or narrow with `unknown` first; `any` disables the check the compiler was doing."
+rule:
+  pattern: $EXPR as any

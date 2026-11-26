@@ -1,0 +1,6 @@
+id: no-console
+language: typescript
+severity: warning
+message: "Leave no console output in the shipped bundle; surface the failure in the UI or drop it."
+rule:
+  pattern: console.$METHOD($$$ARGS)

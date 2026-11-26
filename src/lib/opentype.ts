@@ -101,14 +101,22 @@ export const CHARACTER_VARIANT_TAGS = Array.from(
 );
 
 export interface OpenTypeCssResult {
-  style: Record<string, string>;
+  // Named properties rather than Record<string, string>: a Record can be iterated as a
+  // map, so spreading it into a JSX style object reads as a misuse to type-aware lint.
+  style: {
+    fontVariantLigatures?: string;
+    fontKerning?: string;
+    fontVariantNumeric?: string;
+    fontVariantCaps?: string;
+    fontFeatureSettings?: string;
+  };
   cssLines: string[];
 }
 
 export function buildOpenTypePresentation(
   ot: OpenTypeFeatureState,
 ): OpenTypeCssResult {
-  const style: Record<string, string> = {};
+  const style: OpenTypeCssResult["style"] = {};
   const cssLines: string[] = [];
 
   // Prefer CSS font-variant-* properties over raw feature tags where standard properties exist.

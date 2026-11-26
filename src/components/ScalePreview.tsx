@@ -1,4 +1,4 @@
-import type { CSSProperties, JSX } from "preact";
+import type { JSX } from "preact";
 import { pickClosestWeight } from "../lib/bunny";
 import { buildOpenTypePresentation } from "../lib/opentype";
 import type { FontEntry, OpenTypeFeatureState, ScaleSlot } from "../types";
@@ -64,7 +64,7 @@ export function ScalePreview({
                         letterSpacing: `${slot.letterSpacingEm}em`,
                         fontWeight: w,
                         fontStyle: useItalic ? "italic" : "normal",
-                        ...(openTypeCss.style as CSSProperties),
+                        ...openTypeCss.style,
                       }}
                     >
                       {slot.text}
@@ -98,7 +98,7 @@ export function ScalePreview({
                 letterSpacing: `${slot.letterSpacingEm}em`,
                 fontWeight: actualWeight,
                 fontStyle: useItalic ? "italic" : "normal",
-                ...(openTypeCss.style as CSSProperties),
+                ...openTypeCss.style,
               }}
             >
               {slot.text}

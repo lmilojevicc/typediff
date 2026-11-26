@@ -1,0 +1,7 @@
+id: no-ts-ignore
+language: typescript
+severity: error
+message: "Use `@ts-expect-error` with a reason: it fails once the error is gone, unlike `@ts-ignore`."
+rule:
+  kind: comment
+  regex: "@ts-ignore"

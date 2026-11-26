@@ -12,12 +12,32 @@ bun run dev
 ## Checks & Build
 
 ```bash
-bun fmt --check
-bun check
-bun test
+bun fmt --check     # oxfmt
+bun check           # tsc --noEmit (strict, noImplicitReturns)
+bun test            # bun test
+bun run lint        # oxlint: react, jsx-a11y, typescript, unicorn, import
+bun run lint:types  # oxlint --type-aware (tsgolint)
+bun run dead        # knip: unused files, exports, dependencies
+bun run idioms      # ast-grep rules in rules/
+bun run check:all   # all of the above except fmt
 bun run build
 bun run preview
 ```
+
+Pinned tooling: `oxlint@1.94.0`, `oxlint-tsgolint@7.0.2009`, `knip@6.48.0`, and
+`@ast-grep/cli@0.51.3` (invoked through `bunx`, so nothing is installed globally).
+
+Two deliberate deviations, both documented here rather than as scattered comments:
+
+- `typescript/consistent-return` is off in oxlint because `tsconfig` sets
+  `noImplicitReturns`. The compiler owns that check and its message is better.
+- `typescript/no-unsafe-type-assertion` is off: narrowing `event.target` to an
+  element type is the idiomatic DOM pattern, and the rule flagged it 64 times
+  without a single real defect.
+
+The ast-grep rules cover what no plugin owns: `as any`, `@ts-ignore`,
+leftover `console.*`, and Preact's `onChange`-versus-`onInput` trap on text
+fields (in Preact `onChange` is the native blur-time event).
 
 ## Features
 

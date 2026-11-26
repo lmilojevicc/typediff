@@ -1,4 +1,4 @@
-export interface ReflowLine {
+interface ReflowLine {
   index: number;
   words: number;
   firstWord: string;
