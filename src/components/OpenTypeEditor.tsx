@@ -247,10 +247,10 @@ export function OpenTypeEditor({
               {previewFont?.source === "google" && (
                 <div className="ot-subset-notice">
                   <p className="field-hint">
-                    Google Fonts CDN subsets (via Bunny CDN) strip most
-                    stylistic sets (<code>ss01</code>–<code>ss20</code>) and
-                    character variants. Use Fontshare or local <code>.ttf</code>
-                    /<code>.otf</code> files to preview stylistic sets.
+                    Google Fonts CDN builds often omit stylistic sets (
+                    <code>ss01</code>–<code>ss20</code>) and character variants
+                    — this varies by family. Fontshare and local{" "}
+                    <code>.ttf</code>/<code>.otf</code> files keep them.
                   </p>
                   {availableFonts.some((f) => f.id === "fontshare:satoshi") && (
                     <button
