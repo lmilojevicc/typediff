@@ -2126,10 +2126,16 @@ html {
   scale: -1 1;
 }
 
-.sidebar {
-  transition:
-    opacity 150ms ease-out,
-    visibility 150ms allow-discrete;
+/* On the base rule, not on .is-open: a transition declared only on the open state
+   animates opening and snaps closed. */
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar {
+    transition:
+      transform 320ms cubic-bezier(0.2, 0, 0, 1),
+      opacity 220ms cubic-bezier(0.2, 0, 0, 1),
+      visibility 320ms allow-discrete,
+      border-color 220ms ease-out;
+  }
 }
 
 .font-card,
@@ -3492,10 +3498,16 @@ html {
   scale: -1 1;
 }
 
-.sidebar {
-  transition:
-    opacity 150ms ease-out,
-    visibility 150ms allow-discrete;
+/* On the base rule, not on .is-open: a transition declared only on the open state
+   animates opening and snaps closed. */
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar {
+    transition:
+      transform 320ms cubic-bezier(0.2, 0, 0, 1),
+      opacity 220ms cubic-bezier(0.2, 0, 0, 1),
+      visibility 320ms allow-discrete,
+      border-color 220ms ease-out;
+  }
 }
 
 .font-card,
