@@ -109,11 +109,6 @@ export function CompareView({
   const addFontBtnRef = useRef<HTMLButtonElement>(null);
   const pickerInputRef = useRef<HTMLInputElement>(null);
   const columnsRef = useRef<HTMLDivElement>(null);
-  const onReorderOrderRef = useRef(onReorderOrder);
-  useEffect(() => {
-    onReorderOrderRef.current = onReorderOrder;
-  }, [onReorderOrder]);
-
   const pickerPresence = usePresence(pickerOpen, 160);
   const getFontKey = useCallback((f: FontEntry) => f.id, []);
   const animatedColumns = useAnimatedList(fonts, getFontKey, 150);

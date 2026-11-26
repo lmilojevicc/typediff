@@ -91,6 +91,7 @@ export function ReflowDiff({
     };
   }, [
     open,
+    presence.mounted,
     fonts,
     text,
     measure,

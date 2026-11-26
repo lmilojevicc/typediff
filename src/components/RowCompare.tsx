@@ -164,10 +164,7 @@ export function RowCompare({
                   )}
                 </div>
 
-                <div
-                  className={`row-compare__cell ${hasGuides ? "has-guides" : ""}`}
-                  style={cellStyle}
-                >
+                <div className="row-compare__cell" style={cellStyle}>
                   <SampleField
                     className="row-compare__text"
                     value={sampleText}

@@ -31,8 +31,7 @@ export function SampleField({
   const fit = (el: HTMLTextAreaElement | null): void => {
     if (!el) return;
     el.style.height = "auto";
-    const next = `${el.scrollHeight}px`;
-    if (el.style.height !== next) el.style.height = next;
+    el.style.height = `${el.scrollHeight}px`;
   };
 
   useEffect(() => {
