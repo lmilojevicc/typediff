@@ -9,16 +9,21 @@ import {
 } from "../lib/fontLoader";
 import { buildOpenTypePresentation } from "../lib/opentype";
 import type {
+  ComparisonMode,
   FontEntry,
   OpenTypeFeatureState,
+  ScaleSlot,
   SpecimenSettings,
 } from "../types";
 import { CheckIcon, PlusIcon, SlidersIcon, StarIcon } from "./Icons";
+import { ScalePreview } from "./ScalePreview";
 
 interface BrowseCardProps {
   font: FontEntry;
+  mode: ComparisonMode;
   sampleText: string;
   specimen: SpecimenSettings;
+  scaleSlots: ScaleSlot[];
   openType: OpenTypeFeatureState;
   hasCustomOpenType?: boolean;
   isFavorite: boolean;
@@ -30,8 +35,10 @@ interface BrowseCardProps {
 
 export function BrowseCard({
   font,
+  mode,
   sampleText,
   specimen,
+  scaleSlots,
   openType,
   hasCustomOpenType = false,
   isFavorite,
@@ -176,21 +183,30 @@ export function BrowseCard({
       </header>
 
       <div className="font-card__preview">
-        <div className="specimen-panel">
-          <p
-            className="font-card__sample"
-            style={{
-              fontFamily: `"${font.cssFamily}", system-ui, sans-serif`,
-              fontSize: `${Math.min(specimen.fontSizePx, 32)}px`,
-              lineHeight: String(Math.min(specimen.lineHeight, 1.6)),
-              fontWeight: weight,
-              fontStyle: specimen.italic ? "italic" : "normal",
-              letterSpacing: `${specimen.letterSpacingEm}em`,
-              ...(openTypeCss.style as CSSProperties),
-            }}
-          >
-            {sample}
-          </p>
+        <div className="specimen-panel" key={mode}>
+          {mode === "scale" ? (
+            <ScalePreview
+              font={font}
+              slots={scaleSlots}
+              openType={openType}
+              compact
+            />
+          ) : (
+            <p
+              className="font-card__sample"
+              style={{
+                fontFamily: `"${font.cssFamily}", system-ui, sans-serif`,
+                fontSize: `${Math.min(specimen.fontSizePx, 32)}px`,
+                lineHeight: String(Math.min(specimen.lineHeight, 1.6)),
+                fontWeight: weight,
+                fontStyle: specimen.italic ? "italic" : "normal",
+                letterSpacing: `${specimen.letterSpacingEm}em`,
+                ...(openTypeCss.style as CSSProperties),
+              }}
+            >
+              {sample}
+            </p>
+          )}
         </div>
       </div>
     </article>

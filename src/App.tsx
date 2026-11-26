@@ -66,7 +66,7 @@ import type {
 const FAVORITES_KEY = "typediff:favorites-v1";
 const COMPARE_KEY = "typediff:compare-v1";
 const SCALE_KEY = "typediff:scale-slots-v2";
-const SAMPLE_KEY = "typediff:sample-text-v1";
+const SAMPLE_KEY = "typediff:sample-text-v2";
 const SPECIMEN_KEY = "typediff:specimen-v1";
 const SIDEBAR_KEY = "typediff:sidebar-collapsed-v1";
 const PAGE_SIZE = 40;
@@ -179,6 +179,13 @@ export function App(): JSX.Element {
   const [sampleText, setSampleText] = useState(
     () => localStorage.getItem(SAMPLE_KEY) ?? DEFAULT_SAMPLE_TEXT,
   );
+  // Only a real edit is worth persisting; writing on mount would pin whichever
+  // default shipped first and silently outlive later default changes.
+  const sampleEditedRef = useRef(false);
+  const updateSampleText = useCallback((next: string): void => {
+    sampleEditedRef.current = true;
+    setSampleText(next);
+  }, []);
   const [scaleSlots, setScaleSlots] =
     useState<ScaleSlot[]>(readSavedScaleSlots);
   const [globalOpenType, setGlobalOpenType] = useState<OpenTypeFeatureState>(
@@ -402,6 +409,7 @@ export function App(): JSX.Element {
   }, [specimen]);
 
   useEffect(() => {
+    if (!sampleEditedRef.current) return;
     try {
       localStorage.setItem(SAMPLE_KEY, sampleText);
     } catch {
@@ -502,7 +510,7 @@ export function App(): JSX.Element {
       letterSpacingEm: shared.tracking ?? prev.letterSpacingEm,
       italic: shared.italic ?? prev.italic,
     }));
-    if (shared.sample) setSampleText(shared.sample);
+    if (shared.sample) updateSampleText(shared.sample);
   }, [allFonts, fontById]);
 
   // Keep the address bar shareable without adding history entries per keystroke.
@@ -917,8 +925,10 @@ export function App(): JSX.Element {
             <BrowseCard
               key={font.id}
               font={font}
+              mode={comparisonMode}
               sampleText={sampleText}
               specimen={specimen}
+              scaleSlots={scaleSlots}
               openType={columnOverrides[font.id]?.openType ?? globalOpenType}
               hasCustomOpenType={Boolean(columnOverrides[font.id]?.openType)}
               isFavorite={favorites.has(font.id)}
@@ -1193,7 +1203,7 @@ export function App(): JSX.Element {
                 mode={comparisonMode}
                 specimen={specimen}
                 sampleText={sampleText}
-                onSampleChange={setSampleText}
+                onSampleChange={updateSampleText}
                 scaleSlots={scaleSlots}
                 globalOpenType={globalOpenType}
                 overrides={columnOverrides}
