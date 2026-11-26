@@ -1,8 +1,8 @@
 import type { JSX } from "preact";
+import Sortable from "sortablejs/modular/sortable.core.esm.js";
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -50,7 +50,7 @@ interface CompareViewProps {
   onAddFont: (fontId: string) => void;
   onRemoveFont: (fontId: string) => void;
   onMoveFont: (fontId: string, direction: -1 | 1) => void;
-  onReorderFont: (fromId: string, toId: string) => void;
+  onReorderOrder: (ids: string[]) => void;
   onUpdateOverride: (
     fontId: string,
     patch: Partial<CompareColumnOverride>,
@@ -65,25 +65,6 @@ interface CompareViewProps {
   onOpenReflow: () => void;
   onOpenMetrics: () => void;
   onCopyLink: () => void;
-}
-
-interface LayoutRect {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-interface DragSession {
-  id: string;
-  pointerId: number;
-  startX: number;
-  startY: number;
-  lastX: number;
-  lastY: number;
-  grabOffsetX: number;
-  grabOffsetY: number;
-  active: boolean;
 }
 
 export function CompareView({
@@ -101,7 +82,7 @@ export function CompareView({
   onAddFont,
   onRemoveFont,
   onMoveFont,
-  onReorderFont,
+  onReorderOrder,
   onUpdateOverride,
   onOpenFontOpenType,
   onClearAll,
@@ -118,7 +99,6 @@ export function CompareView({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [clearedIds, setClearedIds] = useState<string[] | null>(null);
   const clearedTimerRef = useRef<number | undefined>(undefined);
-  const [draggedId, setDraggedId] = useState<string | null>(null);
   const [poppedStarId, setPoppedStarId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuWrapRef = useRef<HTMLDivElement>(null);
@@ -126,289 +106,13 @@ export function CompareView({
   const pickerWrapRef = useRef<HTMLDivElement>(null);
   const addFontBtnRef = useRef<HTMLButtonElement>(null);
   const pickerInputRef = useRef<HTMLInputElement>(null);
-  const columnRefs = useRef<Map<string, HTMLElement>>(new Map());
   const columnsRef = useRef<HTMLDivElement>(null);
-  const prevRectsRef = useRef<Map<string, DOMRect>>(new Map());
-  // Layout boxes in the scroller's content space. Captured after each reorder and on mode
-  // change, never read per pointermove: WAAPI FLIP transforms and scrolling both shift
-  // getBoundingClientRect() while the layout box we want to hit-test against stays put.
-  const layoutRectsRef = useRef<Map<string, LayoutRect>>(new Map());
-  const lastSwapRef = useRef<{ pair: string; ts: number }>({ pair: "", ts: 0 });
-  const dragSessionRef = useRef<DragSession | null>(null);
-  const fontsRef = useRef<FontEntry[]>(fonts);
-  fontsRef.current = fonts;
-  const onReorderRef = useRef(onReorderFont);
-  onReorderRef.current = onReorderFont;
+  const onReorderOrderRef = useRef(onReorderOrder);
+  onReorderOrderRef.current = onReorderOrder;
 
   const pickerPresence = usePresence(pickerOpen, 160);
   const getFontKey = useCallback((f: FontEntry) => f.id, []);
   const animatedColumns = useAnimatedList(fonts, getFontKey, 160);
-
-  const captureLayout = useCallback((rects?: Map<string, DOMRect>): void => {
-    const container = columnsRef.current;
-    if (!container) return;
-    const box = container.getBoundingClientRect();
-    const source =
-      rects ??
-      new Map(
-        Array.from(columnRefs.current.entries(), ([id, el]) => [
-          id,
-          el.getBoundingClientRect(),
-        ]),
-      );
-    const next = new Map<string, LayoutRect>();
-    for (const [id, rect] of source.entries()) {
-      next.set(id, {
-        left: rect.left - box.left + container.scrollLeft,
-        top: rect.top - box.top + container.scrollTop,
-        right: rect.right - box.left + container.scrollLeft,
-        bottom: rect.bottom - box.top + container.scrollTop,
-      });
-    }
-    layoutRectsRef.current = next;
-  }, []);
-
-  useLayoutEffect(() => {
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const session = dragSessionRef.current;
-    const activeDragId = session?.active ? session.id : null;
-
-    // Cancel any running WAAPI animations before measuring layout coordinates so mid-flight swaps stay exact.
-    for (const el of columnRefs.current.values()) {
-      for (const anim of el.getAnimations()) {
-        anim.cancel();
-      }
-    }
-
-    const draggedEl = activeDragId
-      ? columnRefs.current.get(activeDragId)
-      : undefined;
-    if (draggedEl) {
-      draggedEl.style.transform = "";
-    }
-
-    const nextRects = new Map<string, DOMRect>();
-    for (const font of fonts) {
-      const el = columnRefs.current.get(font.id);
-      if (el) {
-        nextRects.set(font.id, el.getBoundingClientRect());
-      }
-    }
-
-    if (!prefersReduced) {
-      for (const font of fonts) {
-        if (font.id === activeDragId) continue;
-        const el = columnRefs.current.get(font.id);
-        const prev = prevRectsRef.current.get(font.id);
-        const next = nextRects.get(font.id);
-        if (!el || !prev || !next) continue;
-        const dx = prev.left - next.left;
-        const dy = prev.top - next.top;
-        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-          el.animate(
-            [
-              { transform: `translate(${dx}px, ${dy}px) scale(1.01)` },
-              { transform: "translate(0, 0) scale(1)" },
-            ],
-            {
-              duration: 280,
-              easing: "cubic-bezier(0.2, 0, 0, 1)",
-            },
-          );
-        }
-      }
-    }
-
-    if (session?.active && draggedEl) {
-      const rect = nextRects.get(session.id);
-      if (rect) {
-        const tx = session.lastX - (rect.left + session.grabOffsetX);
-        const ty = session.lastY - (rect.top + session.grabOffsetY);
-        draggedEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(1.015)`;
-      }
-    }
-
-    prevRectsRef.current = nextRects;
-    captureLayout(nextRects);
-  }, [fonts, captureLayout]);
-
-  useEffect(() => {
-    // A resize, font swap or scrollbar appearing changes the boxes; without this the
-    // captured layout drifts from the real one and hit-testing lands on the wrong column.
-    const recapture = (): void => {
-      if (!dragSessionRef.current) captureLayout();
-    };
-    window.addEventListener("resize", recapture);
-    return () => window.removeEventListener("resize", recapture);
-  }, [captureLayout]);
-
-  useEffect(() => {
-    const finishDrag = (event?: PointerEvent): void => {
-      const session = dragSessionRef.current;
-      if (!session) return;
-      if (event && event.pointerId !== session.pointerId) return;
-      if (session.active) {
-        const el = columnRefs.current.get(session.id);
-        const currentTransform = el?.style.transform ?? "";
-        if (el) {
-          for (const anim of el.getAnimations()) {
-            anim.cancel();
-          }
-          el.style.transform = "";
-          const prefersReduced = window.matchMedia(
-            "(prefers-reduced-motion: reduce)",
-          ).matches;
-          if (!prefersReduced && currentTransform) {
-            el.animate(
-              [
-                { transform: currentTransform },
-                { transform: "translate3d(0, 0, 0) scale(1)" },
-              ],
-              {
-                duration: 240,
-                easing: "cubic-bezier(0.2, 0, 0, 1)",
-              },
-            );
-          }
-        }
-        document.body.classList.remove("is-dragging-column");
-        setDraggedId(null);
-      }
-      dragSessionRef.current = null;
-    };
-
-    const onPointerMove = (e: PointerEvent): void => {
-      const session = dragSessionRef.current;
-      if (!session || e.pointerId !== session.pointerId) return;
-      session.lastX = e.clientX;
-      session.lastY = e.clientY;
-
-      const el = columnRefs.current.get(session.id);
-      if (!session.active) {
-        const dx = Math.abs(e.clientX - session.startX);
-        const dy = Math.abs(e.clientY - session.startY);
-        if (Math.hypot(dx, dy) < 5) {
-          return;
-        }
-        // Touch and pen keep vertical scrolling: only a sideways gesture grabs a column.
-        if (e.pointerType !== "mouse" && dx < dy * 1.5) {
-          dragSessionRef.current = null;
-          return;
-        }
-        session.active = true;
-        if (el) {
-          for (const anim of el.getAnimations()) {
-            anim.cancel();
-          }
-        }
-        setDraggedId(session.id);
-        document.body.classList.add("is-dragging-column");
-      }
-
-      const container = columnsRef.current;
-      if (!container) return;
-      // One read per move, in content space, so scrolling and FLIP transforms cannot skew it.
-      const box = container.getBoundingClientRect();
-      const pointerX = e.clientX - box.left + container.scrollLeft;
-      const pointerY = e.clientY - box.top + container.scrollTop;
-
-      if (el) {
-        for (const anim of el.getAnimations()) {
-          anim.cancel();
-        }
-        const self = layoutRectsRef.current.get(session.id);
-        if (self) {
-          // Position against the *layout* box: it moves with each swap, so a pointer
-          // delta from the gesture start would double-count the reorder and jump.
-          const tx = pointerX - (self.left + session.grabOffsetX);
-          const ty = pointerY - (self.top + session.grabOffsetY);
-          el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(1.015)`;
-        }
-      }
-
-      const selfRect = layoutRectsRef.current.get(session.id);
-      for (const other of fontsRef.current) {
-        if (other.id === session.id) continue;
-        const r = layoutRectsRef.current.get(other.id);
-        if (!r) continue;
-        const withinX = pointerX >= r.left && pointerX <= r.right;
-        const withinY = pointerY >= r.top && pointerY <= r.bottom;
-        if (!withinX || !withinY) continue;
-
-        // Entering a neighbour is not intent enough: require the pointer to pass its
-        // centre along the axis separating the two, otherwise a 1px overlap swaps
-        // columns and the row thrashes under the cursor.
-        if (selfRect) {
-          const selfCentreX = (selfRect.left + selfRect.right) / 2;
-          const selfCentreY = (selfRect.top + selfRect.bottom) / 2;
-          const targetCentreX = (r.left + r.right) / 2;
-          const targetCentreY = (r.top + r.bottom) / 2;
-          const horizontalFirst =
-            Math.abs(targetCentreX - selfCentreX) >=
-            Math.abs(targetCentreY - selfCentreY);
-          const passed = horizontalFirst
-            ? targetCentreX > selfCentreX
-              ? pointerX >= targetCentreX
-              : pointerX <= targetCentreX
-            : targetCentreY > selfCentreY
-              ? pointerY >= targetCentreY
-              : pointerY <= targetCentreY;
-          if (!passed) continue;
-        }
-
-        const pair = [session.id, other.id]
-          .sort((a, b) => a.localeCompare(b))
-          .join("|");
-        const now = Date.now();
-        if (
-          lastSwapRef.current.pair === pair &&
-          now - lastSwapRef.current.ts < 180
-        ) {
-          break;
-        }
-        lastSwapRef.current = { pair, ts: now };
-        onReorderRef.current(session.id, other.id);
-        break;
-      }
-    };
-
-    const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === "Escape" && dragSessionRef.current?.active) {
-        finishDrag();
-      }
-    };
-
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", finishDrag);
-    window.addEventListener("pointercancel", finishDrag);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", finishDrag);
-      window.removeEventListener("pointercancel", finishDrag);
-      window.removeEventListener("keydown", onKeyDown);
-      document.body.classList.remove("is-dragging-column");
-    };
-  }, []);
-
-  useEffect(() => {
-    // A mode switch changes column heights, so the FLIP baseline must be re-measured
-    // without animating; otherwise the first reorder after a switch flies from stale rects.
-    const nextRects = new Map<string, DOMRect>();
-    for (const el of columnRefs.current.entries()) {
-      const [id, node] = el;
-      for (const anim of node.getAnimations()) {
-        anim.cancel();
-      }
-      node.style.transform = "";
-      nextRects.set(id, node.getBoundingClientRect());
-    }
-    prevRectsRef.current = nextRects;
-    captureLayout(nextRects);
-  }, [mode, captureLayout]);
 
   const closePicker = (restoreFocus: boolean): void => {
     setPickerOpen(false);
@@ -416,6 +120,42 @@ export function CompareView({
       window.setTimeout(() => addFontBtnRef.current?.focus(), 0);
     }
   };
+
+  // Sortable owns reordering and its animation. The hand-rolled FLIP could not keep the
+  // card under the cursor through a swap, so it is gone rather than patched again.
+  useEffect(() => {
+    const container = columnsRef.current;
+    if (!container || mode !== "scale" || fonts.length < 2) return;
+
+    const sortable = Sortable.create(container, {
+      animation: 190,
+      easing: "cubic-bezier(0.2, 0, 0, 1)",
+      handle: ".compare-column__header",
+      draggable: ".compare-column",
+      filter: "button, select, input, textarea, a",
+      preventOnFilter: false,
+      // A cloned, fixed-position element follows the pointer: native HTML5 drag images are
+      // inconsistent across browsers and cannot be styled.
+      forceFallback: true,
+      fallbackOnBody: true,
+      fallbackTolerance: 3,
+      fallbackClass: "column-fallback",
+      ghostClass: "column-ghost",
+      chosenClass: "column-chosen",
+      swapThreshold: 0.6,
+      invertSwap: true,
+      onEnd: () => {
+        const ids = Array.from(
+          container.querySelectorAll<HTMLElement>(".compare-column"),
+        )
+          .map((node) => node.dataset.fontId ?? "")
+          .filter((id) => id !== "");
+        if (ids.length > 0) onReorderOrderRef.current(ids);
+      },
+    });
+
+    return () => sortable.destroy();
+  }, [mode, fonts.length]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -748,43 +488,15 @@ export function CompareView({
             const isFav = favorites.has(font.id);
             const supportsItalic = font.styles.includes("italic");
             const commercialBadge = getCommercialBadge(font);
-            const isDragging = draggedId === font.id;
 
             return (
               <article
                 key={font.id}
-                ref={(el) => {
-                  if (el) columnRefs.current.set(font.id, el);
-                  else columnRefs.current.delete(font.id);
-                }}
-                className={`compare-column ${isDragging ? "is-dragging" : ""} ${exiting ? "is-exiting" : ""}`}
+                data-font-id={font.id}
+                className={`compare-column ${exiting ? "is-exiting" : ""}`}
               >
                 <header
                   className={`compare-column__header ${fonts.length > 1 ? "is-draggable" : ""}`}
-                  onPointerDown={(e) => {
-                    if (fonts.length <= 1 || e.button !== 0) return;
-                    if (dragSessionRef.current) return;
-                    const target = e.target as HTMLElement | null;
-                    if (
-                      target?.closest("button, select, input, textarea, option")
-                    ) {
-                      return;
-                    }
-                    const cardEl = columnRefs.current.get(font.id);
-                    if (!cardEl) return;
-                    const rect = cardEl.getBoundingClientRect();
-                    dragSessionRef.current = {
-                      id: font.id,
-                      pointerId: e.pointerId,
-                      startX: e.clientX,
-                      startY: e.clientY,
-                      lastX: e.clientX,
-                      lastY: e.clientY,
-                      grabOffsetX: e.clientX - rect.left,
-                      grabOffsetY: e.clientY - rect.top,
-                      active: false,
-                    };
-                  }}
                 >
                   <div className="compare-column__title-row">
                     <div className="compare-column__identity">

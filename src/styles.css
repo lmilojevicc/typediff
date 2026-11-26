@@ -1232,17 +1232,44 @@ button {
   }
 }
 
-.compare-column.is-dragging {
-  position: relative;
-  z-index: 20;
-  border-color: var(--color-text-primary);
-  box-shadow: var(--shadow-popover);
-  will-change: transform;
+/* Sortable states: ghost is the gap left behind, fallback is the card under the pointer. */
+.column-ghost {
+  opacity: 0.35;
+  border-radius: 14px;
+  border: 1px dashed var(--color-border-strong);
+  background-color: var(--color-bg-subtle);
 }
 
-body.is-dragging-column {
+.column-ghost > * {
+  visibility: hidden;
+}
+
+.column-chosen {
   cursor: grabbing;
-  user-select: none;
+}
+
+.column-fallback {
+  position: fixed;
+  z-index: 90;
+  margin: 0;
+  pointer-events: none;
+  border-radius: 14px;
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-popover);
+  rotate: 1.2deg;
+  scale: 1.01;
+  opacity: 0.98;
+  overflow: hidden;
+  transition: rotate 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.column-fallback .compare-column__header {
+  cursor: grabbing;
+}
+
+body:has(.column-fallback) {
+  cursor: grabbing;
 }
 
 .compare-column__header {
@@ -2181,10 +2208,6 @@ body.is-dragging-column {
       border-color 150ms ease-out,
       transform 180ms cubic-bezier(0.2, 0, 0, 1),
       opacity 200ms cubic-bezier(0.2, 0, 0, 1);
-  }
-
-  .compare-column.is-dragging {
-    transition: none;
   }
 
   .compare-column.is-exiting {

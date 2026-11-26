@@ -690,16 +690,17 @@ export function App(): JSX.Element {
     );
   };
 
-  const reorderCompareFont = (fromId: string, toId: string): void => {
-    if (fromId === toId) return;
+  // The sortable list hands back its own DOM order, which is the order the operator
+  // already sees, so the state only has to agree with it.
+  const setCompareOrder = (ids: string[]): void => {
     setCompareIds((prev) => {
-      const fromIdx = prev.indexOf(fromId);
-      const toIdx = prev.indexOf(toId);
-      if (fromIdx < 0 || toIdx < 0) return prev;
-      const copy = [...prev];
-      const [item] = copy.splice(fromIdx, 1);
-      copy.splice(toIdx, 0, item);
-      return copy;
+      const next = ids.filter((id) => prev.includes(id));
+      const missing = prev.filter((id) => !next.includes(id));
+      const merged = [...next, ...missing];
+      const unchanged =
+        merged.length === prev.length &&
+        merged.every((id, i) => id === prev[i]);
+      return unchanged ? prev : merged;
     });
   };
 
@@ -1244,7 +1245,7 @@ export function App(): JSX.Element {
                 }
                 onRemoveFont={toggleCompare}
                 onMoveFont={moveCompareFont}
-                onReorderFont={reorderCompareFont}
+                onReorderOrder={setCompareOrder}
                 onUpdateOverride={(id, patch) =>
                   setColumnOverrides((prev) => ({
                     ...prev,
