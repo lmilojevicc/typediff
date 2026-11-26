@@ -536,22 +536,6 @@ button {
   transform: rotate(-135deg);
 }
 
-.sidebar-filters__hint {
-  margin-inline-start: auto;
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--color-text-muted);
-}
-
-.sidebar-filters__hint {
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 400;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 .sidebar-filters__actions {
   display: flex;
   justify-content: flex-end;
@@ -582,6 +566,39 @@ button {
 .text-input,
 .select-field {
   display: block;
+}
+
+.text-input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  transition:
+    border-color 120ms ease-out,
+    background-color 120ms ease-out;
+}
+
+.text-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.text-input:hover {
+  border-color: var(--color-border-strong);
+}
+
+.text-input:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+  border-color: var(--color-border-strong);
+}
+
+/* A search field carries its own clear affordance; the UA one is chrome we do not theme. */
+.search-field__input::-webkit-search-cancel-button {
+  appearance: none;
 }
 
 .select-field .select-control {
@@ -618,9 +635,11 @@ button {
 }
 
 .select-control--sm {
-  min-height: 28px;
-  padding: 2px 8px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 8px;
   width: auto;
+  border-radius: 7px;
 }
 
 @media (min-width: 768px) {
@@ -644,6 +663,7 @@ button {
 
 .search-field__input {
   padding-inline-start: 32px;
+  min-height: 36px;
 }
 
 .chip-group {
@@ -978,6 +998,13 @@ button {
 }
 
 /* Browse sample line, rows sample editor */
+.font-card__sample:empty::before,
+.row-compare__text:empty::before {
+  content: attr(data-placeholder);
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
 .font-card__sample {
   margin: 0;
   font-size: 1.75rem;
@@ -988,29 +1015,6 @@ button {
   -webkit-line-clamp: 3;
   line-clamp: 3;
   overflow: hidden;
-}
-
-.rows-sample {
-  display: flex;
-  align-items: start;
-  gap: 12px;
-  padding: 10px 12px;
-  border-block-end: 1px solid var(--color-border-subtle);
-}
-
-.rows-sample__label {
-  flex-shrink: 0;
-  padding-block-start: 6px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-}
-
-.rows-sample__input {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  resize: vertical;
 }
 
 .sidebar-hint {
@@ -2419,6 +2423,15 @@ body.is-dragging-column {
   position: relative;
   display: block;
   z-index: 1;
+  min-block-size: 1em;
+  outline: none;
+  cursor: text;
+  border-radius: 4px;
+}
+
+.row-compare__text:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
 }
 
 .row-compare__guides {

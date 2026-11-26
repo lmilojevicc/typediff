@@ -1,7 +1,6 @@
 import type { CSSProperties, JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
-import { DEFAULT_SAMPLE_TEXT } from "../lib/defaults";
 import {
   formatSourceLabel,
   getCommercialBadge,
@@ -86,7 +85,7 @@ export function BrowseCard({
   const commercialBadge = getCommercialBadge(font);
   const openTypeCss = buildOpenTypePresentation(openType);
   const weight = pickClosestWeight(font.weights, specimen.weight);
-  const sample = sampleText.trim() || DEFAULT_SAMPLE_TEXT;
+  const sample = sampleText.trim();
 
   return (
     <article
@@ -194,6 +193,7 @@ export function BrowseCard({
           ) : (
             <p
               className="font-card__sample"
+              data-placeholder="No sample set"
               style={{
                 fontFamily: `"${font.cssFamily}", system-ui, sans-serif`,
                 fontSize: `${Math.min(specimen.fontSizePx, 32)}px`,

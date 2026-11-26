@@ -1,7 +1,6 @@
 import type { CSSProperties, JSX } from "preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
-import { DEFAULT_SAMPLE_TEXT } from "../lib/defaults";
 import {
   getCachedMetrics,
   measureFontMetrics,
@@ -24,6 +23,19 @@ interface RowCompareProps {
   normalization: MetricNormalization;
   overrides: Record<string, CompareColumnOverride>;
 }
+
+// `plaintext-only` keeps pasted markup out; older engines reject the value and need
+// `true` plus the paste/key guards below.
+const SUPPORTS_PLAINTEXT_ONLY = ((): boolean => {
+  if (typeof document === "undefined") return false;
+  const probe = document.createElement("div");
+  try {
+    probe.contentEditable = "plaintext-only";
+    return probe.contentEditable === "plaintext-only";
+  } catch {
+    return false;
+  }
+})();
 
 interface RowState {
   font: FontEntry;
@@ -82,24 +94,19 @@ export function RowCompare({
   }, [rows]);
 
   const reference = rows.find((row) => row.metrics)?.metrics ?? null;
-  const sample = sampleText.trim() || DEFAULT_SAMPLE_TEXT;
+  const editableRefs = useRef<Map<string, HTMLElement>>(new Map());
+
+  // Controlled contenteditable would move the caret on every keystroke, so the sync
+  // skips the focused row and lets the browser own that node while it is being typed in.
+  useEffect(() => {
+    for (const el of editableRefs.current.values()) {
+      if (document.activeElement === el) continue;
+      if (el.textContent !== sampleText) el.textContent = sampleText;
+    }
+  }, [sampleText, rows.length]);
 
   return (
     <section className="row-compare" aria-label="Aligned row comparison">
-      <label className="rows-sample">
-        <span className="rows-sample__label">Sample</span>
-        <textarea
-          className="text-input textarea-input rows-sample__input"
-          rows={2}
-          value={sampleText}
-          spellcheck={false}
-          placeholder="Type the line every font should set…"
-          onInput={(e) =>
-            onSampleChange((e.target as HTMLTextAreaElement).value)
-          }
-        />
-      </label>
-
       {rows.length === 0 ? (
         <p className="row-compare__empty">
           Add fonts to compare them on a shared baseline.
@@ -168,9 +175,37 @@ export function RowCompare({
                   className={`row-compare__cell ${hasGuides ? "has-guides" : ""}`}
                   style={cellStyle}
                 >
-                  <span className="row-compare__text" title={sample}>
-                    {sample}
-                  </span>
+                  <span
+                    ref={(el) => {
+                      if (!el) {
+                        editableRefs.current.delete(row.font.id);
+                        return;
+                      }
+                      editableRefs.current.set(row.font.id, el);
+                      if (document.activeElement !== el) {
+                        el.textContent = sampleText;
+                      }
+                    }}
+                    className="row-compare__text"
+                    contentEditable={
+                      SUPPORTS_PLAINTEXT_ONLY ? "plaintext-only" : "true"
+                    }
+                    role="textbox"
+                    aria-label={`Sample text for ${row.font.familyName}`}
+                    spellcheck={false}
+                    data-placeholder="Type to set the sample…"
+                    onInput={(e) =>
+                      onSampleChange((e.currentTarget as HTMLElement).innerText)
+                    }
+                    onPaste={(e) => {
+                      e.preventDefault();
+                      const text = e.clipboardData?.getData("text/plain") ?? "";
+                      document.execCommand("insertText", false, text);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.preventDefault();
+                    }}
+                  />
                   {hasGuides && (
                     <span className="row-compare__guides" aria-hidden="true">
                       <span className="guide guide--asc" />

@@ -201,11 +201,6 @@ export function Sidebar({
             {activeFilterCount > 0 && (
               <span className="count-pill tabular">{activeFilterCount}</span>
             )}
-            {activeFilterCount === 0 && (
-              <span className="sidebar-filters__hint">
-                source · category · license · style
-              </span>
-            )}
           </summary>
           <div className="sidebar-filters__body">
             {activeFilterCount > 0 && (
