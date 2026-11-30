@@ -3,14 +3,11 @@ import { loadGoogleFont } from "./bunny";
 import { loadFontshareFont } from "./fontshare";
 import { loadFontsourceFont } from "./fontsource";
 
-export function loadRemoteFont(font: FontEntry): void {
-  if (font.source === "google") {
-    void loadGoogleFont(font);
-  } else if (font.source === "fontshare") {
-    void loadFontshareFont(font);
-  } else if (font.source === "fontsource") {
-    void loadFontsourceFont(font);
-  }
+export function loadRemoteFont(font: FontEntry): Promise<void> {
+  if (font.source === "google") return loadGoogleFont(font);
+  if (font.source === "fontshare") return loadFontshareFont(font);
+  if (font.source === "fontsource") return loadFontsourceFont(font);
+  return Promise.resolve();
 }
 
 export function formatSourceLabel(font: FontEntry): string {

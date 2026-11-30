@@ -2,6 +2,7 @@ import type { JSX } from "preact";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -13,7 +14,6 @@ import {
   ColumnsIcon,
   MenuIcon,
   MoonIcon,
-  SlidersIcon,
   SunIcon,
   UploadIcon,
 } from "./components/Icons";
@@ -25,6 +25,7 @@ import { ScaleConfigurator } from "./components/ScaleConfigurator";
 import { Sidebar } from "./components/Sidebar";
 import { fetchBunnyCatalog } from "./lib/bunny";
 import {
+  CATEGORY_OPTIONS,
   DEFAULT_COMPARE_IDS,
   DEFAULT_OPENTYPE_STATE,
   DEFAULT_SAMPLE_TEXT,
@@ -34,6 +35,7 @@ import {
 import { countStyleOptions, matchesStyleFilters } from "./lib/filters";
 import { getFontshareCatalog } from "./lib/fontshare";
 import { getCommercialBadge } from "./lib/fontLoader";
+import { buildLanguageIndex, countScripts, scriptLabel } from "./lib/languages";
 import { fetchFontsourceCommunityCatalog } from "./lib/fontsource";
 import {
   collectDroppedFontFiles,
@@ -48,9 +50,15 @@ import {
   type Theme,
 } from "./lib/theme";
 import type { MetricNormalization } from "./lib/metrics";
-import { useAnimatedList, usePresence } from "./lib/usePresence";
+import {
+  useAnimatedList,
+  usePresence,
+  useWidthPresence,
+} from "./lib/usePresence";
 import { decodeShareState, encodeShareState } from "./lib/urlState";
-import { runViewTransition } from "./lib/viewTransition";
+import { MOTION } from "./lib/motion";
+import { useFlipList } from "./lib/useFlip";
+import { runViewTransition, supportsViewTransitions } from "./lib/viewTransition";
 import type {
   CategoryFilter,
   CollectionFilter,
@@ -67,16 +75,41 @@ import type {
   ViewMode,
 } from "./types";
 
+const CLEAR_ALL_CHIP = "__clear-all";
+const getChipKey = (chip: { key: string }): string => chip.key;
 const FAVORITES_KEY = "typediff:favorites-v1";
 const COMPARE_KEY = "typediff:compare-v1";
 const SCALE_KEY = "typediff:scale-slots-v2";
 const SAMPLE_KEY = "typediff:sample-text-v2";
 const SPECIMEN_KEY = "typediff:specimen-v1";
 const SIDEBAR_KEY = "typediff:sidebar-collapsed-v1";
+const GROUP_LANGUAGES_KEY = "typediff:group-languages-v1";
 const PAGE_SIZE = 40;
+const SOURCE_LABELS: Record<Exclude<SourceFilter, "all">, string> = {
+  google: "Google Fonts",
+  fontshare: "Fontshare",
+  fontsource: "Fontsource",
+  local: "Local",
+};
+const LICENSE_LABELS: Record<Exclude<LicenseFilter, "all">, string> = {
+  commercial: "Commercial OK",
+  "non-commercial": "Non-Commercial",
+  verify: "Check License",
+};
+const WEIGHT_LABELS: Record<Exclude<WeightFilter, "all">, string> = {
+  single: "Single weight",
+  multiple: "2+ weights",
+  variable: "Variable",
+};
 const MOBILE_QUERY = "(max-width: 60em)";
 const SCALE_BODY_DEFAULT =
   DEFAULT_SCALE_SLOTS.find((slot) => slot.id === "body")?.text ?? "";
+
+interface Toast {
+  id: number;
+  message: string;
+  action?: { label: string; run: () => void };
+}
 
 function readSavedStringList(key: string, fallback: string[]): string[] {
   try {
@@ -145,6 +178,16 @@ export function App(): JSX.Element {
   const [weightFilter, setWeightFilter] = useState<WeightFilter>("all");
   const [italicFilter, setItalicFilter] = useState<ItalicFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [scriptFilter, setScriptFilter] = useState("all");
+  // A grouped family the operator expanded via "+N languages"; only its variants unfold.
+  const [expandedFamilyId, setExpandedFamilyId] = useState<string | null>(null);
+  const [groupLanguages, setGroupLanguages] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(GROUP_LANGUAGES_KEY) !== "false";
+    } catch {
+      return true;
+    }
+  });
   const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
 
   const [favorites, setFavorites] = useState<Set<string>>(
@@ -210,7 +253,18 @@ export function App(): JSX.Element {
   const [reflowOpen, setReflowOpen] = useState(false);
   const [normalization, setNormalization] =
     useState<MetricNormalization>("none");
-  const [linkCopied, setLinkCopied] = useState(false);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const toastTimerRef = useRef<number | undefined>(undefined);
+  const showToast = useCallback(
+    (message: string, action?: Toast["action"], durationMs = 4000): void => {
+      window.clearTimeout(toastTimerRef.current);
+      setToast({ id: Date.now(), message, action });
+      if (durationMs > 0) {
+        toastTimerRef.current = window.setTimeout(() => setToast(null), durationMs);
+      }
+    },
+    [],
+  );
   const [metricsOpen, setMetricsOpen] = useState(false);
   const pendingShareRef = useRef<Partial<
     ReturnType<typeof decodeShareState>
@@ -393,6 +447,14 @@ export function App(): JSX.Element {
 
   useEffect(() => {
     try {
+      localStorage.setItem(GROUP_LANGUAGES_KEY, String(groupLanguages));
+    } catch {
+      // ignore
+    }
+  }, [groupLanguages]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(SIDEBAR_KEY, String(sidebarCollapsed));
     } catch {
       // ignore
@@ -568,6 +630,11 @@ export function App(): JSX.Element {
   }, [allFonts]);
 
   const styleCounts = useMemo(() => countStyleOptions(allFonts), [allFonts]);
+  const languageIndex = useMemo(() => buildLanguageIndex(allFonts), [allFonts]);
+  const scriptOptions = useMemo(
+    () => countScripts(allFonts, languageIndex),
+    [allFonts, languageIndex],
+  );
 
   const filteredFonts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -584,9 +651,28 @@ export function App(): JSX.Element {
         return false;
       if (!matchesStyleFilters(font, weightFilter, italicFilter)) return false;
       if (q && !font.familyName.toLowerCase().includes(q)) return false;
+      if (
+        scriptFilter !== "all" &&
+        !languageIndex.scripts.get(font.id)?.has(scriptFilter)
+      )
+        return false;
+      // A language filter is a request for those variants, so they are not folded
+      // away; neither is a search typed past the parent's name ("noto sans jp").
+      if (groupLanguages && scriptFilter === "all") {
+        const parentId = languageIndex.parentOf.get(font.id);
+        if (parentId && parentId !== expandedFamilyId) {
+          const parentLength = fontById.get(parentId)?.familyName.length ?? 0;
+          if (q.length <= parentLength) return false;
+        }
+      }
       return true;
     });
   }, [
+    languageIndex,
+    fontById,
+    expandedFamilyId,
+    scriptFilter,
+    groupLanguages,
     allFonts,
     collectionFilter,
     favorites,
@@ -641,12 +727,23 @@ export function App(): JSX.Element {
     const url = `${window.location.origin}${window.location.pathname}#${hash}`;
     try {
       await navigator.clipboard.writeText(url);
-      setLinkCopied(true);
-      window.setTimeout(() => setLinkCopied(false), 1600);
+      showToast("Link copied", undefined, 1600);
     } catch {
       window.history.replaceState(null, "", `#${hash}`);
     }
   };
+
+  // Browser chrome follows the page background, and the tab title follows the view.
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (meta) meta.content = theme === "dark" ? "#0a0a0a" : "#fcfcfc";
+  }, [theme]);
+  useEffect(() => {
+    document.title =
+      viewMode === "compare"
+        ? `Compare ${compareIds.length} ${compareIds.length === 1 ? "Font" : "Fonts"} — typediff`
+        : "Browse Fonts — typediff";
+  }, [viewMode, compareIds.length]);
 
   const toggleTheme = (): void => {
     const next: Theme = theme === "light" ? "dark" : "light";
@@ -661,12 +758,30 @@ export function App(): JSX.Element {
       setVisibleLimit(PAGE_SIZE);
     });
   };
+  // Toast actions run after the render that created them.
+  const viewModeRef = useRef(viewMode);
+  const switchViewModeRef = useRef(switchViewMode);
+  useEffect(() => {
+    viewModeRef.current = viewMode;
+    switchViewModeRef.current = switchViewMode;
+  });
 
+  const modeSwapTimerRef = useRef<number | undefined>(undefined);
   const switchComparisonMode = (next: ComparisonMode): void => {
     if (next === comparisonMode) return undefined;
-    // Specimen mode swaps content inside the current page, so only the affected
-    // previews and the sidebar panel animate; no page-level transition.
-    setComparisonMode(next);
+    // The old specimens cross-fade into the new ones (the view panel is the captured
+    // element). Without the API, the class makes only the incoming previews fade, so
+    // previews that merely mount later (scrolling, filtering) do not fade twice.
+    if (!supportsViewTransitions()) {
+      const root = document.documentElement;
+      root.classList.add("is-mode-swap");
+      window.clearTimeout(modeSwapTimerRef.current);
+      modeSwapTimerRef.current = window.setTimeout(
+        () => root.classList.remove("is-mode-swap"),
+        MOTION.enter + 100,
+      );
+    }
+    runViewTransition(() => setComparisonMode(next));
   };
 
   const handleToggleSidebar = (): void => {
@@ -677,22 +792,24 @@ export function App(): JSX.Element {
     }
   };
 
-  const toggleFavorite = (fontId: string): void => {
+  // Stable identities: cards are memoised, and a fresh handler per render would
+  // re-render every mounted card on every keystroke or slider tick.
+  const toggleFavorite = useCallback((fontId: string): void => {
     setFavorites((prev) => {
       const next = new Set(prev);
       if (next.has(fontId)) next.delete(fontId);
       else next.add(fontId);
       return next;
     });
-  };
+  }, []);
 
-  const toggleCompare = (fontId: string): void => {
+  const toggleCompare = useCallback((fontId: string): void => {
     setCompareIds((prev) =>
       prev.includes(fontId)
         ? prev.filter((id) => id !== fontId)
         : [...prev, fontId],
     );
-  };
+  }, []);
 
   // The sortable list hands back its own DOM order, which is the order the operator
   // already sees, so the state only has to agree with it.
@@ -762,24 +879,48 @@ export function App(): JSX.Element {
     });
   };
 
+  // The status line lives inside the collapsed Filters panel, so a drop with no other
+  // feedback looked like it had done nothing. Every outcome is also toasted.
   const handleFiles = async (files: FileList | File[]): Promise<void> => {
-    if (files.length === 0) return undefined;
-    setLocalStatus("Loading local fonts...");
+    if (files.length === 0) {
+      const message =
+        "No font files found. Drop .ttf, .otf, .woff, or .woff2 files or folders.";
+      setLocalStatus(message);
+      showToast(message);
+      return undefined;
+    }
+    setLocalStatus("Loading local fonts…");
+    showToast("Loading local fonts…", undefined, 0);
     const { entries, failed } = await ingestLocalFontFiles(files);
     if (entries.length > 0) {
       mergeLocalEntries(entries);
     }
+    let message: string;
     if (entries.length === 0 && failed.length === 0) {
-      setLocalStatus("No .ttf, .otf, .woff, or .woff2 files found.");
+      message = "No .ttf, .otf, .woff, or .woff2 files found.";
+    } else if (entries.length === 0) {
+      message = `Couldn’t read ${failed.length} ${failed.length === 1 ? "file" : "files"}. Check they’re valid font files.`;
     } else if (failed.length > 0) {
-      setLocalStatus(
-        `Loaded ${entries.length} local families (${failed.length} files failed).`,
-      );
+      message = `Loaded ${entries.length} local ${entries.length === 1 ? "family" : "families"} (${failed.length} ${failed.length === 1 ? "file" : "files"} failed).`;
     } else {
-      setLocalStatus(
-        `Loaded ${entries.length} local ${entries.length === 1 ? "family" : "families"}.`,
-      );
+      message = `Loaded ${entries.length} local ${entries.length === 1 ? "family" : "families"}.`;
     }
+    setLocalStatus(message);
+    showToast(
+      message,
+      entries.length > 0
+        ? {
+            label: "Show",
+            run: () => {
+              setSourceFilter("local");
+              setCollectionFilter("all");
+              setVisibleLimit(PAGE_SIZE);
+              if (viewModeRef.current !== "browse") switchViewModeRef.current("browse");
+              window.scrollTo({ top: 0 });
+            },
+          }
+        : undefined,
+    );
   };
 
   const handleSystemImport = async (): Promise<void> => {
@@ -790,7 +931,7 @@ export function App(): JSX.Element {
       return;
     }
     setImportingSystem(true);
-    setLocalStatus("Requesting system fonts...");
+    setLocalStatus("Requesting system fonts…");
     try {
       const entries = await importSystemFonts();
       mergeLocalEntries(entries);
@@ -828,6 +969,28 @@ export function App(): JSX.Element {
       }
     }
   };
+
+  const openOpenTypeRef = useRef(openOpenTypeModal);
+  useEffect(() => {
+    openOpenTypeRef.current = openOpenTypeModal;
+  });
+  const openCardOpenType = useCallback((id: string): void => {
+    void openOpenTypeRef.current(id, id);
+  }, []);
+
+  // Expands a grouped family: lists it with all its language versions.
+  const showVariants = useCallback(
+    (fontId: string): void => {
+      const parent = fontById.get(fontId);
+      if (!parent) return;
+      setExpandedFamilyId(parent.id);
+      setScriptFilter("all");
+      setSearchQuery(parent.familyName);
+      setVisibleLimit(PAGE_SIZE);
+      window.scrollTo({ top: 0 });
+    },
+    [fontById],
+  );
 
   const activeOpenTypeCount = countActiveOpenType(globalOpenType);
   const activePreviewFont =
@@ -873,7 +1036,7 @@ export function App(): JSX.Element {
     ? mobileSidebarOpen
     : !sidebarCollapsed;
 
-  const errorPresence = usePresence(Boolean(catalogError), 160);
+  const errorPresence = usePresence(Boolean(catalogError), MOTION.exitUnmount);
   // Remembered so the closing banner keeps its text; writing during render is a
   // side effect React and Preact both tolerate but neither guarantees.
   const [lastError, setLastError] = useState<string | null>(null);
@@ -881,12 +1044,37 @@ export function App(): JSX.Element {
     if (catalogError) setLastError(catalogError);
   }, [catalogError]);
 
+  const toastPresence = usePresence(toast !== null, MOTION.exitUnmount);
+  // Kept after dismissal so the closing toast still has its text.
+  const [shownToast, setShownToast] = useState<Toast | null>(null);
+  useEffect(() => {
+    if (toast) setShownToast(toast);
+  }, [toast]);
+
   const dockActive = viewMode === "browse" && compareFonts.length > 0;
-  const dockPresence = usePresence(dockActive, 170);
+  const dockPresence = usePresence(dockActive, MOTION.exitUnmount);
   const getFontKey = useCallback((f: FontEntry) => f.id, []);
-  const animatedDockFonts = useAnimatedList(compareFonts, getFontKey, 150);
+  // Longer than the 150ms chip fade: the chip fades, then the gap finishes closing.
+  const animatedDockFonts = useAnimatedList(
+    compareFonts,
+    getFontKey,
+    MOTION.slowExit + 20,
+  );
+  const dockChipsRef = useRef<HTMLDivElement>(null);
+  // The dock is fit-content: chips must give up their width as they fade, or the dock
+  // snaps narrower the moment a removed chip unmounts.
+  useWidthPresence(dockChipsRef, ".dock-chip", animatedDockFonts, {
+    exitMs: MOTION.slowExit,
+  });
   // Filtering used to drop dozens of cards in a single frame, so nothing faded out.
-  const animatedFonts = useAnimatedList(visibleFonts, getFontKey, 150);
+  const animatedFonts = useAnimatedList(visibleFonts, getFontKey, MOTION.exitUnmount);
+  // Cards below a removed one slide up into its gap instead of jumping.
+  const fontListRef = useRef<HTMLDivElement>(null);
+  const activeFiltersRef = useRef<HTMLUListElement>(null);
+  const activeFiltersLatestRef = useRef<
+    Array<{ key: string; label: string; clear: () => void }>
+  >([]);
+  useFlipList(fontListRef, ".font-card", animatedFonts);
   // State, not a ref: the dock label reads it during render, and refs must not be
   // read there. It holds the last non-zero count so the closing dock keeps its number.
   const [dockCount, setDockCount] = useState(0);
@@ -894,39 +1082,197 @@ export function App(): JSX.Element {
     if (compareFonts.length > 0) setDockCount(compareFonts.length);
   }, [compareFonts.length]);
 
+  // A depth counter instead of `relatedTarget === null`: Safari reports null on every
+  // dragleave and Chrome does when crossing some elements, so the overlay flickered and
+  // could stick. Each dragenter is matched by a dragleave; zero means the pointer left.
+  const handleFilesRef = useRef(handleFiles);
   useEffect(() => {
+    handleFilesRef.current = handleFiles;
+  });
+  useEffect(() => {
+    let depth = 0;
     const hasFiles = (e: DragEvent): boolean =>
-      Boolean(
-        e.dataTransfer?.types &&
-        Array.from(e.dataTransfer.types).includes("Files"),
-      );
-    const onDragOver = (e: DragEvent): void => {
+      Boolean(e.dataTransfer?.types && Array.from(e.dataTransfer.types).includes("Files"));
+    const reset = (): void => {
+      depth = 0;
+      setIsDraggingFiles(false);
+    };
+    const onDragEnter = (e: DragEvent): void => {
       if (!hasFiles(e)) return undefined;
       e.preventDefault();
+      depth += 1;
       setIsDraggingFiles(true);
     };
-    const onDragLeave = (e: DragEvent): void => {
-      if (e.relatedTarget === null) {
-        setIsDraggingFiles(false);
-      }
+    const onDragOver = (e: DragEvent): void => {
+      if (!hasFiles(e)) return undefined;
+      // Required on every dragover, or the browser treats the page as a non-target and
+      // opens the file in the tab on drop.
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
     };
-    const onDrop = async (e: DragEvent): Promise<void> => {
+    const onDragLeave = (e: DragEvent): void => {
+      if (!hasFiles(e)) return undefined;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setIsDraggingFiles(false);
+    };
+    const onDrop = (e: DragEvent): void => {
       if (!hasFiles(e)) return undefined;
       e.preventDefault();
-      setIsDraggingFiles(false);
+      reset();
       if (!e.dataTransfer) return undefined;
-      const files = await collectDroppedFontFiles(e.dataTransfer);
-      await handleFiles(files);
+      // Entries must be taken synchronously; the DataTransfer is emptied after this task.
+      void collectDroppedFontFiles(e.dataTransfer).then((files) =>
+        handleFilesRef.current(files),
+      );
     };
+    window.addEventListener("dragenter", onDragEnter);
     window.addEventListener("dragover", onDragOver);
     window.addEventListener("dragleave", onDragLeave);
     window.addEventListener("drop", onDrop);
+    window.addEventListener("dragend", reset);
+    window.addEventListener("blur", reset);
     return () => {
+      window.removeEventListener("dragenter", onDragEnter);
       window.removeEventListener("dragover", onDragOver);
       window.removeEventListener("dragleave", onDragLeave);
       window.removeEventListener("drop", onDrop);
+      window.removeEventListener("dragend", reset);
+      window.removeEventListener("blur", reset);
     };
   }, []);
+
+  const resetPaging = (): void => setVisibleLimit(PAGE_SIZE);
+  const clearAllFilters = (): void => {
+    setSearchQuery("");
+    setExpandedFamilyId(null);
+    setCollectionFilter("all");
+    setSourceFilter("all");
+    setCategoryFilter("all");
+    setLicenseFilter("all");
+    setWeightFilter("all");
+    setItalicFilter("all");
+    setScriptFilter("all");
+    resetPaging();
+  };
+
+  const activeFilters: Array<{ key: string; label: string; clear: () => void }> =
+    [];
+  if (searchQuery.trim()) {
+    activeFilters.push({
+      key: "search",
+      label: `“${searchQuery.trim()}”`,
+      clear: () => {
+        setSearchQuery("");
+        setExpandedFamilyId(null);
+        resetPaging();
+      },
+    });
+  }
+  if (collectionFilter === "favorites") {
+    activeFilters.push({
+      key: "collection",
+      label: "Favorites",
+      clear: () => {
+        setCollectionFilter("all");
+        resetPaging();
+      },
+    });
+  }
+  if (sourceFilter !== "all") {
+    activeFilters.push({
+      key: "source",
+      label: SOURCE_LABELS[sourceFilter],
+      clear: () => {
+        setSourceFilter("all");
+        resetPaging();
+      },
+    });
+  }
+  if (categoryFilter !== "all") {
+    activeFilters.push({
+      key: "category",
+      label:
+        CATEGORY_OPTIONS.find((c) => c.id === categoryFilter)?.label ??
+        categoryFilter,
+      clear: () => {
+        setCategoryFilter("all");
+        resetPaging();
+      },
+    });
+  }
+  if (licenseFilter !== "all") {
+    activeFilters.push({
+      key: "license",
+      label: LICENSE_LABELS[licenseFilter],
+      clear: () => {
+        setLicenseFilter("all");
+        resetPaging();
+      },
+    });
+  }
+  if (weightFilter !== "all") {
+    activeFilters.push({
+      key: "weight",
+      label: WEIGHT_LABELS[weightFilter],
+      clear: () => {
+        setWeightFilter("all");
+        resetPaging();
+      },
+    });
+  }
+  if (scriptFilter !== "all") {
+    activeFilters.push({
+      key: "script",
+      label: scriptLabel(scriptFilter),
+      clear: () => {
+        setScriptFilter("all");
+        resetPaging();
+      },
+    });
+  }
+  if (italicFilter !== "all") {
+    activeFilters.push({
+      key: "italic",
+      label: italicFilter === "has" ? "Has italic" : "No italic",
+      clear: () => {
+        setItalicFilter("all");
+        resetPaging();
+      },
+    });
+  }
+
+  // Chips leave as well as arrive. The list is rebuilt every render, so it is keyed by
+  // its visible content; clicks go through the ref so they always run the current clear.
+  useLayoutEffect(() => {
+    activeFiltersLatestRef.current = activeFilters;
+  });
+  const filterChipSignature = activeFilters
+    .map((f) => `${f.key}=${f.label}`)
+    .concat(activeFilters.length > 1 ? [CLEAR_ALL_CHIP] : [])
+    .join("\u0000");
+  const filterChips = useMemo(
+    () =>
+      filterChipSignature === ""
+        ? []
+        : filterChipSignature.split("\u0000").map((entry) => {
+            const at = entry.indexOf("=");
+            return at === -1
+              ? { key: entry, label: "" }
+              : { key: entry.slice(0, at), label: entry.slice(at + 1) };
+          }),
+    [filterChipSignature],
+  );
+  const animatedFilterChips = useAnimatedList(
+    filterChips,
+    getChipKey,
+    MOTION.exitUnmount,
+  );
+  useWidthPresence(activeFiltersRef, ".active-filters__item", animatedFilterChips, {
+    exitMs: MOTION.exit,
+  });
+  const clearFilterByKey = (key: string): void => {
+    activeFiltersLatestRef.current.find((f) => f.key === key)?.clear();
+  };
 
   const renderBrowseBody = (): JSX.Element => {
     // Wait for the exiting cards to finish fading before replacing the grid with the
@@ -943,13 +1289,22 @@ export function App(): JSX.Element {
             Try clearing a category filter, switching source, or adjusting your
             search query.
           </p>
+          {activeFilters.length > 0 && (
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={clearAllFilters}
+            >
+              Clear All Filters
+            </button>
+          )}
         </div>
       );
     }
 
     return (
       <>
-        <div className="font-list">
+        <div ref={fontListRef} className="font-list">
           {animatedFonts.map(({ item: font, exiting }) => (
             <BrowseCard
               key={font.id}
@@ -966,7 +1321,18 @@ export function App(): JSX.Element {
               isCompared={compareSet.has(font.id)}
               onToggleFavorite={toggleFavorite}
               onToggleCompare={toggleCompare}
-              onOpenOpenType={(id) => void openOpenTypeModal(id, id)}
+              onOpenOpenType={openCardOpenType}
+              script={
+                scriptFilter !== "all" && scriptFilter !== "latin"
+                  ? scriptFilter
+                  : languageIndex.primaryScript.get(font.id)
+              }
+              variantCount={
+                groupLanguages && scriptFilter === "all" && font.id !== expandedFamilyId
+                  ? (languageIndex.variantCount.get(font.id) ?? 0)
+                  : 0
+              }
+              onShowVariants={showVariants}
             />
           ))}
         </div>
@@ -1062,27 +1428,16 @@ export function App(): JSX.Element {
         <div className="topbar__right">
           <button
             type="button"
-            className={`btn btn--secondary btn--icon-left ${activeOpenTypeCount > 0 ? "is-marked" : ""}`}
-            onClick={() => void openOpenTypeModal(null, null)}
-          >
-            <SlidersIcon size={14} />
-            <span>OpenType</span>
-            {activeOpenTypeCount > 0 && (
-              <span className="count-pill tabular">{activeOpenTypeCount}</span>
-            )}
-          </button>
-
-          <button
-            type="button"
             className="icon-btn theme-toggle"
             aria-label={
               theme === "light"
                 ? "Switch to dark theme"
                 : "Switch to light theme"
             }
+            title={theme === "light" ? "Dark theme" : "Light theme"}
             onClick={toggleTheme}
           >
-            {theme === "light" ? <MoonIcon size={16} /> : <SunIcon size={16} />}
+            {theme === "light" ? <MoonIcon size={17} /> : <SunIcon size={17} />}
           </button>
         </div>
       </header>
@@ -1106,6 +1461,7 @@ export function App(): JSX.Element {
           searchQuery={searchQuery}
           onSearchChange={(val) => {
             setSearchQuery(val);
+            setExpandedFamilyId(null);
             setVisibleLimit(PAGE_SIZE);
           }}
           collectionFilter={collectionFilter}
@@ -1130,10 +1486,29 @@ export function App(): JSX.Element {
           }}
           licenseFilter={licenseFilter}
           weightFilter={weightFilter}
-          onWeightChange={setWeightFilter}
+          onWeightChange={(val) => {
+            setWeightFilter(val);
+            resetPaging();
+          }}
           italicFilter={italicFilter}
-          onItalicChange={setItalicFilter}
+          onItalicChange={(val) => {
+            setItalicFilter(val);
+            resetPaging();
+          }}
+          scriptFilter={scriptFilter}
+          scriptOptions={scriptOptions}
+          onScriptChange={(val) => {
+            setScriptFilter(val);
+            resetPaging();
+          }}
+          groupLanguages={groupLanguages}
+          groupedVariantCount={languageIndex.parentOf.size}
+          onGroupLanguagesChange={(val) => {
+            setGroupLanguages(val);
+            resetPaging();
+          }}
           onClearFilters={() => {
+            setScriptFilter("all");
             setSourceFilter("all");
             setCategoryFilter("all");
             setLicenseFilter("all");
@@ -1161,6 +1536,8 @@ export function App(): JSX.Element {
           scaleSlots={scaleSlots}
           onScaleSlotsReset={setScaleSlots}
           onOpenScaleConfig={() => setScaleConfigOpen(true)}
+          activeOpenTypeCount={activeOpenTypeCount}
+          onOpenOpenType={() => void openOpenTypeModal(null, null)}
         />
 
         <main
@@ -1204,6 +1581,45 @@ export function App(): JSX.Element {
                       : `${filteredFonts.length} ${filteredFonts.length === 1 ? "font" : "fonts"}`}
                   </output>
 
+                  {animatedFilterChips.length > 0 && (
+                    <ul
+                      ref={activeFiltersRef}
+                      className="active-filters"
+                      aria-label="Active filters"
+                    >
+                      {animatedFilterChips.map(({ item: chip, exiting }) => (
+                        <li
+                          key={chip.key}
+                          className={`active-filters__item ${exiting ? "is-exiting" : ""}`}
+                        >
+                          {chip.key === CLEAR_ALL_CHIP ? (
+                            <button
+                              type="button"
+                              className="active-filters__clear"
+                              onClick={clearAllFilters}
+                              tabIndex={exiting ? -1 : undefined}
+                            >
+                              Clear All
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="active-filter"
+                              aria-label={`Remove filter ${chip.label}`}
+                              onClick={() => clearFilterByKey(chip.key)}
+                              tabIndex={exiting ? -1 : undefined}
+                            >
+                              <span className="active-filter__label">
+                                {chip.label}
+                              </span>
+                              <CloseIcon size={12} strokeWidth={2} />
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
                   <div className="workspace-bar__right">
                     {comparisonMode === "scale" && (
                       <button
@@ -1212,30 +1628,6 @@ export function App(): JSX.Element {
                         onClick={() => setScaleConfigOpen(true)}
                       >
                         Configure scale
-                      </button>
-                    )}
-                    {(searchQuery ||
-                      collectionFilter !== "all" ||
-                      sourceFilter !== "all" ||
-                      categoryFilter !== "all" ||
-                      licenseFilter !== "all" ||
-                      weightFilter !== "all" ||
-                      italicFilter !== "all") && (
-                      <button
-                        type="button"
-                        className="text-btn"
-                        onClick={() => {
-                          setSearchQuery("");
-                          setCollectionFilter("all");
-                          setSourceFilter("all");
-                          setCategoryFilter("all");
-                          setLicenseFilter("all");
-                          setWeightFilter("all");
-                          setItalicFilter("all");
-                          setVisibleLimit(PAGE_SIZE);
-                        }}
-                      >
-                        Reset filters
                       </button>
                     )}
                   </div>
@@ -1288,11 +1680,11 @@ export function App(): JSX.Element {
 
       {dockPresence.mounted && (
         <aside
-          className={`compare-dock ${dockPresence.visible ? "is-open" : "is-closing"}`}
+          className={`compare-dock ${dockPresence.visible ? "is-open" : "is-closing"} ${!isMobileViewport && !sidebarCollapsed ? "is-offset" : ""}`}
           aria-label="Selected fonts for comparison"
           inert={drawerModalActive || !dockActive}
         >
-          <div className="compare-dock__chips">
+          <div ref={dockChipsRef} className="compare-dock__chips">
             {animatedDockFonts.map(({ item: f, exiting }) => (
               <span
                 key={f.id}
@@ -1313,7 +1705,7 @@ export function App(): JSX.Element {
           <button
             type="button"
             className="btn btn--primary btn--sm btn--icon-left tabular"
-            onClick={() => setViewMode("compare")}
+            onClick={() => switchViewMode("compare")}
           >
             <ColumnsIcon size={14} strokeWidth={2} />
             <span>
@@ -1397,7 +1789,28 @@ export function App(): JSX.Element {
         initialText={sampleText.trim() || SCALE_BODY_DEFAULT}
       />
 
-      {linkCopied && <output className="copy-toast">Link copied</output>}
+      {/* Always mounted so screen readers announce changes (aria-live). */}
+      <div className="toast-region" aria-live="polite">
+        {toastPresence.mounted && shownToast && (
+          <div
+            className={`copy-toast ${toastPresence.visible ? "is-open" : "is-closing"}`}
+          >
+            <span>{shownToast.message}</span>
+            {shownToast.action && (
+              <button
+                type="button"
+                className="copy-toast__action"
+                onClick={() => {
+                  shownToast.action?.run();
+                  setToast(null);
+                }}
+              >
+                {shownToast.action.label}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { pickClosestWeight } from "../lib/bunny";
 import { useFontsReady } from "../lib/useFontsReady";
 import { useAnimatedList } from "../lib/usePresence";
 import { useSortableList } from "../lib/useSortable";
+import { GripIcon } from "./Icons";
 import { SampleField } from "./SampleField";
 import {
   getCachedMetrics,
@@ -24,6 +25,8 @@ import type {
   FontEntry,
   SpecimenSettings,
 } from "../types";
+import { MOTION } from "../lib/motion";
+import { useFlipList } from "../lib/useFlip";
 
 interface RowCompareProps {
   fonts: FontEntry[];
@@ -61,7 +64,8 @@ export function RowCompare({
   useSortableList(
     listRef,
     fonts.length > 1,
-    { handle: ".row-compare__meta", item: ".row-compare__row" },
+    // Whole row; the sample textarea and controls are filtered out by the hook.
+    { handle: ".row-compare__row", item: ".row-compare__row" },
     onReorderOrder,
   );
 
@@ -105,11 +109,14 @@ export function RowCompare({
   // Rows must animate out as well as in; rendering straight from `fonts` removes a row
   // in the same frame the font is dropped.
   const rowKey = useCallback((row: RowState) => row.font.id, []);
-  const animatedRows = useAnimatedList(rows, rowKey, 150);
+  const animatedRows = useAnimatedList(rows, rowKey, MOTION.exitUnmount);
+  useFlipList(listRef, ".row-compare__row", animatedRows);
   const reference = rows.find((row) => row.metrics)?.metrics ?? null;
   return (
     <section className="row-compare" aria-label="Aligned row comparison">
-      {rows.length === 0 ? (
+      {/* The animated list, not `rows`: on Clear all the rows must still be mounted to
+          play their exit, instead of the empty message replacing them in one frame. */}
+      {animatedRows.length === 0 ? (
         <p className="row-compare__empty">
           Add fonts to compare them on a shared baseline.
         </p>
@@ -156,6 +163,9 @@ export function RowCompare({
               >
                 <div className="row-compare__meta">
                   <span className="row-compare__name">
+                    {fonts.length > 1 && (
+                      <GripIcon size={13} className="row-compare__grip" />
+                    )}
                     {row.font.familyName}
                   </span>
                   <span className="row-compare__size tabular">

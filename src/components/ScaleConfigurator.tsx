@@ -5,6 +5,7 @@ import { DEFAULT_SCALE_SLOTS } from "../lib/defaults";
 import { usePresence } from "../lib/usePresence";
 import type { ScaleSlot } from "../types";
 import { CloseIcon, PlusIcon } from "./Icons";
+import { MOTION } from "../lib/motion";
 
 interface ScaleConfiguratorProps {
   open: boolean;
@@ -23,7 +24,7 @@ export function ScaleConfigurator({
 }: ScaleConfiguratorProps): JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
-  const panelPresence = usePresence(open, 170);
+  const panelPresence = usePresence(open, MOTION.exitUnmount);
   const [draft, setDraft] = useState<ScaleSlot[]>(slots);
 
   useEffect(() => {

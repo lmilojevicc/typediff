@@ -1,4 +1,5 @@
 import type { FontCategory, FontEntry } from "../types";
+import { injectFontCss } from "./fontCss";
 
 interface BunnyRawFont {
   variants?: Record<string, number>;
@@ -133,6 +134,26 @@ async function fetchCssWithCache(url: string): Promise<string | null> {
   }
 }
 
+const subsetRanges = new Map<string, Map<string, string>>();
+
+/* Bunny labels each @font-face with its subset in a comment. Kept so a script without
+   curated sample text can still be shown in its own letters. */
+function recordSubsetRanges(cssFamily: string, css: string): void {
+  const ranges = new Map<string, string>();
+  const re = /\/\*\s*([\w-]+)\s*\*\/\s*@font-face\s*\{[^}]*?unicode-range:\s*([^;}]+)/g;
+  for (const match of css.matchAll(re)) {
+    if (!ranges.has(match[1])) ranges.set(match[1], match[2].trim());
+  }
+  subsetRanges.set(cssFamily, ranges);
+}
+
+export function getSubsetRange(
+  cssFamily: string,
+  subset: string,
+): string | undefined {
+  return subsetRanges.get(cssFamily)?.get(subset);
+}
+
 export function loadGoogleFont(font: FontEntry): Promise<void> {
   if (font.source !== "google") return Promise.resolve();
   if (loadedSlugs.has(font.slug)) return Promise.resolve();
@@ -155,11 +176,9 @@ export function loadGoogleFont(font: FontEntry): Promise<void> {
     try {
       const rawCss = await fetchCssWithCache(url);
       if (!rawCss) return;
+      recordSubsetRanges(font.cssFamily, rawCss);
       const scopedCss = rewriteFontFamilyCss(rawCss, font.cssFamily);
-      const style = document.createElement("style");
-      style.dataset.typediffFont = font.id;
-      style.textContent = scopedCss;
-      document.head.appendChild(style);
+      await injectFontCss(scopedCss);
       loadedSlugs.add(font.slug);
     } finally {
       inflightLoads.delete(font.slug);

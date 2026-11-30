@@ -1,5 +1,6 @@
 import rawFontshare from "../data/fontshare.json";
 import type { FontCategory, FontEntry } from "../types";
+import { injectFontCss } from "./fontCss";
 import { rewriteFontFamilyCss } from "./bunny";
 
 interface RawFontshareEntry {
@@ -92,10 +93,7 @@ export function loadFontshareFont(font: FontEntry): Promise<void> {
         "url($1https://",
       );
       const scopedCss = rewriteFontFamilyCss(normalizedUrls, font.cssFamily);
-      const style = document.createElement("style");
-      style.dataset.typediffFont = font.id;
-      style.textContent = scopedCss;
-      document.head.appendChild(style);
+      await injectFontCss(scopedCss);
       loadedFontshareSlugs.add(font.slug);
     } finally {
       inflightFontshareLoads.delete(font.slug);

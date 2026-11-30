@@ -13,6 +13,7 @@ import { useFontsReady } from "../lib/useFontsReady";
 import { usePresence } from "../lib/usePresence";
 import type { CompareColumnOverride, FontEntry } from "../types";
 import { CloseIcon } from "./Icons";
+import { MOTION } from "../lib/motion";
 
 interface MetricsDialogProps {
   open: boolean;
@@ -54,7 +55,7 @@ export function MetricsDialog({
 }: MetricsDialogProps): JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
-  const presence = usePresence(open, 170);
+  const presence = usePresence(open, MOTION.exitUnmount);
   const [rows, setRows] = useState<Row[]>([]);
   const fontsReady = useFontsReady();
 

@@ -1,5 +1,5 @@
-// The modular build ships no types of its own; it exposes the same default export as the
-// package root, minus the MultiDrag/Swap/OnSpill plugins this app does not use.
+// The modular build ships no types of its own; it exposes the same exports as the
+// package root. Plugins are NOT mounted in this build and have to be mounted by hand.
 declare module "sortablejs/modular/sortable.core.esm.js" {
-  export { default } from "sortablejs";
+  export { default, AutoScroll } from "sortablejs";
 }

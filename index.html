@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>typediff — Font Comparison</title>
+    <meta name="theme-color" content="#fcfcfc" />
+    <link rel="preconnect" href="https://fonts.bunny.net" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
       (() => {
@@ -19,6 +23,9 @@
                 ? "dark"
                 : "light";
           document.documentElement.dataset.theme = theme;
+          document
+            .querySelector('meta[name="theme-color"]')
+            ?.setAttribute("content", theme === "dark" ? "#0a0a0a" : "#fcfcfc");
         } catch {
           // ignore storage access errors
         }

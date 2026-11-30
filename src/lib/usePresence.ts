@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { EASE_STANDARD, MOTION, prefersReducedMotion } from "./motion";
 
 export interface PresenceState {
   mounted: boolean;
   visible: boolean;
 }
 
-export function usePresence(open: boolean, exitMs = 160): PresenceState {
+export function usePresence(open: boolean, exitMs: number = MOTION.exitUnmount): PresenceState {
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(open);
   const timerRef = useRef<number | undefined>(undefined);
@@ -55,14 +56,16 @@ export interface AnimatedItem<T> {
 export function useAnimatedList<T>(
   items: T[],
   getKey: (item: T) => string,
-  exitMs = 160,
+  exitMs: number = MOTION.exitUnmount,
 ): AnimatedItem<T>[] {
   const [rendered, setRendered] = useState<AnimatedItem<T>[]>(() =>
     items.map((item) => ({ key: getKey(item), item, exiting: false })),
   );
   const timersRef = useRef<Map<string, number>>(new Map());
 
-  useEffect(() => {
+  // Layout, not passive: a passive effect runs after paint, so every reorder (a drag
+  // drop, the arrow buttons) showed one frame of the old order before the new one.
+  useLayoutEffect(() => {
     const incomingMap = new Map<string, T>();
     for (const item of items) {
       incomingMap.set(getKey(item), item);
@@ -135,4 +138,83 @@ export function useAnimatedList<T>(
   }, []);
 
   return rendered;
+}
+
+/**
+ * Animates the width of items in a horizontal flex row as they join or leave, so the
+ * row (and any fit-content container around it) resizes smoothly. Without it a leaving
+ * item faded out and then the container snapped narrower in a single frame.
+ *
+ * Leaving items are found by `.is-exiting`; pass the useAnimatedList output as `deps`
+ * so this runs after each change. Items present on the row's first render are not
+ * animated: the container has its own entrance.
+ */
+export function useWidthPresence(
+  containerRef: { current: HTMLElement | null },
+  itemSelector: string,
+  deps: unknown,
+  { enterMs = MOTION.enter as number, exitMs = MOTION.exit as number }: { enterMs?: number; exitMs?: number } = {},
+): void {
+  const seenRef = useRef(new WeakSet<Element>());
+  const containerSeenRef = useRef<Element | null>(null);
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const seen = seenRef.current;
+    const items = Array.from(container.querySelectorAll<HTMLElement>(itemSelector));
+    // A newly mounted row: record what is there, animate only later changes.
+    if (containerSeenRef.current !== container) {
+      containerSeenRef.current = container;
+      for (const el of items) seen.add(el);
+      return;
+    }
+    const reduced = prefersReducedMotion();
+    const gap = Number.parseFloat(getComputedStyle(container).columnGap) || 0;
+
+    for (const el of items) {
+      const exiting = el.classList.contains("is-exiting");
+      if (exiting && el.dataset.collapsing === undefined) {
+        el.dataset.collapsing = "";
+        seen.add(el);
+        if (reduced) continue;
+        const width = el.getBoundingClientRect().width;
+        el.style.overflow = "hidden";
+        // Padding goes too (border-box can't shrink below it), and a negative margin
+        // takes back the flex gap so nothing is left to snap when the node is removed.
+        el.animate(
+          [
+            { width: `${width}px`, marginInlineEnd: "0px" },
+            {
+              width: "0px",
+              paddingInline: "0px",
+              marginInlineEnd: `${-gap}px`,
+            },
+          ],
+          // The standard curve, not the exit one: the space closing is on-screen motion,
+          // and an accelerating curve ended in one big step that read as a snap.
+          { duration: exitMs, easing: EASE_STANDARD, fill: "forwards" },
+        );
+      } else if (!exiting && !seen.has(el)) {
+        seen.add(el);
+        if (reduced) continue;
+        const width = el.getBoundingClientRect().width;
+        // Only while growing: a permanent clip would cut off the focus ring.
+        el.style.overflow = "hidden";
+        const grow = el.animate(
+          [
+            { width: "0px", paddingInline: "0px", marginInlineEnd: `${-gap}px` },
+            { width: `${width}px`, marginInlineEnd: "0px" },
+          ],
+          { duration: enterMs, easing: EASE_STANDARD },
+        );
+        const release = (): void => {
+          el.style.overflow = "";
+        };
+        grow.addEventListener("finish", release);
+        grow.addEventListener("cancel", release);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `deps` is the trigger
+  }, [containerRef, itemSelector, deps, enterMs, exitMs]);
 }

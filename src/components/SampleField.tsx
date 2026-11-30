@@ -1,5 +1,16 @@
 import type { CSSProperties, JSX } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+
+const NATIVE_FIELD_SIZING =
+  typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
+
+function fit(el: HTMLTextAreaElement | null): void {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+  // A box that was briefly too short can keep a scroll offset and hide the first line.
+  el.scrollTop = 0;
+}
 
 interface SampleFieldProps {
   value: string;
@@ -28,33 +39,34 @@ export function SampleField({
 }: SampleFieldProps): JSX.Element {
   const ref = useRef<HTMLTextAreaElement>(null);
 
-  const fit = (el: HTMLTextAreaElement | null): void => {
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  };
-
-  useEffect(() => {
+  // Where `field-sizing: content` exists the browser sizes the box, including when a
+  // lazily loaded face swaps in. Measuring in JS on every render was a forced reflow per
+  // card, and with hundreds of cards it dominated every keystroke and slider tick.
+  useLayoutEffect(() => {
+    if (NATIVE_FIELD_SIZING) return;
     fit(ref.current);
   }, [value, style]);
 
-  // Refit after every render: the rendered size also changes from the sidebar sliders, the
-  // Match control and the face itself, none of which touch `value`. Without this the box
-  // keeps its old height and `overflow: hidden` silently eats the wrapped lines.
+  // Fallback path: wrapping also changes as the container resizes and as the webfont
+  // arrives. Observe the container, not the field, so the height write cannot re-trigger
+  // the observer, and coalesce bursts into one measurement per frame.
   useEffect(() => {
-    fit(ref.current);
-  });
-
-  // Wrapping changes as the webfont swaps in and as the container resizes; measuring once
-  // on mount leaves the last line clipped. Observe the container, not the field, so the
-  // height write cannot re-trigger the observer.
-  useEffect(() => {
+    if (NATIVE_FIELD_SIZING) return undefined;
     const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(() => fit(el));
+    if (!el) return undefined;
+    let frame = 0;
+    const schedule = (): void => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => fit(el));
+    };
+    const observer = new ResizeObserver(schedule);
     observer.observe(el.parentElement ?? el);
-    void document.fonts.ready.then(() => fit(el));
-    return () => observer.disconnect();
+    document.fonts.addEventListener("loadingdone", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", schedule);
+    };
   }, []);
 
   return (
@@ -68,7 +80,7 @@ export function SampleField({
       placeholder={placeholder}
       spellcheck={false}
       onInput={(e) => {
-        fit(e.currentTarget);
+        if (!NATIVE_FIELD_SIZING) fit(e.currentTarget);
         onInput(e.currentTarget.value);
       }}
       onKeyDown={(e) => {

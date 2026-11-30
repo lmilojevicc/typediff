@@ -1,5 +1,16 @@
 :root,
 [data-theme="light"] {
+  /* Motion. One curve for things arriving or moving on screen, a faster accelerating one
+     for things leaving; exits run ~70% of their entrance. JS mirrors these in
+     src/lib/motion.ts. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --dur-quick: 120ms; /* hover, colour, press */
+  --dur-exit: 150ms; /* anything leaving */
+  --dur-enter: 200ms; /* chips, cards, popovers, banners, toasts */
+  --dur-slow: 260ms; /* dialogs, drawers, dock, panels, layout tracks */
+  --dur-slow-exit: 180ms; /* drawer close */
+
   --gray-1: oklch(0.992 0 0);
   --gray-2: oklch(0.975 0 0);
   --gray-3: oklch(0.952 0 0);
@@ -122,6 +133,24 @@ textarea {
 
 button {
   -webkit-tap-highlight-color: transparent;
+  /* No double-tap zoom delay on controls. */
+  touch-action: manipulation;
+}
+
+/* Desktop rubber-banding off on fine pointers only; touch keeps native overscroll. */
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+/* iOS zooms into inputs under 16px. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea:not(.sample-field) {
+    font-size: max(16px, 1em);
+  }
 }
 
 :focus-visible {
@@ -192,17 +221,19 @@ button {
   gap: 10px;
 }
 
-.theme-toggle {
-  min-width: 34px;
-  min-height: 34px;
+/* Doubled class: .icon-btn is declared later and used to win, leaving the toggle with
+   a transparent border and the secondary text colour, nearly invisible in dark mode. */
+.icon-btn.theme-toggle {
+  min-width: 36px;
+  min-height: 36px;
   color: var(--color-text-primary);
-  border-color: var(--color-border-subtle);
-  background-color: var(--color-bg-surface);
+  border-color: var(--color-border-strong);
+  background-color: var(--color-bg-subtle);
 }
 
 @media (hover: hover) {
-  .theme-toggle:hover {
-    border-color: var(--color-border-strong);
+  .icon-btn.theme-toggle:not(:disabled):hover {
+    border-color: var(--color-text-secondary);
     background-color: var(--color-bg-hover);
   }
 }
@@ -274,10 +305,10 @@ button {
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background-color 120ms ease-out,
-    color 120ms ease-out,
-    border-color 120ms ease-out,
-    scale 150ms ease-out;
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 .segmented__btn:not(:disabled):active {
@@ -330,9 +361,9 @@ button {
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background-color 120ms ease-out,
-    border-color 120ms ease-out,
-    scale 150ms ease-out;
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 .btn--icon-left {
@@ -408,9 +439,9 @@ button {
   color: var(--color-text-secondary);
   cursor: pointer;
   transition:
-    background-color 120ms ease-out,
-    color 120ms ease-out,
-    scale 150ms ease-out;
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 .icon-btn:not(:disabled):active {
@@ -484,6 +515,16 @@ button {
   }
 }
 
+/* The track used to snap 300px → 0 in one frame, so the sidebar's fade ran inside a
+   column that was already gone: opening animated, closing did not. Transitioning the
+   track lets both directions play; off-screen cards are skipped by content-visibility,
+   so the relayout per frame stays small. */
+@media (min-width: 60.0625em) and (prefers-reduced-motion: no-preference) {
+  .workspace-grid {
+    transition: grid-template-columns var(--dur-slow) var(--ease-standard);
+  }
+}
+
 .sidebar {
   position: sticky;
   inset-block-start: var(--topbar-height, 56px);
@@ -551,7 +592,7 @@ button {
   border-inline-end: 1.5px solid var(--color-text-secondary);
   border-block-end: 1.5px solid var(--color-text-secondary);
   transform: rotate(45deg);
-  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform var(--dur-enter) var(--ease-standard);
 }
 
 .sidebar-disclosure[open] .sidebar-disclosure__summary::after {
@@ -570,8 +611,8 @@ button {
     block-size: 0;
     overflow: hidden;
     transition:
-      block-size 240ms cubic-bezier(0.2, 0, 0, 1),
-      content-visibility 240ms allow-discrete;
+      block-size var(--dur-slow) var(--ease-standard),
+      content-visibility var(--dur-slow) allow-discrete;
   }
 
   .sidebar-filters[open]::details-content,
@@ -609,29 +650,98 @@ button {
   border-inline-end: 1.5px solid var(--color-text-secondary);
   border-block-end: 1.5px solid var(--color-text-secondary);
   transform: rotate(45deg);
-  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform var(--dur-enter) var(--ease-standard);
 }
 
 .sidebar-filters[open] .sidebar-filters__summary::after {
   transform: rotate(-135deg);
 }
 
-/* Sits in the summary row, so the chevron keeps the far edge. */
+/* Sits in the summary row. The button takes the free space and the chevron sits right
+   after it; two auto margins used to split the space and float the button mid-row. */
 .sidebar-filters__clear {
+  position: relative;
   margin-inline-start: auto;
-  padding: 2px 4px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding-inline: 8px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 999px;
+  background-color: var(--color-bg-surface);
   font-size: 0.75rem;
   font-weight: 500;
+  line-height: 1;
   color: var(--color-text-secondary);
   cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard);
+}
+
+/* 24px visual, larger hit area. */
+.sidebar-filters__clear::before {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.sidebar-filters__summary:has(.sidebar-filters__clear)::after {
+  margin-inline-start: 4px;
+}
+
+.sidebar-filters__summary .count-pill {
+  height: 18px;
+  min-width: 18px;
+  padding-inline: 5px;
+  font-size: 0.75rem;
 }
 
 @media (hover: hover) {
   .sidebar-filters__clear:hover {
     color: var(--color-text-primary);
+    border-color: var(--color-border-strong);
+    background-color: var(--color-bg-hover);
+  }
+}
+
+.sidebar-filters__clear:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Global OpenType lives with the other specimen controls. */
+.sidebar-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard);
+}
+
+.sidebar-action > .count-pill {
+  margin-inline-start: auto;
+}
+
+.sidebar-action.is-marked {
+  border-color: var(--color-border-strong);
+}
+
+@media (hover: hover) {
+  .sidebar-action:hover {
     background-color: var(--color-bg-hover);
   }
 }
@@ -716,8 +826,8 @@ html {
   color: var(--color-text-primary);
   font-family: inherit;
   transition:
-    border-color 120ms ease-out,
-    background-color 120ms ease-out;
+    border-color var(--dur-quick) var(--ease-standard),
+    background-color var(--dur-quick) var(--ease-standard);
 }
 
 .text-input::placeholder {
@@ -825,10 +935,10 @@ html {
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 120ms ease-out,
-    color 120ms ease-out,
-    border-color 120ms ease-out,
-    scale 150ms ease-out;
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 .filter-chip:not(:disabled):active {
@@ -853,9 +963,11 @@ html {
 }
 
 /* Local box: inner 7px buttons + 9px padding + 1px border -> outer 16px */
+/* Radius nests inside the 12px filters panel; the empty status line no longer reserves
+   a blank row under the buttons. */
 .local-box {
-  padding: 9px;
-  border-radius: 16px;
+  padding: 10px;
+  border-radius: 10px;
   border: 1px solid var(--color-border-subtle);
   background-color: var(--color-bg-subtle);
   display: flex;
@@ -886,9 +998,12 @@ html {
   padding-inline: 8px;
 }
 
+.local-box__status:empty {
+  display: none;
+}
+
 .local-box__status {
   margin: 0;
-  min-height: 1.2em;
   font-size: 0.8125rem;
   color: var(--color-text-primary);
 }
@@ -981,6 +1096,8 @@ html {
 /* Main workspace */
 .main-workspace {
   min-width: 0;
+  /* clip, not hidden: no scroll container, so sticky children keep working. */
+  overflow-x: clip;
   padding: 20px 24px 96px;
   display: flex;
   flex-direction: column;
@@ -1003,14 +1120,124 @@ html {
 .workspace-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
+  min-height: 32px;
+}
+
+.workspace-bar__right {
+  margin-inline-start: auto;
+}
+
+/* Applied filters read as removable tokens next to the count, not a stray link. */
+.active-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--color-border-subtle);
+  list-style: none;
+  min-width: 0;
+}
+
+.active-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 240px;
+  padding-inline: 10px 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard);
+}
+
+.active-filter__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.active-filter svg {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+@media (hover: hover) {
+  .active-filter:hover {
+    background-color: var(--color-bg-hover);
+    border-color: var(--color-text-secondary);
+  }
+
+  .active-filter:hover svg {
+    color: var(--color-text-primary);
+  }
+}
+
+.active-filters__clear {
+  height: 28px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .active-filters__clear:hover {
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-hover);
+  }
+}
+
+/* Chips fade and shrink in; on removal they fade while useWidthPresence closes their
+   space, so the bar does not snap shorter. */
+.active-filters__item {
+  display: flex;
+  transition: opacity var(--dur-enter) var(--ease-standard);
+}
+
+.active-filters__item.is-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .active-filter,
+  .active-filters__clear {
+    animation: chipEnter var(--dur-enter) var(--ease-standard) backwards;
+  }
+}
+
+@keyframes chipEnter {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
 }
 
 .workspace-bar__right {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.workspace-bar .result-count {
+  flex: none;
 }
 
 .result-count {
@@ -1035,8 +1262,31 @@ html {
   flex-direction: column;
   gap: 16px;
   transition:
-    box-shadow 150ms ease-out,
-    border-color 150ms ease-out;
+    box-shadow var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard);
+}
+
+/* Off-screen cards skip layout and paint entirely; the remembered size keeps the
+   scrollbar stable. This is what keeps hundreds of mounted cards cheap. */
+.font-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 176px;
+}
+
+/* The sample stays hidden until its own face is ready, then fades in, so scrolling
+   never shows a fallback face jumping to the real one. */
+.font-card__preview {
+  transition: opacity var(--dur-enter) var(--ease-standard);
+}
+
+.font-card[data-font-state="loading"] .font-card__preview {
+  opacity: 0;
+}
+
+.badge--warning {
+  border: 1px dashed var(--color-text-secondary);
+  background-color: transparent;
+  color: var(--color-text-primary);
 }
 
 .font-card.is-compared {
@@ -1051,17 +1301,21 @@ html {
 
 .font-card__header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
 }
 
+/* Name and badges share one line and wrap together; the badges no longer claim a row
+   of their own under a short name. */
 .font-card__identity {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
   min-width: 0;
+  flex: 1;
 }
 
 .font-card__name {
@@ -1080,7 +1334,7 @@ html {
 }
 
 .font-card__weights {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   color: var(--color-text-muted);
 }
 
@@ -1090,15 +1344,22 @@ html {
   gap: 6px;
 }
 
+/* One box for every badge: a fixed height and a border slot on all of them (transparent
+   where unused), so filled, outlined and icon badges line up on a single row. */
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 7px;
-  border-radius: 5px;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
   background-color: var(--color-bg-control);
   color: var(--color-text-primary);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -1119,7 +1380,7 @@ html {
 }
 
 .badge--license-non-commercial {
-  border: 1.5px solid var(--color-text-primary);
+  border: 1px solid var(--color-text-primary);
   background-color: var(--color-bg-control);
   color: var(--color-text-primary);
   font-weight: 600;
@@ -1348,7 +1609,7 @@ html {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  transition: box-shadow 150ms ease-out;
+  transition: box-shadow var(--dur-quick) var(--ease-standard);
 }
 
 @media (hover: hover) {
@@ -1367,7 +1628,6 @@ html {
 }
 
 .compare-column__header.is-draggable {
-  cursor: grab;
   touch-action: pan-y;
   user-select: none;
 }
@@ -1378,7 +1638,7 @@ html {
 
 .compare-column__title-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
@@ -1425,11 +1685,25 @@ html {
   flex-shrink: 0;
 }
 
-.compare-column__controls {
+.compare-column__meta-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 4px;
+}
+
+/* Both groups flow as one sequence, so toggles fill the gap after the last badge
+   instead of wrapping as a block onto a third line. */
+.compare-column__meta-row > .compare-column__badges,
+.compare-column__meta-row > .compare-column__controls {
+  display: contents;
+}
+
+.compare-column__controls .mini-toggle {
+  height: 22px;
+  min-height: 0;
+  padding: 0 8px;
+  font-size: 0.75rem;
 }
 
 .mini-control {
@@ -1454,10 +1728,10 @@ html {
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 120ms ease-out,
-    color 120ms ease-out,
-    border-color 120ms ease-out,
-    scale 150ms ease-out;
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 .mini-toggle:not(:disabled):active {
@@ -1494,6 +1768,14 @@ html {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+/* Centred over the workspace, not the window, so it never covers the sidebar. */
+@media (min-width: 60.0625em) {
+  .compare-dock.is-offset {
+    inset-inline-start: 300px;
+    max-width: calc(100% - 300px - 32px);
+  }
 }
 
 .compare-dock__chips {
@@ -1588,16 +1870,16 @@ html {
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 150ms ease-out,
-    visibility 150ms allow-discrete;
+    opacity var(--dur-exit) var(--ease-exit),
+    visibility var(--dur-exit) allow-discrete;
 }
 
 .drop-overlay.is-active {
   opacity: 1;
   visibility: visible;
   transition:
-    opacity 180ms ease-out,
-    visibility 180ms allow-discrete;
+    opacity var(--dur-enter) var(--ease-standard),
+    visibility var(--dur-enter) allow-discrete;
 }
 
 .drop-overlay__card {
@@ -1612,7 +1894,7 @@ html {
   gap: 10px;
   font-weight: 500;
   opacity: 0;
-  transition: opacity 150ms ease-out;
+  transition: opacity var(--dur-exit) var(--ease-exit);
 }
 
 .drop-overlay.is-active .drop-overlay__card {
@@ -1633,34 +1915,34 @@ html {
   overflow: hidden;
   opacity: 0;
   transition:
-    opacity 150ms ease-out,
-    display 150ms allow-discrete,
-    overlay 150ms allow-discrete;
+    opacity var(--dur-exit) var(--ease-exit),
+    display var(--dur-exit) allow-discrete,
+    overlay var(--dur-exit) allow-discrete;
 }
 
 .modal-dialog[open] {
   opacity: 1;
   transition:
-    opacity 220ms cubic-bezier(0.2, 0, 0, 1),
-    display 220ms allow-discrete,
-    overlay 220ms allow-discrete;
+    opacity var(--dur-slow) var(--ease-standard),
+    display var(--dur-slow) allow-discrete,
+    overlay var(--dur-slow) allow-discrete;
 }
 
 .modal-dialog::backdrop {
   background-color: var(--color-backdrop);
   opacity: 0;
   transition:
-    opacity 150ms ease-out,
-    display 150ms allow-discrete,
-    overlay 150ms allow-discrete;
+    opacity var(--dur-exit) var(--ease-exit),
+    display var(--dur-exit) allow-discrete,
+    overlay var(--dur-exit) allow-discrete;
 }
 
 .modal-dialog[open]::backdrop {
   opacity: 1;
   transition:
-    opacity 220ms ease-out,
-    display 220ms allow-discrete,
-    overlay 220ms allow-discrete;
+    opacity var(--dur-slow) var(--ease-standard),
+    display var(--dur-slow) allow-discrete,
+    overlay var(--dur-slow) allow-discrete;
 }
 
 .modal-panel {
@@ -1835,9 +2117,9 @@ html {
   flex-direction: column;
   gap: 3px;
   transition:
-    background-color 120ms ease-out,
-    border-color 120ms ease-out,
-    scale 150ms ease-out;
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 .ot-chip:not(:disabled):active {
@@ -1899,9 +2181,9 @@ html {
   gap: 5px;
   cursor: pointer;
   transition:
-    background-color 120ms ease-out,
-    border-color 120ms ease-out,
-    scale 150ms ease-out;
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 .ot-cell:not(:disabled):active {
@@ -2079,8 +2361,8 @@ html {
     visibility: hidden;
     pointer-events: none;
     transition:
-      opacity 150ms ease-out,
-      visibility 150ms allow-discrete;
+      opacity var(--dur-exit) var(--ease-exit),
+      visibility var(--dur-exit) allow-discrete;
   }
 
   .sidebar-backdrop.is-open {
@@ -2088,8 +2370,8 @@ html {
     visibility: visible;
     pointer-events: auto;
     transition:
-      opacity 200ms ease-out,
-      visibility 200ms allow-discrete;
+      opacity var(--dur-enter) var(--ease-standard),
+      visibility var(--dur-enter) allow-discrete;
   }
 
   /* The fit classes only existed to pick grid tracks; flex already stacks 1-up
@@ -2105,7 +2387,17 @@ html {
     flex-wrap: wrap;
   }
 
+  /* The toggle shares the first row with the brand; the view switches take row two. */
+  .topbar__left {
+    flex: 1;
+  }
+
+  .topbar__right {
+    order: 1;
+  }
+
   .topbar__center {
+    order: 2;
     flex-basis: 100%;
     justify-content: flex-start;
     overflow-x: auto;
@@ -2141,24 +2433,12 @@ html {
   scale: -1 1;
 }
 
-/* On the base rule, not on .is-open: a transition declared only on the open state
-   animates opening and snaps closed. */
-@media (prefers-reduced-motion: no-preference) {
-  .sidebar {
-    transition:
-      transform 320ms cubic-bezier(0.2, 0, 0, 1),
-      opacity 220ms cubic-bezier(0.2, 0, 0, 1),
-      visibility 320ms allow-discrete,
-      border-color 220ms ease-out;
-  }
-}
-
 .font-card,
 .compare-column {
   transition:
-    box-shadow 150ms ease-out,
-    border-color 150ms ease-out,
-    opacity 150ms ease-out;
+    box-shadow var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    opacity var(--dur-enter) var(--ease-standard);
 }
 
 .compare-column.is-exiting {
@@ -2166,31 +2446,23 @@ html {
   pointer-events: none;
 }
 
+/* The card fades in place; the gap closes when it unmounts, and that jump is covered
+   by the FLIP on the survivors, not by a width animation that would move them twice. */
 @media (prefers-reduced-motion: no-preference) {
-  /* The card fades in place; the gap closes when it unmounts, and that jump is covered
-     by the FLIP on the survivors (CompareView), not by a width animation that would move
-     them twice. */
-  .compare-column {
-    transition: opacity 150ms ease-out;
-  }
-
   .compare-column.is-exiting {
     overflow: hidden;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .font-card {
-    transition:
-      opacity 150ms ease-out,
-      scale 150ms ease-out;
-  }
-
   .font-card.is-exiting {
-    opacity: 0;
-    scale: 0.98;
-    pointer-events: none;
+    transform: scale(0.98);
   }
+}
+
+.font-card.is-exiting {
+  opacity: 0;
+  pointer-events: none;
 }
 
 @starting-style {
@@ -2205,7 +2477,7 @@ html {
 .dock-chip,
 .error-banner {
   opacity: 0;
-  transition: opacity 150ms ease-out;
+  transition: opacity var(--dur-enter) var(--ease-standard);
 }
 
 .picker-popover.is-open,
@@ -2259,17 +2531,6 @@ html {
   }
 }
 
-@keyframes viewEnter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* Opacity only. Any translate or scale here is a second copy of the incoming text drawn a
    few pixels off the live panel, which reads as a doubled ghost while the fade completes. */
 @keyframes vtFadeOut {
@@ -2293,7 +2554,8 @@ html {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+/* Opacity only, so it also runs under reduced motion: a cross-fade is not movement. */
+@media all {
   /* Only the swapping panel is captured. With no name on the root, the topbar and
      sidebar are not snapshotted at all, so they cannot cross-fade or flicker. */
   html {
@@ -2311,60 +2573,62 @@ html {
   }
 
   ::view-transition-old(workspace-panel) {
-    animation: vtFadeOut 90ms ease-out both;
+    animation: vtFadeOut 90ms var(--ease-exit) both;
   }
 
   ::view-transition-new(workspace-panel) {
-    animation: vtFadeIn 150ms cubic-bezier(0.2, 0, 0, 1) 70ms both;
+    animation: vtFadeIn var(--dur-exit) var(--ease-standard) 40ms both;
   }
 
+  /* Same cross-fade where the API is missing (no exit there: the old view is gone). */
   @supports not (view-transition-name: none) {
     .view-panel {
-      animation: viewEnter 240ms cubic-bezier(0.2, 0, 0, 1) both;
+      animation: vtFadeIn var(--dur-enter) var(--ease-standard) backwards;
     }
   }
+}
 
-  /* Rows are not wrapped in .specimen-panel, so the mode switch gets its own enter. */
-  .specimen-surface {
-    animation: specimenEnter 200ms cubic-bezier(0.2, 0, 0, 1) both;
-  }
+/* Specimen previews fade in only on a mode switch (App sets html.is-mode-swap for one
+   beat), not on every mount: cards and columns already have their own entrance. */
+.is-mode-swap .specimen-surface,
+.is-mode-swap .specimen-panel {
+  animation: vtFadeIn var(--dur-enter) var(--ease-standard) backwards;
+}
 
-  /* Specimen-mode swaps animate only the previews and the sidebar panel. */
-  .specimen-panel {
-    animation: specimenEnter 200ms cubic-bezier(0.2, 0, 0, 1) both;
+@media (prefers-reduced-motion: no-preference) {
+  .is-mode-swap .specimen-surface,
+  .is-mode-swap .specimen-panel {
+    animation-name: specimenEnter;
   }
 
   .sidebar {
     transition:
-      transform 180ms ease-out,
-      opacity 150ms ease-out,
-      visibility 180ms allow-discrete,
-      border-color 180ms ease-out;
+      transform var(--dur-slow-exit) var(--ease-exit),
+      opacity var(--dur-exit) var(--ease-exit),
+      visibility var(--dur-slow-exit) allow-discrete,
+      border-color var(--dur-slow-exit) var(--ease-exit);
   }
 
   .sidebar.is-open {
     transition:
-      transform 320ms cubic-bezier(0.2, 0, 0, 1),
-      opacity 220ms cubic-bezier(0.2, 0, 0, 1),
-      visibility 320ms allow-discrete,
-      border-color 220ms ease-out;
+      transform var(--dur-slow) var(--ease-standard),
+      opacity var(--dur-slow) var(--ease-standard),
+      visibility var(--dur-slow) allow-discrete,
+      border-color var(--dur-slow) var(--ease-standard);
   }
 
   .font-card,
   .compare-column {
     transition:
-      box-shadow 150ms ease-out,
-      border-color 150ms ease-out,
-      transform 180ms cubic-bezier(0.2, 0, 0, 1),
-      opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+      box-shadow var(--dur-quick) var(--ease-standard),
+      border-color var(--dur-quick) var(--ease-standard),
+      transform var(--dur-enter) var(--ease-standard),
+      opacity var(--dur-enter) var(--ease-standard);
   }
 
   .compare-column.is-exiting {
     opacity: 0;
     transform: scale(0.97);
-    transition:
-      opacity 150ms ease-out,
-      transform 150ms ease-out;
   }
 
   @starting-style {
@@ -2376,17 +2640,17 @@ html {
   }
 
   .icon-btn.is-popping svg {
-    animation: starPop 260ms cubic-bezier(0.2, 0, 0, 1);
+    animation: starPop var(--dur-slow) var(--ease-standard);
   }
 
   .check-draw.is-animating path {
     stroke-dasharray: 24;
     stroke-dashoffset: 0;
-    animation: checkDraw 240ms cubic-bezier(0.2, 0, 0, 1);
+    animation: checkDraw var(--dur-slow) var(--ease-standard);
   }
 
   .slider-field input[type="range"]::-webkit-slider-thumb {
-    transition: transform 140ms cubic-bezier(0.2, 0, 0, 1);
+    transition: transform var(--dur-quick) var(--ease-standard);
   }
 
   @media (hover: hover) {
@@ -2403,8 +2667,8 @@ html {
     transform-origin: top left;
     transform: scale(0.96) translateY(-6px);
     transition:
-      opacity 150ms ease-out,
-      transform 150ms ease-out;
+      opacity var(--dur-exit) var(--ease-exit),
+      transform var(--dur-exit) var(--ease-exit);
   }
 
   [dir="rtl"] .picker-popover {
@@ -2414,28 +2678,32 @@ html {
   .picker-popover.is-open {
     transform: scale(1) translateY(0);
     transition:
-      opacity 180ms cubic-bezier(0.2, 0, 0, 1),
-      transform 180ms cubic-bezier(0.2, 0, 0, 1);
+      opacity var(--dur-enter) var(--ease-standard),
+      transform var(--dur-enter) var(--ease-standard);
   }
 
   .compare-dock {
     transform: translateY(14px) scale(0.98);
     transition:
-      opacity 150ms ease-out,
-      transform 150ms ease-out;
+      opacity var(--dur-exit) var(--ease-exit),
+      transform var(--dur-exit) var(--ease-exit);
   }
 
   .compare-dock.is-open {
     transform: translateY(0) scale(1);
+    /* The offset follows the sidebar's track (same duration and curve), so the dock
+       slides with the page instead of jumping 150px when the sidebar toggles. */
     transition:
-      opacity 220ms cubic-bezier(0.2, 0, 0, 1),
-      transform 220ms cubic-bezier(0.2, 0, 0, 1);
+      opacity var(--dur-slow) var(--ease-standard),
+      transform var(--dur-slow) var(--ease-standard),
+      inset-inline-start var(--dur-slow) var(--ease-standard),
+      max-width var(--dur-slow) var(--ease-standard);
   }
 
   .dock-chip {
     transition:
-      opacity 150ms ease-out,
-      transform 150ms ease-out;
+      opacity var(--dur-enter) var(--ease-standard),
+      transform var(--dur-enter) var(--ease-standard);
   }
 
   .dock-chip.is-exiting {
@@ -2452,47 +2720,47 @@ html {
   .error-banner {
     transform: translateY(-6px);
     transition:
-      opacity 150ms ease-out,
-      transform 150ms ease-out;
+      opacity var(--dur-exit) var(--ease-exit),
+      transform var(--dur-exit) var(--ease-exit);
   }
 
   .error-banner.is-open {
     transform: translateY(0);
     transition:
-      opacity 200ms cubic-bezier(0.2, 0, 0, 1),
-      transform 200ms cubic-bezier(0.2, 0, 0, 1);
+      opacity var(--dur-enter) var(--ease-standard),
+      transform var(--dur-enter) var(--ease-standard);
   }
 
   .drop-overlay__card {
     transform: scale(0.98);
     transition:
-      opacity 150ms ease-out,
-      transform 150ms ease-out;
+      opacity var(--dur-exit) var(--ease-exit),
+      transform var(--dur-exit) var(--ease-exit);
   }
 
   .drop-overlay.is-active .drop-overlay__card {
     transform: scale(1);
     transition:
-      opacity 180ms cubic-bezier(0.2, 0, 0, 1),
-      transform 180ms cubic-bezier(0.2, 0, 0, 1);
+      opacity var(--dur-enter) var(--ease-standard),
+      transform var(--dur-enter) var(--ease-standard);
   }
 
   .modal-dialog {
     transform: scale(0.985) translateY(8px);
     transition:
-      opacity 150ms ease-out,
-      transform 150ms ease-out,
-      display 150ms allow-discrete,
-      overlay 150ms allow-discrete;
+      opacity var(--dur-exit) var(--ease-exit),
+      transform var(--dur-exit) var(--ease-exit),
+      display var(--dur-exit) allow-discrete,
+      overlay var(--dur-exit) allow-discrete;
   }
 
   .modal-dialog[open] {
     transform: none;
     transition:
-      opacity 220ms cubic-bezier(0.2, 0, 0, 1),
-      transform 220ms cubic-bezier(0.2, 0, 0, 1),
-      display 220ms allow-discrete,
-      overlay 220ms allow-discrete;
+      opacity var(--dur-slow) var(--ease-standard),
+      transform var(--dur-slow) var(--ease-standard),
+      display var(--dur-slow) allow-discrete,
+      overlay var(--dur-slow) allow-discrete;
   }
 
   @starting-style {
@@ -2544,25 +2812,178 @@ html {
 
 /* Flex rather than grid: a grid track cannot animate, so removing a column snapped
    the row. With flex-grow the survivors close the gap as the removed card fades. */
+/* Columns always fill the width and wrap instead of scrolling sideways. The old
+   fixed-340px strip did not expand with two or three fonts, and flipping into it at
+   four fonts made a scrollbar flash while a removed column animated out. */
 .compare-columns {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 16px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .compare-columns > .compare-column {
-  flex: 1 1 0;
   min-width: 0;
+  cursor: grab;
 }
 
-.compare-columns--scroll {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding-block-end: 8px;
+/* Text and controls inside a draggable card keep their own cursors. */
+.compare-column :is(button, select, input, a) {
+  cursor: pointer;
 }
 
-.compare-columns--scroll > .compare-column {
-  flex: 0 0 min(340px, 100%);
+/* By style: one section per text style, every font stacked under it, so ten fonts
+   compare at full width instead of in ten slivers. */
+.style-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.font-order {
+  position: sticky;
+  inset-block-start: calc(var(--topbar-height, 56px) + 8px);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: color-mix(in oklch, var(--color-bg-page) 88%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.font-order__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding-inline: 8px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-surface);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+  transition: opacity var(--dur-enter) var(--ease-standard);
+}
+
+.font-order__chip.is-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.font-order__grip {
+  color: var(--color-text-muted);
+}
+
+.font-order__index {
+  min-width: 18px;
+  height: 18px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 5px;
+  background-color: var(--color-bg-control);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.font-order__name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.font-order__btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.font-order__btn::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+
+.font-order__btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .font-order__btn:not(:disabled):hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
+}
+
+.style-section {
+  padding: 16px 18px 6px;
+  border-radius: 14px;
+  background-color: var(--color-bg-surface);
+  box-shadow: var(--shadow-card);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 400px;
+}
+
+.style-section__title {
+  margin: 0 0 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.style-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--color-border-subtle);
+  transition: opacity var(--dur-enter) var(--ease-standard);
+}
+
+.style-row.is-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.style-row__name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+/* The name sits on the same baseline as the size line above each specimen. */
+.style-row .scale-slot__meta {
+  justify-content: flex-start;
+}
+
+@media (max-width: 40em) {
+  .style-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+.segmented--sm .segmented__btn {
+  min-height: 28px;
+  padding-inline: 8px;
 }
 
 .row-compare__row {
@@ -2578,11 +2999,12 @@ html {
 
 @media (prefers-reduced-motion: no-preference) {
   .row-compare__row {
-    transition: opacity 150ms ease-out;
+    transition: opacity var(--dur-enter) var(--ease-standard);
   }
 
   .row-compare__row.is-exiting {
     opacity: 0;
+    pointer-events: none;
   }
 
   @starting-style {
@@ -2609,6 +3031,16 @@ html {
   font-size: 0.875rem;
   font-weight: 600;
   overflow-wrap: break-word;
+}
+
+.row-compare__grip {
+  margin-inline-end: 4px;
+  vertical-align: -1px;
+  color: var(--color-text-muted);
+}
+
+.row-compare__row {
+  cursor: grab;
 }
 
 .row-compare__size {
@@ -2671,8 +3103,12 @@ html {
   z-index: 1;
 }
 
+/* A textarea clips to its padding box. Fonts whose ink overshoots the line box (tall
+   accents, swashes, unusual vertical metrics) lost their tops; the padding gives the ink
+   room and the matching negative margin keeps the layout where it was. */
 .font-card__sample {
-  margin: 0;
+  margin: -0.2em 0;
+  padding-block: 0.2em;
   overflow-wrap: break-word;
 }
 
@@ -2817,9 +3253,8 @@ html {
 }
 
 .menu-panel {
-  transition:
-    opacity 140ms ease-out,
-    transform 140ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity var(--dur-enter) var(--ease-standard);
+  transform-origin: top right;
   position: absolute;
   inset-block-start: calc(100% + 6px);
   inset-inline-end: 0;
@@ -2833,6 +3268,10 @@ html {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+[dir="rtl"] .menu-panel {
+  transform-origin: top left;
 }
 
 .menu-item {
@@ -2936,21 +3375,42 @@ html {
 }
 
 .copy-toast {
-  transition:
-    opacity 160ms ease-out,
-    transform 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity var(--dur-enter) var(--ease-standard);
   position: fixed;
   inset-block-end: 88px;
   inset-inline: 0;
   margin-inline: auto;
   width: fit-content;
   z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
   padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid var(--color-border-strong);
   background-color: var(--color-bg-surface);
   box-shadow: var(--shadow-popover);
   font-size: 0.8125rem;
+}
+
+.copy-toast.is-closing {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+}
+
+.copy-toast__action {
+  height: 26px;
+  margin-inline-end: -6px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--color-fill-solid);
+  color: var(--color-fill-solid-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 @media (max-width: 60em) {
@@ -2977,6 +3437,15 @@ html {
   cursor: grabbing;
 }
 
+/* The dropped card flies above its neighbours while it settles into its slot. */
+.is-landing {
+  position: relative;
+  z-index: 3;
+  box-shadow: var(--shadow-popover);
+}
+
+/* SortableJS writes an inline opacity of 0.8 on the clone, which let the columns
+   underneath show through it; the dragged item has to read as solid. */
 .drag-fallback {
   position: fixed;
   z-index: 90;
@@ -2986,17 +3455,239 @@ html {
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border-strong);
   box-shadow: var(--shadow-popover);
-  opacity: 1;
+  opacity: 1 !important;
   overflow: hidden;
+  user-select: none;
 }
 
-body:has(.drag-fallback) {
-  cursor: grabbing;
+/* The clone is a copy of a real card, so it inherited the card's transitions and its
+   fade-in-on-insert. SortableJS moves the clone by reading its current transform each
+   pointer move; with a 180ms transform transition that read happens mid-ease, the error
+   compounds, and the card ends up hundreds of pixels from the cursor. The inherited
+   @starting-style opacity also left it invisible in Safari. The clone must be inert. */
+.drag-fallback,
+.drag-fallback * {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* A class, not body:has(): :has() on <body> is re-evaluated on every DOM mutation. */
+html.is-sorting,
+html.is-sorting * {
+  cursor: grabbing !important;
+  user-select: none;
 }
 
 @starting-style {
   .copy-toast {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+/* Language grouping */
+.toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-bg-surface);
+  cursor: pointer;
+}
+
+.toggle-row__input {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--color-fill-solid);
+  cursor: pointer;
+}
+
+.toggle-row__input:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The label fills the row so the whole surface toggles; no dead zones. */
+.toggle-row {
+  position: relative;
+}
+
+.toggle-row__text::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.toggle-row__text {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.toggle-row__hint {
+  font-weight: 400;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.badge--button {
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-surface);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .badge--button:hover {
+    background-color: var(--color-bg-hover);
+    border-color: var(--color-text-secondary);
+  }
+}
+
+.badge--button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Script specimens are read-only: the shared sample is Latin and would only fall back. */
+.font-card__script-sample {
+  margin: -0.2em 0;
+  padding-block: 0.2em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.search-field__kbd {
+  position: absolute;
+  inset-inline-end: 8px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  min-width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 5px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.search-field:focus-within .search-field__kbd {
+  opacity: 0;
+}
+
+/* Every leaving element, whatever its own transition list: shorter, and accelerating
+   away. Base rules above carry the entrance timing, since @starting-style entrances
+   run on them. Outside the reduced-motion guard on purpose: fades stay, only movement
+   is removed there. */
+.is-exiting,
+.is-closing {
+  transition-duration: var(--dur-exit);
+  transition-timing-function: var(--ease-exit);
+}
+
+/* Movement for the Analyze menu and the toast; their fades above run either way. */
+@media (prefers-reduced-motion: no-preference) {
+  .menu-panel,
+  .copy-toast {
+    transition-property: opacity, transform;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-panel,
+  .menu-panel.is-closing,
+  .copy-toast,
+  .copy-toast.is-closing {
+    transform: none;
+  }
+
+  @starting-style {
+    .menu-panel,
+    .copy-toast {
+      transform: none;
+    }
+  }
+
+  /* Panels open and close at once instead of sliding their height. */
+  .sidebar-filters::details-content,
+  .sidebar-disclosure::details-content {
+    transition: none;
+  }
+
+  /* The mobile drawer: no slide, but still a fade instead of a hard cut. */
+  .sidebar {
+    transition:
+      opacity var(--dur-enter) var(--ease-standard),
+      visibility var(--dur-enter) allow-discrete;
+  }
+
+  @media (max-width: 60em) {
+    .sidebar {
+      transform: none;
+    }
+  }
+}
+
+/* Empty states fade in where the list or columns were, instead of popping in. */
+.empty-state {
+  transition: opacity var(--dur-enter) var(--ease-standard);
+}
+
+@starting-style {
+  .empty-state {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .empty-state {
+    transition-property: opacity, transform;
+  }
+
+  @starting-style {
+    .empty-state {
+      transform: translateY(6px);
+    }
+  }
+
+  /* The banner sits in the flow; growing and shrinking its height stops the content
+     below from jumping by its full height on arrival and dismissal. Needs
+     interpolate-size (set on html where supported); elsewhere it still fades. */
+  .error-banner,
+  .error-banner.is-open {
+    overflow: clip;
+    transition-property: opacity, transform, height, padding-block;
+  }
+
+  .error-banner.is-closing {
+    height: 0;
+    padding-block: 0;
+  }
+
+  @starting-style {
+    .error-banner.is-open {
+      height: 0;
+      padding-block: 0;
+    }
   }
 }

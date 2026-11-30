@@ -2,7 +2,6 @@ import type { JSX } from "preact";
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -28,14 +27,23 @@ import {
   ArrowRightIcon,
   CheckIcon,
   CloseIcon,
+  ColumnsIcon,
   CopyIcon,
   GripIcon,
   PlusIcon,
+  RowsIcon,
   SlidersIcon,
   StarIcon,
 } from "./Icons";
 import { RowCompare } from "./RowCompare";
-import { ScalePreview } from "./ScalePreview";
+import { ScalePreview, ScaleSlotSpecimen } from "./ScalePreview";
+import { MOTION } from "../lib/motion";
+import { useFlipList } from "../lib/useFlip";
+import { runViewTransition } from "../lib/viewTransition";
+
+type ScaleLayout = "columns" | "styles";
+const SCALE_LAYOUT_KEY = "typediff:scale-layout-v1";
+const AUTO_STYLES_ABOVE = 4;
 
 interface CompareViewProps {
   fonts: FontEntry[];
@@ -109,42 +117,41 @@ export function CompareView({
   const addFontBtnRef = useRef<HTMLButtonElement>(null);
   const pickerInputRef = useRef<HTMLInputElement>(null);
   const columnsRef = useRef<HTMLDivElement>(null);
-  const pickerPresence = usePresence(pickerOpen, 160);
-  const menuPresence = usePresence(menuOpen, 140);
-  const getFontKey = useCallback((f: FontEntry) => f.id, []);
-  const animatedColumns = useAnimatedList(fonts, getFontKey, 150);
-
-  const prevColumnRectsRef = useRef<Map<string, DOMRect>>(new Map());
-
-  // A grid track or a flex line cannot be transitioned when an item is removed, and a class
-  // added in the same frame as the reflow is skipped. FLIP the survivors instead: they slide
-  // into the gap that closes, without depending on when the class lands.
-  useLayoutEffect(() => {
-    const container = columnsRef.current;
-    if (!container) return;
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const next = new Map<string, DOMRect>();
-    for (const el of container.querySelectorAll<HTMLElement>(
-      ".compare-column",
-    )) {
-      const id = el.dataset.fontId;
-      if (!id) continue;
-      const rect = el.getBoundingClientRect();
-      next.set(id, rect);
-      const previous = prevColumnRectsRef.current.get(id);
-      if (reduced || !previous) continue;
-      const dx = previous.left - rect.left;
-      const dy = previous.top - rect.top;
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-      el.animate(
-        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
-        { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" },
-      );
+  const orderRef = useRef<HTMLOListElement>(null);
+  const styleSectionsRef = useRef<HTMLDivElement>(null);
+  // Columns read well up to about four fonts; past that each column gets too narrow to
+  // judge a display size. Without a saved choice the layout is picked from the count once,
+  // when the view opens, and then stays: switching surfaces under the cursor as a fifth
+  // font was added (and back as it was removed) replaced the whole page in one frame.
+  const [layout, setLayout] = useState<ScaleLayout>(() => {
+    try {
+      const saved = localStorage.getItem(SCALE_LAYOUT_KEY);
+      if (saved === "columns" || saved === "styles") return saved;
+    } catch {
+      // ignore
     }
-    prevColumnRectsRef.current = next;
-  }, [animatedColumns]);
+    return fonts.length > AUTO_STYLES_ABOVE ? "styles" : "columns";
+  });
+  const chooseLayout = (next: ScaleLayout): void => {
+    if (next === layout) return;
+    // Cross-fade the swap instead of a hard cut between the two surfaces.
+    runViewTransition(() => setLayout(next));
+    try {
+      localStorage.setItem(SCALE_LAYOUT_KEY, next);
+    } catch {
+      // ignore
+    }
+  };
+  const pickerPresence = usePresence(pickerOpen, MOTION.exitUnmount);
+  const menuPresence = usePresence(menuOpen, MOTION.exitUnmount);
+  const getFontKey = useCallback((f: FontEntry) => f.id, []);
+  const animatedColumns = useAnimatedList(fonts, getFontKey, MOTION.exitUnmount);
+
+  // Survivors slide into the gap a removed column leaves, and reorders from the arrow
+  // buttons glide like drags do. Same for the By Style chips and rows.
+  useFlipList(columnsRef, ".compare-column", animatedColumns);
+  useFlipList(orderRef, ".font-order__chip", animatedColumns);
+  useFlipList(styleSectionsRef, ".style-row", animatedColumns);
 
   const closePicker = (restoreFocus: boolean): void => {
     setPickerOpen(false);
@@ -153,11 +160,20 @@ export function CompareView({
     }
   };
 
+
   // Reordering is shared with the rows surface; this container is the horizontal one.
+  // The whole card is the handle: people grab the specimen, not a 14px grip. Buttons
+  // and fields are filtered out by the hook.
   useSortableList(
     columnsRef,
-    mode === "scale" && fonts.length > 1,
-    { handle: ".compare-column__header", item: ".compare-column" },
+    mode === "scale" && layout === "columns" && fonts.length > 1,
+    { handle: ".compare-column", item: ".compare-column" },
+    onReorderOrder,
+  );
+  useSortableList(
+    orderRef,
+    mode === "scale" && layout === "styles" && fonts.length > 1,
+    { handle: ".font-order__chip", item: ".font-order__chip" },
     onReorderOrder,
   );
 
@@ -207,7 +223,7 @@ export function CompareView({
 
   useEffect(() => {
     for (const font of fonts) {
-      loadRemoteFont(font);
+      void loadRemoteFont(font);
     }
   }, [fonts]);
 
@@ -253,6 +269,29 @@ export function CompareView({
                 <option value="width">width</option>
               </select>
             </label>
+          )}
+          {mode === "scale" && fonts.length > 0 && (
+            <fieldset className="segmented segmented--sm">
+              <legend className="sr-only">Comparison layout</legend>
+              <button
+                type="button"
+                className={`segmented__btn ${layout === "columns" ? "is-active" : ""}`}
+                aria-pressed={layout === "columns"}
+                onClick={() => chooseLayout("columns")}
+              >
+                <ColumnsIcon size={13} />
+                <span>Columns</span>
+              </button>
+              <button
+                type="button"
+                className={`segmented__btn ${layout === "styles" ? "is-active" : ""}`}
+                aria-pressed={layout === "styles"}
+                onClick={() => chooseLayout("styles")}
+              >
+                <RowsIcon size={13} />
+                <span>By Style</span>
+              </button>
+            </fieldset>
           )}
           <div ref={pickerWrapRef} className="add-font-wrap">
             <button
@@ -495,11 +534,90 @@ export function CompareView({
             </>
           )}
         </div>
+      ) : layout === "styles" ? (
+        <div ref={styleSectionsRef} className="style-compare">
+          <ol
+            ref={orderRef}
+            className="font-order"
+            aria-label="Comparison order. Drag to reorder."
+          >
+            {animatedColumns.map(({ item: font, exiting }, index) => (
+              <li
+                key={font.id}
+                data-font-id={font.id}
+                className={`font-order__chip ${exiting ? "is-exiting" : ""}`}
+              >
+                {fonts.length > 1 && (
+                  <GripIcon size={12} className="font-order__grip" />
+                )}
+                <span className="font-order__index tabular">{index + 1}</span>
+                <span className="font-order__name">{font.familyName}</span>
+                <button
+                  type="button"
+                  className="font-order__btn"
+                  aria-label={`Move ${font.familyName} earlier`}
+                  disabled={index === 0}
+                  onClick={() => onMoveFont(font.id, -1)}
+                >
+                  <ArrowLeftIcon size={12} className="icon-directional" />
+                </button>
+                <button
+                  type="button"
+                  className="font-order__btn"
+                  aria-label={`Move ${font.familyName} later`}
+                  disabled={index === fonts.length - 1}
+                  onClick={() => onMoveFont(font.id, 1)}
+                >
+                  <ArrowRightIcon size={12} className="icon-directional" />
+                </button>
+                <button
+                  type="button"
+                  className="font-order__btn"
+                  aria-label={`Remove ${font.familyName} from comparison`}
+                  onClick={() => onRemoveFont(font.id)}
+                >
+                  <CloseIcon size={12} />
+                </button>
+              </li>
+            ))}
+          </ol>
+
+          {scaleSlots.map((slot) => (
+            <section
+              key={slot.id}
+              className="style-section"
+              aria-labelledby={`style-${slot.id}`}
+            >
+              <h3 id={`style-${slot.id}`} className="style-section__title">
+                {slot.label}
+              </h3>
+              <div className="style-section__rows">
+                {animatedColumns.map(({ item: font, exiting }) => {
+                  const colOverride = overrides[font.id] ?? {};
+                  return (
+                    <div
+                      key={font.id}
+                      data-flip-id={`${slot.id}:${font.id}`}
+                      className={`style-row ${exiting ? "is-exiting" : ""}`}
+                    >
+                      <span className="style-row__name">{font.familyName}</span>
+                      <ScaleSlotSpecimen
+                        font={font}
+                        slot={slot}
+                        openType={colOverride.openType ?? globalOpenType}
+                        overrideItalic={colOverride.italic}
+                        compact
+                        showLabel={false}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
       ) : (
-        <div
-          ref={columnsRef}
-          className={`compare-columns ${fonts.length > 3 ? "compare-columns--scroll" : ""}`}
-        >
+        <div ref={columnsRef} className="compare-columns">
           {animatedColumns.map(({ item: font, exiting }, index) => {
             const colOverride = overrides[font.id] ?? {};
             const colOpenType = colOverride.openType ?? globalOpenType;
@@ -524,7 +642,7 @@ export function CompareView({
                           <span
                             className="drag-grip"
                             aria-hidden="true"
-                            title="Drag header to reorder"
+                            title="Drag to reorder"
                           >
                             <GripIcon size={14} />
                           </span>
@@ -532,26 +650,6 @@ export function CompareView({
                         <h2 className="compare-column__name">
                           {font.familyName}
                         </h2>
-                      </div>
-                      <div className="compare-column__badges">
-                        <span className="badge">{formatSourceLabel(font)}</span>
-                        {font.category !== "unknown" && (
-                          <span className="badge badge--subtle">
-                            {font.category}
-                          </span>
-                        )}
-                        {font.isVariable && (
-                          <span className="badge badge--subtle">Variable</span>
-                        )}
-                        <span
-                          className={`badge badge--license badge--license-${commercialBadge.status}`}
-                          title={commercialBadge.title}
-                        >
-                          {commercialBadge.status === "commercial" && (
-                            <CheckIcon size={11} strokeWidth={2} />
-                          )}
-                          <span>{commercialBadge.label}</span>
-                        </span>
                       </div>
                     </div>
                     <div className="compare-column__actions">
@@ -610,32 +708,56 @@ export function CompareView({
                     </div>
                   </div>
 
-                  <div className="compare-column__controls">
-                    {supportsItalic && (
+                  {/* Badges and per-font toggles share one wrapping row; each used to take
+                      a full row of its own with the right half empty. */}
+                  <div className="compare-column__meta-row">
+                    <div className="compare-column__badges">
+                      <span className="badge">{formatSourceLabel(font)}</span>
+                      {font.category !== "unknown" && (
+                        <span className="badge badge--subtle">
+                          {font.category}
+                        </span>
+                      )}
+                      {font.isVariable && (
+                        <span className="badge badge--subtle">Variable</span>
+                      )}
+                      <span
+                        className={`badge badge--license badge--license-${commercialBadge.status}`}
+                        title={commercialBadge.title}
+                      >
+                        {commercialBadge.status === "commercial" && (
+                          <CheckIcon size={11} strokeWidth={2} />
+                        )}
+                        <span>{commercialBadge.label}</span>
+                      </span>
+                    </div>
+                    <div className="compare-column__controls">
+                      {supportsItalic && (
+                        <button
+                          type="button"
+                          className={`mini-toggle ${colOverride.italic ? "is-active" : ""}`}
+                          aria-pressed={Boolean(colOverride.italic)}
+                          onClick={() =>
+                            onUpdateOverride(font.id, {
+                              italic: !colOverride.italic,
+                            })
+                          }
+                        >
+                          Italic
+                        </button>
+                      )}
+
                       <button
                         type="button"
-                        className={`mini-toggle ${colOverride.italic ? "is-active" : ""}`}
-                        aria-pressed={Boolean(colOverride.italic)}
-                        onClick={() =>
-                          onUpdateOverride(font.id, {
-                            italic: !colOverride.italic,
-                          })
-                        }
+                        className={`mini-toggle ${hasCustomOt ? "is-active" : ""}`}
+                        onClick={() => onOpenFontOpenType(font.id)}
                       >
-                        Italic
+                        <SlidersIcon size={12} strokeWidth={2} />
+                        <span>
+                          {hasCustomOt ? "OpenType (Custom)" : "OpenType"}
+                        </span>
                       </button>
-                    )}
-
-                    <button
-                      type="button"
-                      className={`mini-toggle ${hasCustomOt ? "is-active" : ""}`}
-                      onClick={() => onOpenFontOpenType(font.id)}
-                    >
-                      <SlidersIcon size={12} strokeWidth={2} />
-                      <span>
-                        {hasCustomOt ? "OpenType (Custom)" : "OpenType"}
-                      </span>
-                    </button>
+                    </div>
                   </div>
                 </header>
 

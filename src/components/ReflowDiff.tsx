@@ -10,6 +10,7 @@ import {
 import { usePresence } from "../lib/usePresence";
 import type { FontEntry } from "../types";
 import { CloseIcon } from "./Icons";
+import { MOTION } from "../lib/motion";
 
 interface ReflowDiffProps {
   open: boolean;
@@ -38,7 +39,7 @@ export function ReflowDiff({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const probeRef = useRef<HTMLDivElement>(null);
-  const presence = usePresence(open, 170);
+  const presence = usePresence(open, MOTION.exitUnmount);
 
   const [measure, setMeasure] = useState(480);
   const [sizePx, setSizePx] = useState(16);

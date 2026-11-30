@@ -1,0 +1,104 @@
+import type { FontEntry } from "../types";
+import { loadRemoteFont } from "./fontLoader";
+
+/**
+ * Font delivery for long specimen lists.
+ *
+ * Three things made scrolling feel slow and "weird" once hundreds of cards were mounted:
+ * every font injected its own <style> (one full-document style recalc each), every card
+ * owned an IntersectionObserver that waited 100ms before starting a load only ~300px
+ * ahead, and the sample was painted in the fallback face and then swapped. This module
+ * batches stylesheet writes into one per frame, shares a single observer that starts
+ * loading well ahead of the viewport, and reports when a face is actually usable so the
+ * card can reveal the sample already set in its own face.
+ */
+
+export type FontReadyState = "loading" | "ready" | "failed";
+
+/* One observer for every card. Roughly two screens of lead means a face has usually
+   finished downloading before its card scrolls into view. */
+const callbacks = new WeakMap<Element, () => void>();
+let sharedObserver: IntersectionObserver | null = null;
+
+function getObserver(): IntersectionObserver {
+  if (!sharedObserver) {
+    sharedObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const cb = callbacks.get(entry.target);
+          sharedObserver?.unobserve(entry.target);
+          callbacks.delete(entry.target);
+          cb?.();
+        }
+      },
+      { rootMargin: "1600px 0px" },
+    );
+  }
+  return sharedObserver;
+}
+
+/** Calls `onNear` once, the first time `el` comes within ~2 screens of the viewport. */
+export function whenNearViewport(el: Element, onNear: () => void): () => void {
+  const observer = getObserver();
+  callbacks.set(el, onNear);
+  observer.observe(el);
+  return () => {
+    callbacks.delete(el);
+    observer.unobserve(el);
+  };
+}
+
+const readyFamilies = new Set<string>();
+const failedFamilies = new Set<string>();
+const READY_TIMEOUT_MS = 3500;
+
+/** Synchronous answer for a remount: a face that was ready once is shown immediately. */
+export function knownFontState(font: FontEntry): FontReadyState {
+  if (font.source === "local") return "ready";
+  if (readyFamilies.has(font.cssFamily)) return "ready";
+  if (failedFamilies.has(font.cssFamily)) return "failed";
+  return "loading";
+}
+
+/**
+ * Loads the family and resolves once the face that will render the sample is usable.
+ * Slow networks still get text: after a short budget the sample is revealed in the
+ * fallback and swaps in when the face arrives (font-display: swap).
+ */
+export async function ensureFontReady(
+  font: FontEntry,
+  weight: number,
+  italic: boolean,
+  /** Text to load glyphs for; a function is read after the family's CSS is known. */
+  text: string | (() => string),
+): Promise<FontReadyState> {
+  const known = knownFontState(font);
+  if (known !== "loading") return known;
+
+  const attempt = (async (): Promise<FontReadyState> => {
+    await loadRemoteFont(font);
+    const spec = `${italic ? "italic " : ""}${weight} 1em "${font.cssFamily}"`;
+    try {
+      const sample = typeof text === "function" ? text() : text;
+      const faces = await document.fonts.load(spec, sample.slice(0, 120) || "Aa");
+      const failed =
+        faces.length > 0 && faces.every((face) => face.status === "error");
+      return failed ? "failed" : "ready";
+    } catch {
+      return "failed";
+    }
+  })();
+
+  const timeout = new Promise<FontReadyState>((resolve) => {
+    window.setTimeout(() => resolve("ready"), READY_TIMEOUT_MS);
+  });
+
+  const result = await Promise.race([attempt, timeout]);
+  // The race may have been won by the timeout; record the real outcome when it lands.
+  void attempt.then((final) => {
+    if (final === "failed") failedFamilies.add(font.cssFamily);
+    else readyFamilies.add(font.cssFamily);
+  });
+  return result;
+}

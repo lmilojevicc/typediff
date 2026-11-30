@@ -1,11 +1,15 @@
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
-import { pickClosestWeight } from "../lib/bunny";
+import { memo } from "preact/compat";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { getSubsetRange, pickClosestWeight } from "../lib/bunny";
+import { sampleFromUnicodeRange, scriptSampleFor } from "../lib/languages";
+import { formatSourceLabel, getCommercialBadge } from "../lib/fontLoader";
 import {
-  formatSourceLabel,
-  getCommercialBadge,
-  loadRemoteFont,
-} from "../lib/fontLoader";
+  ensureFontReady,
+  knownFontState,
+  whenNearViewport,
+  type FontReadyState,
+} from "../lib/fontReady";
 import { buildOpenTypePresentation } from "../lib/opentype";
 import type {
   ComparisonMode,
@@ -33,9 +37,14 @@ interface BrowseCardProps {
   onToggleFavorite: (fontId: string) => void;
   onToggleCompare: (fontId: string) => void;
   onOpenOpenType: (fontId: string) => void;
+  /** Writing system to set the specimen in; Latin text when undefined. */
+  script?: string;
+  /** Language variants folded into this family by the grouping filter. */
+  variantCount?: number;
+  onShowVariants?: (fontId: string) => void;
 }
 
-export function BrowseCard({
+export const BrowseCard = memo(function BrowseCard({
   font,
   mode,
   sampleText,
@@ -50,51 +59,85 @@ export function BrowseCard({
   onToggleFavorite,
   onToggleCompare,
   onOpenOpenType,
+  script,
+  variantCount = 0,
+  onShowVariants,
 }: BrowseCardProps): JSX.Element {
   const cardRef = useRef<HTMLElement>(null);
   const [starPopping, setStarPopping] = useState(false);
   const [checkAnimating, setCheckAnimating] = useState(false);
 
-  useEffect(() => {
-    if (font.source === "local") return;
-    const el = cardRef.current;
-    if (!el) return undefined;
-
-    let timer: number | undefined;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const isVisible = entries.some((entry) => entry.isIntersecting);
-        if (isVisible) {
-          if (timer === undefined) {
-            timer = window.setTimeout(() => {
-              loadRemoteFont(font);
-              observer.disconnect();
-            }, 100);
-          }
-        } else if (timer !== undefined) {
-          window.clearTimeout(timer);
-          timer = undefined;
-        }
-      },
-      { rootMargin: "320px 0px" },
+  const weight = pickClosestWeight(font.weights, specimen.weight);
+  const italic = specimen.italic && font.styles.includes("italic");
+  const [fontState, setFontState] = useState<FontReadyState>(() =>
+    knownFontState(font),
+  );
+  // Read at load time only. A later weight, style or sample change swaps in place; only
+  // a different family should restart the gated load.
+  const scriptSample = useMemo(
+    () => (script ? scriptSampleFor(script) : null),
+    [script],
+  );
+  const loadText = (): string => {
+    if (!scriptSample) return sampleText;
+    return (
+      scriptSample.text ??
+      sampleFromUnicodeRange(getSubsetRange(font.cssFamily, scriptSample.script) ?? "")
     );
+  };
+  const loadSpecRef = useRef({ weight, italic, loadText });
+  useEffect(() => {
+    loadSpecRef.current = { weight, italic, loadText };
+  });
 
-    observer.observe(el);
+  // Start well before the card is visible and keep the sample hidden until its own face
+  // can render it, so scrolling shows finished specimens instead of a fallback swap.
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || knownFontState(font) !== "loading") return undefined;
+    let cancelled = false;
+    const stop = whenNearViewport(el, () => {
+      const spec = loadSpecRef.current;
+      void ensureFontReady(font, spec.weight, spec.italic, spec.loadText).then(
+        (state) => {
+          if (!cancelled) setFontState(state);
+        },
+      );
+    });
     return () => {
-      if (timer !== undefined) window.clearTimeout(timer);
-      observer.disconnect();
+      cancelled = true;
+      stop();
     };
   }, [font]);
 
   const sourceLabel = formatSourceLabel(font);
   const commercialBadge = getCommercialBadge(font);
   const openTypeCss = buildOpenTypePresentation(openType);
-  const weight = pickClosestWeight(font.weights, specimen.weight);
+  // Curated text, or letters from the face's own range once its CSS has arrived.
+  const scriptText = scriptSample
+    ? (scriptSample.text ??
+      (fontState === "loading"
+        ? ""
+        : sampleFromUnicodeRange(
+            getSubsetRange(font.cssFamily, scriptSample.script) ?? "",
+          )))
+    : "";
+  const specimenStyle = {
+    fontFamily: `"${font.cssFamily}", system-ui, sans-serif`,
+    fontSize: `${specimen.fontSizePx}px`,
+    lineHeight: String(specimen.lineHeight),
+    fontWeight: weight,
+    fontStyle: specimen.italic ? "italic" : "normal",
+    letterSpacing: `${specimen.letterSpacingEm}em`,
+    ...openTypeCss.style,
+  };
 
   return (
     <article
+      data-font-id={font.id}
       ref={cardRef}
       className={`font-card ${isCompared ? "is-compared" : ""} ${exiting ? "is-exiting" : ""}`}
+      data-font-state={fontState}
     >
       <header className="font-card__header">
         <div className="font-card__identity">
@@ -116,6 +159,29 @@ export function BrowseCard({
               )}
               <span>{commercialBadge.label}</span>
             </span>
+            {scriptSample && (
+              <span className="badge badge--subtle" translate={false}>
+                {scriptSample.label}
+              </span>
+            )}
+            {variantCount > 0 && onShowVariants && (
+              <button
+                type="button"
+                className="badge badge--button tabular"
+                title={`Show the ${variantCount} language versions of ${font.familyName}`}
+                onClick={() => onShowVariants(font.id)}
+              >
+                +{variantCount} {variantCount === 1 ? "language" : "languages"}
+              </button>
+            )}
+            {fontState === "failed" && (
+              <span
+                className="badge badge--warning"
+                title="This font file could not be decoded; the sample is shown in a fallback face."
+              >
+                Failed to load
+              </span>
+            )}
             <span className="font-card__weights tabular">
               {font.weights.length}{" "}
               {font.weights.length === 1 ? "weight" : "weights"}
@@ -195,25 +261,28 @@ export function BrowseCard({
               compact
             />
           ) : (
-            <SampleField
-              className="font-card__sample"
-              value={sampleText}
-              onInput={onSampleChange}
-              label={`Sample text, shown in ${font.familyName}`}
-              placeholder="Type to set the sample…"
-              style={{
-                fontFamily: `"${font.cssFamily}", system-ui, sans-serif`,
-                fontSize: `${specimen.fontSizePx}px`,
-                lineHeight: String(specimen.lineHeight),
-                fontWeight: weight,
-                fontStyle: specimen.italic ? "italic" : "normal",
-                letterSpacing: `${specimen.letterSpacingEm}em`,
-                ...openTypeCss.style,
-              }}
-            />
+            scriptSample && scriptText ? (
+              <p
+                className="font-card__sample font-card__script-sample"
+                lang={scriptSample.lang}
+                dir={scriptSample.dir ?? "auto"}
+                style={specimenStyle}
+              >
+                {scriptText}
+              </p>
+            ) : (
+              <SampleField
+                className="font-card__sample"
+                value={sampleText}
+                onInput={onSampleChange}
+                label={`Sample text, shown in ${font.familyName}`}
+                placeholder="Type to set the sample…"
+                style={specimenStyle}
+              />
+            )
           )}
         </div>
       </div>
     </article>
   );
-}
+});

@@ -12,7 +12,13 @@ import type {
   SpecimenSettings,
   WeightFilter,
 } from "../types";
-import { CloseIcon, SearchIcon, StarIcon, UploadIcon } from "./Icons";
+import {
+  CloseIcon,
+  SearchIcon,
+  SlidersIcon,
+  StarIcon,
+  UploadIcon,
+} from "./Icons";
 
 interface SidebarProps {
   isMobileViewport: boolean;
@@ -41,6 +47,12 @@ interface SidebarProps {
   italicFilter: ItalicFilter;
   onItalicChange: (value: ItalicFilter) => void;
   onClearFilters: () => void;
+  scriptFilter: string;
+  scriptOptions: Array<{ id: string; label: string; count: number }>;
+  onScriptChange: (value: string) => void;
+  groupLanguages: boolean;
+  groupedVariantCount: number;
+  onGroupLanguagesChange: (value: boolean) => void;
   styleCounts: {
     single: number;
     multiple: number;
@@ -65,6 +77,8 @@ interface SidebarProps {
   scaleSlots: ScaleSlot[];
   onScaleSlotsReset: (slots: ScaleSlot[]) => void;
   onOpenScaleConfig: () => void;
+  activeOpenTypeCount: number;
+  onOpenOpenType: () => void;
 }
 
 export function Sidebar({
@@ -94,6 +108,12 @@ export function Sidebar({
   italicFilter,
   onItalicChange,
   onClearFilters,
+  scriptFilter,
+  scriptOptions,
+  onScriptChange,
+  groupLanguages,
+  groupedVariantCount,
+  onGroupLanguagesChange,
   styleCounts,
   commercialCount,
   nonCommercialCount,
@@ -110,6 +130,8 @@ export function Sidebar({
   scaleSlots,
   onScaleSlotsReset,
   onOpenScaleConfig,
+  activeOpenTypeCount,
+  onOpenOpenType,
 }: SidebarProps): JSX.Element {
   const sidebarRef = useRef<HTMLDivElement>(null);
   const activeFilterCount =
@@ -117,7 +139,8 @@ export function Sidebar({
     (categoryFilter !== "all" ? 1 : 0) +
     (licenseFilter !== "all" ? 1 : 0) +
     (weightFilter !== "all" ? 1 : 0) +
-    (italicFilter !== "all" ? 1 : 0);
+    (italicFilter !== "all" ? 1 : 0) +
+    (scriptFilter !== "all" ? 1 : 0);
 
   useEffect(() => {
     const el = sidebarRef.current;
@@ -164,12 +187,20 @@ export function Sidebar({
               id="font-search-input"
               type="search"
               className="text-input search-field__input"
-              placeholder="Search fonts… ( / )"
+              placeholder="Search fonts…"
+              aria-keyshortcuts="/"
+              autocomplete="off"
+              spellcheck={false}
               value={searchQuery}
               onInput={(e) =>
                 onSearchChange((e.target as HTMLInputElement).value)
               }
             />
+            {!searchQuery && (
+              <kbd className="search-field__kbd" aria-hidden="true">
+                /
+              </kbd>
+            )}
           </div>
 
           <fieldset className="segmented segmented--full">
@@ -199,20 +230,27 @@ export function Sidebar({
           <summary className="sidebar-filters__summary">
             <span>Filters</span>
             {activeFilterCount > 0 && (
-              <>
-                <span className="count-pill tabular">{activeFilterCount}</span>
-                <button
-                  type="button"
-                  className="sidebar-filters__clear"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onClearFilters();
-                  }}
-                >
-                  Clear
-                </button>
-              </>
+              <span
+                className="count-pill tabular"
+                aria-label={`${activeFilterCount} active`}
+              >
+                {activeFilterCount}
+              </span>
+            )}
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                className="sidebar-filters__clear"
+                aria-label="Clear all filters"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onClearFilters();
+                }}
+              >
+                <CloseIcon size={11} strokeWidth={2} />
+                <span>Clear</span>
+              </button>
             )}
           </summary>
           <div className="sidebar-filters__body">
@@ -270,6 +308,49 @@ export function Sidebar({
                   </button>
                 ))}
               </fieldset>
+            </div>
+
+            <div className="sidebar-group">
+              <label className="sidebar-label" htmlFor="script-filter">
+                Language
+              </label>
+              <div className="select-field">
+                <select
+                  id="script-filter"
+                  className="select-control"
+                  value={scriptFilter}
+                  onChange={(e) =>
+                    onScriptChange((e.target as HTMLSelectElement).value)
+                  }
+                >
+                  <option value="all">Any writing system</option>
+                  {scriptOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label} ({opt.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="toggle-row">
+                <input
+                  id="group-languages"
+                  type="checkbox"
+                  className="toggle-row__input"
+                  checked={groupLanguages}
+                  onChange={(e) =>
+                    onGroupLanguagesChange(
+                      (e.target as HTMLInputElement).checked,
+                    )
+                  }
+                />
+                <label htmlFor="group-languages" className="toggle-row__text">
+                  Group language versions
+                  <span className="toggle-row__hint">
+                    Folds {groupedVariantCount} families like “Noto Sans Arabic”
+                    into their parent.
+                  </span>
+                </label>
+              </div>
             </div>
 
             <div className="sidebar-group">
@@ -582,6 +663,18 @@ export function Sidebar({
             </div>
           </div>
         </details>
+
+        <button
+          type="button"
+          className={`sidebar-action ${activeOpenTypeCount > 0 ? "is-marked" : ""}`}
+          onClick={onOpenOpenType}
+        >
+          <SlidersIcon size={14} />
+          <span>OpenType Features…</span>
+          {activeOpenTypeCount > 0 && (
+            <span className="count-pill tabular">{activeOpenTypeCount}</span>
+          )}
+        </button>
       </div>
     </div>
   );

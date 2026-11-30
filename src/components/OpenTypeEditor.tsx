@@ -12,6 +12,7 @@ import {
 import { usePresence } from "../lib/usePresence";
 import type { FontEntry, OpenTypeFeatureState } from "../types";
 import { CheckIcon, CloseIcon, CopyIcon, PlusIcon } from "./Icons";
+import { MOTION } from "../lib/motion";
 
 interface OpenTypeEditorProps {
   open: boolean;
@@ -48,7 +49,7 @@ export function OpenTypeEditor({
   const [customTagInput, setCustomTagInput] = useState("");
   const [previewText, setPreviewText] = useState(OPENTYPE_SPECIMEN_DEFAULT);
   const [copied, setCopied] = useState(false);
-  const panelPresence = usePresence(open, 170);
+  const panelPresence = usePresence(open, MOTION.exitUnmount);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -65,7 +66,7 @@ export function OpenTypeEditor({
 
   useEffect(() => {
     if (open && previewFont) {
-      loadRemoteFont(previewFont);
+      void loadRemoteFont(previewFont);
     }
   }, [open, previewFont]);
 

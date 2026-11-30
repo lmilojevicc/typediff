@@ -6,6 +6,7 @@ import { fitToWidth, charsPerLine, type FitResult } from "../lib/fit";
 import { usePresence } from "../lib/usePresence";
 import type { FontEntry } from "../types";
 import { CloseIcon } from "./Icons";
+import { MOTION } from "../lib/motion";
 
 interface FitCheckerProps {
   open: boolean;
@@ -28,7 +29,7 @@ export function FitChecker({
 }: FitCheckerProps): JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
-  const presence = usePresence(open, 170);
+  const presence = usePresence(open, MOTION.exitUnmount);
   const [targetWidth, setTargetWidth] = useState(640);
   const [text, setText] = useState(initialText);
   const [results, setResults] = useState<FitResult[]>([]);
