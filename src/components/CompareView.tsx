@@ -9,7 +9,12 @@ import {
 } from "preact/hooks";
 import { formatSourceLabel, getCommercialBadge, loadRemoteFont } from "../lib/fontLoader";
 import { ensureFontReady, knownFontState } from "../lib/fontReady";
-import { useAnimatedListWithGhost, usePresence } from "../lib/usePresence";
+import {
+  useAnimatedList,
+  useAnimatedListWithGhost,
+  useHeightPresence,
+  usePresence,
+} from "../lib/usePresence";
 import { useSortableList } from "../lib/useSortable";
 import type {
   CompareColumnOverride,
@@ -35,6 +40,7 @@ import {
 import { FontTable } from "./FontTable";
 import { LoadFailedBadge, useFontFailures } from "./LoadFailedBadge";
 import { ScalePreview, ScaleSlotSpecimen } from "./ScalePreview";
+import { ShowToggles, useShownSlots } from "./ShowToggles";
 import { SlotLabel } from "./SlotSettings";
 import { MOTION } from "../lib/motion";
 import { hasSpareColumn } from "../lib/columns";
@@ -185,6 +191,9 @@ function MetaRow({
   );
 }
 
+/* Module scope: useAnimatedList re-runs whenever the key function's identity changes. */
+const slotKey = (slot: ScaleSlot): string => slot.id;
+
 export function CompareView({
   fonts,
   favorites,
@@ -229,6 +238,21 @@ export function CompareView({
     [animatedColumns, ghost?.id],
   );
   const isColumns = mode === "scale" && layout === "columns";
+  // The Show toggles: one choice of text styles for List, By Style and Columns. A role
+  // switched off collapses out of every column and section instead of vanishing.
+  const { shown: shownSlots, toggle: toggleSlot } = useShownSlots(scaleSlots);
+  const animatedSlots = useAnimatedList(shownSlots, slotKey, MOTION.exitUnmount);
+  const columnSlots = useMemo(() => animatedSlots.map((entry) => entry.item), [animatedSlots]);
+  const exitingSlotIds = useMemo(
+    () => new Set(animatedSlots.filter((entry) => entry.exiting).map((entry) => entry.key)),
+    [animatedSlots],
+  );
+  useHeightPresence(columnsRef, ".compare-column .scale-slot", animatedSlots, {
+    exitMs: MOTION.exit,
+  });
+  useHeightPresence(styleSectionsRef, ".style-section", animatedSlots, {
+    exitMs: MOTION.exit,
+  });
   // The preview card carries the two slots a comparison is decided on; all five would
   // be taller than the window, and cover the columns it is being judged against.
   const traySlots = useMemo(
@@ -240,6 +264,10 @@ export function CompareView({
   useEffect(() => {
     if (ghost) setShownGhost(ghost);
   }, [ghost]);
+  // By Style's preview row: it grows in once, swaps its face in place as the pointer
+  // moves down the Add panel, and collapses when the pointer leaves.
+  const isStyles = mode === "scale" && layout === "styles";
+  const styleGhost = usePresence(Boolean(ghost) && isStyles, MOTION.exitUnmount);
   const [columnsWidth, setColumnsWidth] = useState(0);
   const hasColumns = isColumns && realColumns.length > 0;
   useLayoutEffect(() => {
@@ -256,6 +284,13 @@ export function CompareView({
     ghostTray.mounted &&
     shownGhost !== null &&
     !fonts.some((font) => font.id === shownGhost.id);
+  const styleGhostFont =
+    isStyles &&
+    styleGhost.mounted &&
+    shownGhost !== null &&
+    !fonts.some((font) => font.id === shownGhost.id)
+      ? shownGhost
+      : null;
   // Its own trailing column while the grid has room; a floating tray only once it is full.
   const ghostInSlot =
     hasColumns && hasSpareColumn(columnsWidth, realColumns.length);
@@ -321,9 +356,9 @@ export function CompareView({
     label: string;
     icon: JSX.Element;
   }> = [
-    { id: "columns", label: "Columns", icon: <ColumnsIcon size={13} /> },
-    { id: "styles", label: "By Style", icon: <RowsIcon size={13} /> },
     { id: "table", label: "List", icon: <TableIcon size={13} /> },
+    { id: "styles", label: "By Style", icon: <RowsIcon size={13} /> },
+    { id: "columns", label: "Columns", icon: <ColumnsIcon size={13} /> },
   ];
 
   // A column shows shimmer bars until its own face can draw the sample, so adding a font
@@ -520,6 +555,12 @@ export function CompareView({
         </div>
       )}
 
+      {mode === "scale" && layout !== "table" && realColumns.length > 0 && (
+        <div className="font-table-bar">
+          <ShowToggles slots={scaleSlots} shown={shownSlots} onToggle={toggleSlot} />
+        </div>
+      )}
+
       {mode === "scale" && realColumns.length === 0 ? (
         <div className="empty-state">
           <h2>Nothing to compare yet</h2>
@@ -539,6 +580,8 @@ export function CompareView({
           rows={animatedColumns}
           ghostId={ghost?.id}
           scaleSlots={scaleSlots}
+          shownSlots={shownSlots}
+          onToggleSlot={toggleSlot}
           overrides={overrides}
           onSlotChange={onSlotChange}
           onReorderOrder={onReorderOrder}
@@ -600,57 +643,75 @@ export function CompareView({
             ))}
           </ol>
 
-          {scaleSlots
-            .filter((slot) => !slot.listOnly)
-            .map((slot) => (
-              <section
-                key={slot.id}
-                className="style-section"
-                aria-labelledby={`style-${slot.id}`}
-              >
-                <h3 id={`style-${slot.id}`} className="style-section__title">
-                  <SlotLabel
-                    slot={slot}
-                    onChange={(patch) => onSlotChange(slot.id, patch)}
-                  />
-                </h3>
-                <div className="style-section__rows">
-                  {animatedColumns.map(({ item: font, exiting }) => {
-                    const colOverride = overrides[font.id] ?? {};
-                    const isGhost = font.id === ghost?.id;
-                    return (
-                      <div
-                        key={font.id}
-                        data-flip-id={`${slot.id}:${font.id}`}
-                        data-ghost={isGhost || undefined}
-                        className={`style-row ${exiting ? "is-exiting" : ""} ${isGhost ? "is-ghost" : ""}`}
-                      >
-                        {isGhost && <span className="preview-tag">Preview</span>}
+          {animatedSlots.map(({ item: slot, exiting: slotExiting }) => (
+            <section
+              key={slot.id}
+              className={`style-section ${slotExiting ? "is-exiting" : ""}`}
+              aria-labelledby={`style-${slot.id}`}
+            >
+              <h3 id={`style-${slot.id}`} className="style-section__title">
+                <SlotLabel
+                  slot={slot}
+                  onChange={(patch) => onSlotChange(slot.id, patch)}
+                />
+              </h3>
+              <div className="style-section__rows">
+                {realColumns.map(({ item: font, exiting }) => {
+                  const colOverride = overrides[font.id] ?? {};
+                  return (
+                    <div
+                      key={font.id}
+                      data-flip-id={`${slot.id}:${font.id}`}
+                      className={`style-row ${exiting ? "is-exiting" : ""}`}
+                    >
+                      <span className="style-row__name">
+                        <button
+                          type="button"
+                          className="name-link"
+                          title={`Details, licence and download for ${font.familyName}`}
+                          onClick={() => onOpenFontDetail(font.id)}
+                        >
+                          {font.familyName}
+                        </button>
+                      </span>
+                      <ScaleSlotSpecimen
+                        font={font}
+                        slot={slot}
+                        overrideItalic={colOverride.italic}
+                        compact
+                        showLabel={false}
+                        loading={isLoading(font)}
+                        onSlotChange={onSlotChange}
+                      />
+                    </div>
+                  );
+                })}
+                {styleGhostFont && (
+                  <div
+                    className={`style-ghost ${styleGhost.visible ? "is-open" : ""}`}
+                    inert
+                  >
+                    <div className="style-ghost__clip">
+                      {/* Keyed by font: the next hovered face fades in where the last was. */}
+                      <div key={styleGhostFont.id} className="style-row is-ghost">
+                        <span className="preview-tag">Preview</span>
                         <span className="style-row__name">
-                          <button
-                            type="button"
-                            className="name-link"
-                            title={`Details, licence and download for ${font.familyName}`}
-                            onClick={() => onOpenFontDetail(font.id)}
-                          >
-                            {font.familyName}
-                          </button>
+                          <span className="name-link">{styleGhostFont.familyName}</span>
                         </span>
                         <ScaleSlotSpecimen
-                          font={font}
+                          font={styleGhostFont}
                           slot={slot}
-                          overrideItalic={colOverride.italic}
                           compact
                           showLabel={false}
-                          loading={isLoading(font)}
-                          onSlotChange={isGhost ? undefined : onSlotChange}
+                          loading={isLoading(styleGhostFont)}
                         />
                       </div>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          ))}
         </div>
       ) : (
         <div ref={columnsRef} className="compare-columns">
@@ -831,7 +892,9 @@ export function CompareView({
                   <div className="specimen-panel" key={mode}>
                     <ScalePreview
                       font={font}
-                      slots={scaleSlots}
+                      slots={columnSlots}
+                      includeExtras
+                      exitingIds={exitingSlotIds}
                       overrideItalic={colOverride.italic}
                       loading={isLoading(font)}
                       onSlotChange={onSlotChange}

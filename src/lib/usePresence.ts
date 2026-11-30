@@ -217,27 +217,38 @@ function useBoxPresence(
       for (const el of items) seen.add(keyOf(el));
       return;
     }
+    // A key that is no longer on screen can come back (a role toggled off and on).
+    const present = new Set(items.map(keyOf));
+    for (const key of seen) if (!present.has(key)) seen.delete(key);
+    // Every element sharing a key that is new in this pass grows: one role switched on
+    // appears in each column at once.
+    const fresh = new Set<unknown>();
     const reduced = prefersReducedMotion();
-    const style = getComputedStyle(container);
-    const gap =
-      Number.parseFloat(box === "inline" ? style.columnGap : style.rowGap) || 0;
     const inline = box === "inline";
+    // The gap of the item's own list, which need not be the observed container.
+    const gapOf = (el: HTMLElement): number => {
+      const style = getComputedStyle(el.parentElement ?? container);
+      return Number.parseFloat(inline ? style.columnGap : style.rowGap) || 0;
+    };
     // The margin is on the start side on purpose. As an end margin, a collapsed last
     // item's box began one gap past the row's content edge: that counted as scrollable
     // overflow, so a scrolling row (the dock) flashed a scrollbar while a pill grew.
-    const collapsed = inline
-      ? {
-          width: "0px",
-          paddingInline: "0px",
-          borderInlineWidth: "0px",
-          marginInlineStart: `${-gap}px`,
-        }
-      : {
-          height: "0px",
-          paddingBlock: "0px",
-          borderBlockWidth: "0px",
-          marginBlockStart: `${-gap}px`,
-        };
+    const collapsedFor = (el: HTMLElement): Keyframe => {
+      const gap = gapOf(el);
+      return inline
+        ? {
+            width: "0px",
+            paddingInline: "0px",
+            borderInlineWidth: "0px",
+            marginInlineStart: `${-gap}px`,
+          }
+        : {
+            height: "0px",
+            paddingBlock: "0px",
+            borderBlockWidth: "0px",
+            marginBlockStart: `${-gap}px`,
+          };
+    };
     for (const el of items) {
       const key = keyOf(el);
       const exiting = el.classList.contains("is-exiting");
@@ -253,13 +264,14 @@ function useBoxPresence(
         // negative margin takes back the flex gap so nothing is left to snap when the
         // node is removed.
         el.animate(
-          [inline ? { width: `${size}px`, marginInlineStart: "0px" } : { height: `${size}px`, marginBlockStart: "0px" }, collapsed],
+          [inline ? { width: `${size}px`, marginInlineStart: "0px" } : { height: `${size}px`, marginBlockStart: "0px" }, collapsedFor(el)],
           // The standard curve, not the exit one: the space closing is on-screen motion,
           // and an accelerating curve ended in one big step that read as a snap.
           { duration: exitMs, easing: EASE_STANDARD, fill: "forwards" },
         );
-      } else if (!exiting && !seen.has(key)) {
+      } else if (!exiting && (!seen.has(key) || fresh.has(key))) {
         seen.add(key);
+        fresh.add(key);
         if (reduced) continue;
         const size = inline
           ? el.getBoundingClientRect().width
@@ -268,7 +280,7 @@ function useBoxPresence(
         el.style.overflow = "hidden";
         const grow = el.animate(
           [
-            collapsed,
+            collapsedFor(el),
             inline
               ? { width: `${size}px`, marginInlineStart: "0px" }
               : { height: `${size}px`, marginBlockStart: "0px" },

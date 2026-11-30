@@ -18,6 +18,10 @@ interface ScalePreviewProps extends SlotHandlers {
   compact?: boolean;
   /** The face is still loading: show shimmer placeholders, not fallback glyphs. */
   loading?: boolean;
+  /** Print every slot given, numerals and glyphs too: the caller already chose them. */
+  includeExtras?: boolean;
+  /** Slots switched off but still collapsing out. */
+  exitingIds?: ReadonlySet<string>;
 }
 
 export function pickSampleWeights(weights: number[], maxCount: number): number[] {
@@ -66,6 +70,8 @@ interface ScaleSlotSpecimenProps extends SlotHandlers {
   /** The style's label row; the by-style layout prints it once per section instead. */
   showLabel?: boolean;
   loading?: boolean;
+  /** Switched off and collapsing out. */
+  exiting?: boolean;
 }
 
 /** One text style set in one font: the unit every comparison layout is built from.
@@ -78,17 +84,24 @@ export function ScaleSlotSpecimen({
   compact = false,
   showLabel = true,
   loading = false,
+  exiting = false,
   onSlotChange,
 }: ScaleSlotSpecimenProps): JSX.Element {
   const base = slotTextStyle(font, slot, overrideItalic);
   const editable = Boolean(onSlotChange);
+  // Keyed by role, so a toggled-on role grows in every column at once while a column
+  // that joins later does not.
+  const presence = { "data-presence-key": slot.id };
 
   if (slot.kind === "ramp") {
     const displayWeights = compact
       ? pickSampleWeights(font.weights, 6)
       : font.weights;
     return (
-      <div className="scale-slot scale-slot--ramp">
+      <div
+        className={`scale-slot scale-slot--ramp ${exiting ? "is-exiting" : ""}`}
+        {...presence}
+      >
         <div className="scale-slot__meta">
           {showLabel && (
             <SlotLabel
@@ -131,7 +144,10 @@ export function ScaleSlotSpecimen({
   const actualWeight = pickClosestWeight(font.weights, slot.weight);
   const snapped = actualWeight !== slot.weight;
   return (
-    <div className={`scale-slot scale-slot--${slot.kind}`}>
+    <div
+      className={`scale-slot scale-slot--${slot.kind} ${exiting ? "is-exiting" : ""}`}
+      {...presence}
+    >
       <div className="scale-slot__meta">
         {showLabel && (
           <SlotLabel
@@ -173,12 +189,14 @@ export function ScalePreview({
   overrideItalic,
   compact = false,
   loading = false,
+  includeExtras = false,
+  exitingIds,
   onSlotChange,
 }: ScalePreviewProps): JSX.Element {
   return (
     <div className="scale-preview">
       {slots
-        .filter((slot) => !slot.listOnly)
+        .filter((slot) => includeExtras || !slot.listOnly)
         .map((slot) => (
           <ScaleSlotSpecimen
             key={slot.id}
@@ -187,6 +205,7 @@ export function ScalePreview({
             overrideItalic={overrideItalic}
             compact={compact}
             loading={loading}
+            exiting={exitingIds?.has(slot.id)}
             onSlotChange={onSlotChange}
           />
         ))}

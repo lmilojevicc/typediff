@@ -181,15 +181,11 @@ function readSavedScaleLayout(): ScaleLayout {
     if (saved === "columns" || saved === "styles" || saved === "table") {
       return saved;
     }
-    // Without a saved choice, a long comparison opens in List: past about four fonts
-    // Columns is too narrow to judge a display size.
-    const raw = localStorage.getItem(COMPARE_KEY);
-    const savedIds: unknown = raw ? JSON.parse(raw) : null;
-    if (Array.isArray(savedIds) && savedIds.length > 4) return "table";
   } catch {
     // Storage blocked: the default layout is still usable.
   }
-  return "columns";
+  // List first: it holds any number of fonts, where Columns gets too narrow past four.
+  return "table";
 }
 
 /** Edited copy only: pinning the shipped copy in a link would outlive default changes. */
@@ -2005,9 +2001,6 @@ export function App(): JSX.Element {
           </button>
           <div className="brand">
             <h1 className="brand__name">typediff</h1>
-            <span className="brand__tag">
-              Bunny · Fontshare · Fontsource · Programming Fonts · Local
-            </span>
           </div>
         </div>
 

@@ -14,6 +14,7 @@ import { LoadFailedBadge } from "./LoadFailedBadge";
 import { SampleField } from "./SampleField";
 import { pickSampleWeights, slotTextStyle } from "./ScalePreview";
 import { SlotLabel } from "./SlotSettings";
+import { ShowToggles } from "./ShowToggles";
 import { SpecimenSkeleton } from "./SpecimenSkeleton";
 
 /**
@@ -24,7 +25,6 @@ import { SpecimenSkeleton } from "./SpecimenSkeleton";
  * and where a heading or paragraph wraps is the width comparison itself.
  */
 
-const COLUMNS_KEY = "typediff:table-columns-v1";
 const SHORTLIST_KEY = "typediff:table-shortlist-v1";
 
 type CellKind = "line" | "para" | "ramp";
@@ -47,37 +47,6 @@ function buildRoles(slots: ScaleSlot[]): TableRole[] {
     cell: slot.kind === "body" ? "para" : slot.kind === "ramp" ? "ramp" : "line",
     slot,
   }));
-}
-
-function defaultColumns(roles: TableRole[]): string[] {
-  const heading =
-    roles.find((r) => r.id === "slot:h1") ??
-    roles.find((r) => r.cell === "line");
-  const body = roles.find((r) => r.cell === "para");
-  const numerals = roles.find((r) => r.id === "slot:numerals");
-  return [heading?.id, body?.id, numerals?.id].filter(
-    (id): id is string => Boolean(id),
-  );
-}
-
-/* The numeral and glyph roles used to live outside the scale; saved column choices
-   name them with the old prefix. */
-const LEGACY_ROLE_IDS: Record<string, string> = {
-  "extra:numerals": "slot:numerals",
-  "extra:glyphs": "slot:glyphs",
-};
-
-function readColumns(): string[] | null {
-  try {
-    const raw = localStorage.getItem(COLUMNS_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (Array.isArray(parsed) && parsed.every((v) => typeof v === "string")) {
-      return parsed.map((id) => LEGACY_ROLE_IDS[id] ?? id);
-    }
-  } catch {
-    // ignore
-  }
-  return null;
 }
 
 type Mark = "keep" | "drop";
@@ -110,6 +79,9 @@ interface FontTableProps {
   /** The row in `rows` the panel is only previewing: in none of the saved state. */
   ghostId?: string;
   scaleSlots: ScaleSlot[];
+  /** The styles the Show toggles have on; shared with the other layouts. */
+  shownSlots: ScaleSlot[];
+  onToggleSlot: (slotId: string) => void;
   overrides: Record<string, CompareColumnOverride>;
   onSlotChange: (slotId: string, patch: Partial<ScaleSlot>) => void;
   onReorderOrder: (ids: string[]) => void;
@@ -123,6 +95,8 @@ export function FontTable({
   rows,
   ghostId,
   scaleSlots,
+  shownSlots,
+  onToggleSlot,
   overrides,
   onSlotChange,
   onReorderOrder,
@@ -133,30 +107,7 @@ export function FontTable({
   const mainRef = useRef<HTMLOListElement>(null);
   const droppedRef = useRef<HTMLOListElement>(null);
 
-  const roles = useMemo(() => buildRoles(scaleSlots), [scaleSlots]);
-  const [savedColumns, setSavedColumns] = useState<string[] | null>(readColumns);
-  // Saved ids can name a slot that was since removed from the scale; fall back to the
-  // default rather than an empty table.
-  const visibleRoles = useMemo(() => {
-    const wanted = new Set(savedColumns ?? defaultColumns(roles));
-    const picked = roles.filter((r) => wanted.has(r.id));
-    if (picked.length > 0) return picked;
-    const fallback = new Set(defaultColumns(roles));
-    return roles.filter((r) => fallback.has(r.id));
-  }, [roles, savedColumns]);
-  const toggleColumn = (id: string): void => {
-    const current = visibleRoles.map((r) => r.id);
-    const next = current.includes(id)
-      ? current.filter((c) => c !== id)
-      : roles.map((r) => r.id).filter((r) => r === id || current.includes(r));
-    if (next.length === 0) return;
-    setSavedColumns(next);
-    try {
-      localStorage.setItem(COLUMNS_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
-  };
+  const visibleRoles = useMemo(() => buildRoles(shownSlots), [shownSlots]);
 
   // A specimen leaves as well as arrives: the animated list keeps it mounted for one
   // exit, so the cell can shrink and fade instead of vanishing in a frame.
@@ -539,24 +490,7 @@ export function FontTable({
   return (
     <div className="font-table-wrap">
       <div className="font-table-bar">
-        <fieldset className="font-table-bar__columns">
-          <legend className="font-table-bar__legend">Show</legend>
-          {roles.map((role) => {
-            const on = visibleRoles.some((r) => r.id === role.id);
-            return (
-              <button
-                key={role.id}
-                type="button"
-                className={`mini-toggle ${on ? "is-active" : ""}`}
-                aria-pressed={on}
-                disabled={on && visibleRoles.length === 1}
-                onClick={() => toggleColumn(role.id)}
-              >
-                {role.label}
-              </button>
-            );
-          })}
-        </fieldset>
+        <ShowToggles slots={scaleSlots} shown={shownSlots} onToggle={onToggleSlot} />
         <div className="font-table-bar__summary">
           <span className="tabular">
             {fonts.length} {fonts.length === 1 ? "font" : "fonts"} · {keptCount} kept ·{" "}
