@@ -14,7 +14,11 @@
     "check:all": "bun check && bun run lint && bun run lint:types && bun run dead && bun run idioms"
   },
   "dependencies": {
+    "@shikijs/engine-javascript": "4.6.0",
+    "@shikijs/langs": "4.6.0",
+    "@shikijs/themes": "4.6.0",
     "preact": "11.2.0",
+    "shiki": "4.6.0",
     "sortablejs": "1.15.7"
   },
   "devDependencies": {

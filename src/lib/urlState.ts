@@ -1,25 +1,30 @@
-import type { MetricNormalization } from "./metrics";
-import type { ComparisonMode, ViewMode } from "../types";
+import type { ComparisonMode, ScaleLayout, ViewMode } from "../types";
 
 const VERSION = "v1";
 const MAX_FONTS = 12;
 const MAX_SAMPLE = 200;
+const MAX_SLOT_TEXT = 400;
+const MAX_SLOT_TEXTS = 12;
+const SLOT_ID = /^[a-z0-9-]{1,24}$/;
 
 export interface SharedState {
   view: ViewMode;
   mode: ComparisonMode;
+  /** Compare's text layout; only meaningful while the scale view is showing. */
+  layout: ScaleLayout;
   fonts: string[];
   size: number;
   weight: number;
   tracking: number;
   italic: boolean;
-  norm: MetricNormalization;
   sample: string;
+  /** Edited copy per text role, so a shared comparison looks the way it was judged. */
+  slotTexts?: Record<string, string>;
 }
 
-const MODES: ComparisonMode[] = ["rows", "scale"];
+const MODES: ComparisonMode[] = ["sample", "scale", "code"];
 const VIEWS: ViewMode[] = ["browse", "compare"];
-const NORMS: MetricNormalization[] = ["none", "x", "cap", "width"];
+const LAYOUTS: ScaleLayout[] = ["columns", "styles", "table"];
 const FONT_ID = /^[a-z]+:[a-z0-9._-]+$/i;
 
 function clamp(
@@ -37,6 +42,7 @@ export function encodeShareState(state: SharedState): string {
   params.set(VERSION, "1");
   params.set("v", state.view);
   params.set("m", state.mode);
+  params.set("l", state.layout);
   params.set(
     "f",
     state.fonts.filter((id) => !id.startsWith("local:")).join(","),
@@ -45,9 +51,19 @@ export function encodeShareState(state: SharedState): string {
   params.set("w", String(state.weight));
   if (state.tracking !== 0) params.set("ls", String(state.tracking));
   if (state.italic) params.set("i", "1");
-  if (state.norm !== "none") params.set("n", state.norm);
   const sample = state.sample.slice(0, MAX_SAMPLE);
   if (sample) params.set("t", sample);
+  if (state.slotTexts) {
+    const edited = Object.entries(state.slotTexts)
+      .filter(
+        ([id, text]) =>
+          SLOT_ID.test(id) &&
+          typeof text === "string" &&
+          text.length <= MAX_SLOT_TEXT,
+      )
+      .slice(0, MAX_SLOT_TEXTS);
+    if (edited.length > 0) params.set("x", JSON.stringify(Object.fromEntries(edited)));
+  }
   return params.toString();
 }
 
@@ -71,6 +87,11 @@ export function decodeShareState(hash: string): Partial<SharedState> | null {
     out.mode = mode as ComparisonMode;
   }
 
+  const layout = params.get("l");
+  if (layout && LAYOUTS.includes(layout as ScaleLayout)) {
+    out.layout = layout as ScaleLayout;
+  }
+
   const fonts = params.get("f");
   if (fonts) {
     out.fonts = fonts
@@ -91,13 +112,47 @@ export function decodeShareState(hash: string): Partial<SharedState> | null {
 
   if (params.get("i") === "1") out.italic = true;
 
-  const norm = params.get("n");
-  if (norm && NORMS.includes(norm as MetricNormalization)) {
-    out.norm = norm as MetricNormalization;
-  }
-
   const sample = params.get("t");
   if (sample) out.sample = sample.slice(0, MAX_SAMPLE);
 
+  const slots = params.get("x");
+  if (slots) {
+    try {
+      const parsed: unknown = JSON.parse(slots);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const texts: Record<string, string> = {};
+        for (const [id, text] of Object.entries(parsed)) {
+          if (!SLOT_ID.test(id) || typeof text !== "string") continue;
+          if (Object.keys(texts).length >= MAX_SLOT_TEXTS) break;
+          texts[id] = text.slice(0, MAX_SLOT_TEXT);
+        }
+        if (Object.keys(texts).length > 0) out.slotTexts = texts;
+      }
+    } catch {
+      // Malformed JSON is hostile input, not state: it decodes to no slot copy.
+    }
+  }
+
   return Object.keys(out).length > 0 ? out : null;
+}
+
+/**
+ * Splits a link's font ids into the ones this catalog can draw and the rest, so the
+ * caller can restore the comparison and say what it skipped instead of silently
+ * showing a shorter one.
+ */
+export function resolveShareFonts(
+  ids: string[] | undefined,
+  isKnown: (id: string) => boolean,
+): { known: string[]; unknown: string[] } {
+  const known: string[] = [];
+  const unknown: string[] = [];
+  for (const id of ids ?? []) {
+    if (isKnown(id)) {
+      if (!known.includes(id)) known.push(id);
+    } else {
+      unknown.push(id);
+    }
+  }
+  return { known, unknown };
 }

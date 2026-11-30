@@ -1,10 +1,17 @@
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
+import {
+  codeFilterRows,
+  type CodeFilterCounts,
+  type CodeFilters,
+  type CodeTags,
+} from "../lib/codeTags";
 import { CATEGORY_OPTIONS, DEFAULT_SCALE_SLOTS } from "../lib/defaults";
 import type {
   CategoryFilter,
   CollectionFilter,
   ComparisonMode,
+  FontEntry,
   ItalicFilter,
   LicenseFilter,
   ScaleSlot,
@@ -12,13 +19,9 @@ import type {
   SpecimenSettings,
   WeightFilter,
 } from "../types";
-import {
-  CloseIcon,
-  SearchIcon,
-  SlidersIcon,
-  StarIcon,
-  UploadIcon,
-} from "./Icons";
+import type { FontFamily } from "../lib/families";
+import { AddFontsPanel } from "./AddFontsPanel";
+import { CloseIcon, SearchIcon, StarIcon, UploadIcon } from "./Icons";
 
 interface SidebarProps {
   isMobileViewport: boolean;
@@ -37,6 +40,9 @@ interface SidebarProps {
   googleCount: number;
   fontshareCount: number;
   fontsourceCount: number;
+  programmingfontsCount: number;
+  codefontsCount: number;
+  systemCount: number;
   localCount: number;
   categoryFilter: CategoryFilter;
   onCategoryChange: (value: CategoryFilter) => void;
@@ -46,6 +52,9 @@ interface SidebarProps {
   onWeightChange: (value: WeightFilter) => void;
   italicFilter: ItalicFilter;
   onItalicChange: (value: ItalicFilter) => void;
+  codeFilters: CodeFilters;
+  onCodeFiltersChange: (patch: Partial<CodeFilters>) => void;
+  codeCounts: CodeFilterCounts;
   onClearFilters: () => void;
   scriptFilter: string;
   scriptOptions: Array<{ id: string; label: string; count: number }>;
@@ -63,12 +72,22 @@ interface SidebarProps {
   commercialCount: number;
   nonCommercialCount: number;
   verifyCount: number;
+  systemLicenseCount: number;
   fileInputRef: RefObject<HTMLInputElement | null>;
   folderInputRef: RefObject<HTMLInputElement | null>;
   onFilesSelected: (files: FileList) => void;
   importingSystem: boolean;
   onSystemImport: () => void;
   localStatus: string | null;
+  /** Every local font kept in this browser, with the ones awaiting permission. */
+  localFontList: Array<{
+    id: string;
+    name: string;
+    detail: string;
+    disconnected: boolean;
+  }>;
+  onRemoveLocalFont: (fontId: string) => void;
+  onReconnectSystemFonts: () => void;
   comparisonMode: ComparisonMode;
   specimen: SpecimenSettings;
   onSpecimenChange: (
@@ -76,9 +95,18 @@ interface SidebarProps {
   ) => void;
   scaleSlots: ScaleSlot[];
   onScaleSlotsReset: (slots: ScaleSlot[]) => void;
-  onOpenScaleConfig: () => void;
-  activeOpenTypeCount: number;
-  onOpenOpenType: () => void;
+  /** In Compare the sidebar is the Add fonts panel instead of the Browse controls. */
+  addPanel?: {
+    families: FontFamily[];
+    comparedFamilies: Set<string>;
+    sampleText: string;
+    sampleWeight: number;
+    codeTags: Map<string, CodeTags>;
+    searchRef: RefObject<HTMLInputElement | null>;
+    onAdd: (fontId: string) => void;
+    onRemove: (fontId: string) => void;
+    onPreview: (font: FontEntry | null) => void;
+  };
 }
 
 export function Sidebar({
@@ -98,6 +126,9 @@ export function Sidebar({
   googleCount,
   fontshareCount,
   fontsourceCount,
+  programmingfontsCount,
+  codefontsCount,
+  systemCount,
   localCount,
   categoryFilter,
   onCategoryChange,
@@ -107,6 +138,9 @@ export function Sidebar({
   onWeightChange,
   italicFilter,
   onItalicChange,
+  codeFilters,
+  onCodeFiltersChange,
+  codeCounts,
   onClearFilters,
   scriptFilter,
   scriptOptions,
@@ -118,20 +152,22 @@ export function Sidebar({
   commercialCount,
   nonCommercialCount,
   verifyCount,
+  systemLicenseCount,
   fileInputRef,
   folderInputRef,
   onFilesSelected,
   importingSystem,
   onSystemImport,
   localStatus,
+  localFontList,
+  onRemoveLocalFont,
+  onReconnectSystemFonts,
   comparisonMode,
   specimen,
   onSpecimenChange,
   scaleSlots,
   onScaleSlotsReset,
-  onOpenScaleConfig,
-  activeOpenTypeCount,
-  onOpenOpenType,
+  addPanel,
 }: SidebarProps): JSX.Element {
   const sidebarRef = useRef<HTMLDivElement>(null);
   const activeFilterCount =
@@ -141,6 +177,10 @@ export function Sidebar({
     (weightFilter !== "all" ? 1 : 0) +
     (italicFilter !== "all" ? 1 : 0) +
     (scriptFilter !== "all" ? 1 : 0);
+  const activeCodeFilterCount = Object.values(codeFilters).filter(
+    (v) => v !== "all",
+  ).length;
+  const codeRows = codeFilterRows(codeCounts);
 
   useEffect(() => {
     const el = sidebarRef.current;
@@ -159,12 +199,14 @@ export function Sidebar({
       ref={sidebarRef}
       id="controls-sidebar"
       className={`sidebar ${mobileOpen ? "is-open" : ""}`}
-      aria-label="Font filters and typography controls"
+      aria-label={
+        addPanel ? "Add fonts to the comparison" : "Font filters and typography controls"
+      }
       inert={isMobileViewport ? !mobileOpen : desktopCollapsed}
     >
       <div className="sidebar__inner">
         <div className="sidebar__mobile-head">
-          <span>Filters &amp; Controls</span>
+          <span>{addPanel ? "Add fonts" : "Filters & Controls"}</span>
           <button
             ref={closeBtnRef}
             type="button"
@@ -176,6 +218,24 @@ export function Sidebar({
           </button>
         </div>
 
+        {addPanel ? (
+          <AddFontsPanel
+            families={addPanel.families}
+            comparedFamilies={addPanel.comparedFamilies}
+            mode={comparisonMode}
+            sampleText={addPanel.sampleText}
+            sampleWeight={addPanel.sampleWeight}
+            codeTags={addPanel.codeTags}
+            codeFilters={codeFilters}
+            onCodeFiltersChange={onCodeFiltersChange}
+            codeCounts={codeCounts}
+            searchRef={addPanel.searchRef}
+            onAdd={addPanel.onAdd}
+            onRemove={addPanel.onRemove}
+            onPreview={addPanel.onPreview}
+          />
+        ) : (
+          <>
         <div className="sidebar-group">
           <label className="sr-only" htmlFor="font-search-input">
             Search fonts by name
@@ -276,6 +336,15 @@ export function Sidebar({
                           ? `Fontsource (${fontsourceCount})`
                           : "Fontsource",
                     },
+                    {
+                      id: "programmingfonts",
+                      label:
+                        programmingfontsCount > 0
+                          ? `Programming Fonts (${programmingfontsCount})`
+                          : "Programming Fonts",
+                    },
+                    { id: "codefonts", label: `Code fonts (${codefontsCount})` },
+                    { id: "system", label: `On this device (${systemCount})` },
                     { id: "local", label: `Local (${localCount})` },
                   ] as const
                 ).map((opt) => (
@@ -369,6 +438,7 @@ export function Sidebar({
                       label: `Non-Commercial (${nonCommercialCount})`,
                     },
                     { id: "verify", label: `Check License (${verifyCount})` },
+                    { id: "system", label: `System (${systemLicenseCount})` },
                   ] as const
                 ).map((lic) => (
                   <button
@@ -382,6 +452,11 @@ export function Sidebar({
                   </button>
                 ))}
               </fieldset>
+              <p className="sidebar-hint">
+                Commercial OK: the licence permits commercial work. Check License:
+                read the foundry’s terms before client work. A card’s badge opens the
+                full licence.
+              </p>
             </div>
 
             <div className="sidebar-group">
@@ -440,8 +515,8 @@ export function Sidebar({
               <div className="local-box">
                 <p className="local-box__hint">
                   Drop <code>.ttf</code>, <code>.otf</code>, <code>.woff</code>,
-                  or <code>.woff2</code> files/folders anywhere—parsed locally
-                  in your browser.
+                  or <code>.woff2</code> files/folders anywhere—parsed and
+                  saved only in this browser.
                 </p>
                 <div className="local-box__actions">
                   <button
@@ -503,6 +578,45 @@ export function Sidebar({
                 <output className="local-box__status">
                   {localStatus ?? ""}
                 </output>
+                {localFontList.some((f) => f.disconnected) && (
+                  <div className="local-box__reconnect">
+                    <span>Some system fonts need your permission again.</span>
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      disabled={importingSystem}
+                      onClick={onReconnectSystemFonts}
+                    >
+                      Reconnect
+                    </button>
+                  </div>
+                )}
+                {localFontList.length > 0 && (
+                  <ul className="local-list" aria-label="Saved local fonts">
+                    {localFontList.map((font) => (
+                      <li
+                        key={font.id}
+                        className={`local-list__item ${font.disconnected ? "is-disconnected" : ""}`}
+                      >
+                        <span className="local-list__name" title={font.name}>
+                          {font.name}
+                        </span>
+                        <span className="local-list__detail tabular">
+                          {font.detail}
+                        </span>
+                        <button
+                          type="button"
+                          className="local-list__remove"
+                          aria-label={`Delete ${font.name} from this browser`}
+                          title="Delete from this browser"
+                          onClick={() => onRemoveLocalFont(font.id)}
+                        >
+                          <CloseIcon size={12} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
           </div>
@@ -511,17 +625,62 @@ export function Sidebar({
         <details className="sidebar-disclosure">
           <summary className="sidebar-disclosure__summary">
             <span>
-              {comparisonMode === "rows" ? "Specimen" : "Scale & Paragraphs"}
+              {comparisonMode === "sample"
+                ? "Sample text & size"
+                : comparisonMode === "code"
+                  ? "Code"
+                  : "Type scale"}
             </span>
+            {comparisonMode === "code" && activeCodeFilterCount > 0 && (
+              <span
+                className="count-pill tabular"
+                aria-label={`${activeCodeFilterCount} active`}
+              >
+                {activeCodeFilterCount}
+              </span>
+            )}
           </summary>
           <div className="sidebar-disclosure__body">
             <div className="sidebar-panel" key={comparisonMode}>
-              {comparisonMode === "rows" ? (
-                <div className="controls-stack">
-                  <p className="sidebar-hint">
-                    The sample line is edited in Compare → Rows.
+              {comparisonMode === "code" ? (
+                <div className="sidebar-group">
+                  <span className="sidebar-label">Code font filters</span>
+                  {codeRows.map((row) => (
+                    <fieldset key={row.key} className="code-filters__row">
+                      <legend className="code-filters__legend">
+                        {row.label}
+                      </legend>
+                      <div className="chip-group">
+                        {row.options.map((opt) => {
+                          const active = codeFilters[row.key] === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              className={`filter-chip tabular ${active ? "is-active" : ""}`}
+                              aria-pressed={active}
+                              onClick={() =>
+                                onCodeFiltersChange({
+                                  [row.key]: active ? "all" : opt.id,
+                                } as Partial<CodeFilters>)
+                              }
+                            >
+                              {opt.label} ({opt.count})
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+                  ))}
+                  <p className="code-filters__hint">
+                    Tags from programmingfonts.org; width is measured from the
+                    “0”.
+                    {codeCounts.unmeasured > 0 &&
+                      ` ${codeCounts.unmeasured} monospace fonts have no data, so any of these filters hides them.`}
                   </p>
-
+                </div>
+              ) : comparisonMode === "sample" ? (
+                <div className="controls-stack">
                   <div className="slider-field">
                     <div className="slider-field__head">
                       <span>Size</span>
@@ -632,7 +791,7 @@ export function Sidebar({
               ) : (
                 <div className="scale-summary">
                   <ul className="scale-summary__list">
-                    {scaleSlots.map((slot) => (
+                    {scaleSlots.filter((slot) => !slot.listOnly).map((slot) => (
                       <li key={slot.id} className="scale-summary__row">
                         <span>{slot.label}</span>
                         <span className="tabular">
@@ -642,20 +801,17 @@ export function Sidebar({
                       </li>
                     ))}
                   </ul>
+                  <p className="sidebar-hint">
+                    Edit any specimen’s text in place. Sizes, weights and line
+                    heights are under its label.
+                  </p>
                   <div className="scale-summary__actions">
-                    <button
-                      type="button"
-                      className="btn btn--secondary btn--sm"
-                      onClick={onOpenScaleConfig}
-                    >
-                      Edit scale &amp; copy
-                    </button>
                     <button
                       type="button"
                       className="btn btn--ghost btn--sm"
                       onClick={() => onScaleSlotsReset(DEFAULT_SCALE_SLOTS)}
                     >
-                      Reset
+                      Reset scale &amp; text
                     </button>
                   </div>
                 </div>
@@ -664,17 +820,8 @@ export function Sidebar({
           </div>
         </details>
 
-        <button
-          type="button"
-          className={`sidebar-action ${activeOpenTypeCount > 0 ? "is-marked" : ""}`}
-          onClick={onOpenOpenType}
-        >
-          <SlidersIcon size={14} />
-          <span>OpenType Features…</span>
-          {activeOpenTypeCount > 0 && (
-            <span className="count-pill tabular">{activeOpenTypeCount}</span>
-          )}
-        </button>
+          </>
+        )}
       </div>
     </div>
   );

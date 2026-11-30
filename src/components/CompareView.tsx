@@ -2,24 +2,20 @@ import type { JSX } from "preact";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "preact/hooks";
-import {
-  formatSourceLabel,
-  getCommercialBadge,
-  loadRemoteFont,
-} from "../lib/fontLoader";
-import type { MetricNormalization } from "../lib/metrics";
-import { useAnimatedList, usePresence } from "../lib/usePresence";
+import { formatSourceLabel, getCommercialBadge, loadRemoteFont } from "../lib/fontLoader";
+import { ensureFontReady, knownFontState } from "../lib/fontReady";
+import { useAnimatedListWithGhost, usePresence } from "../lib/usePresence";
 import { useSortableList } from "../lib/useSortable";
 import type {
   CompareColumnOverride,
   ComparisonMode,
   FontEntry,
-  SpecimenSettings,
-  OpenTypeFeatureState,
+  ScaleLayout,
   ScaleSlot,
 } from "../types";
 import {
@@ -32,32 +28,26 @@ import {
   GripIcon,
   PlusIcon,
   RowsIcon,
-  SlidersIcon,
   StarIcon,
+  TableIcon,
 } from "./Icons";
-import { RowCompare } from "./RowCompare";
+import { FontTable } from "./FontTable";
 import { ScalePreview, ScaleSlotSpecimen } from "./ScalePreview";
+import { SlotLabel } from "./SlotSettings";
 import { MOTION } from "../lib/motion";
 import { useFlipList } from "../lib/useFlip";
-import { runViewTransition } from "../lib/viewTransition";
-
-type ScaleLayout = "columns" | "styles";
-const SCALE_LAYOUT_KEY = "typediff:scale-layout-v1";
-const AUTO_STYLES_ABOVE = 4;
 
 interface CompareViewProps {
   fonts: FontEntry[];
-  allFonts: FontEntry[];
   favorites: Set<string>;
   mode: ComparisonMode;
-  specimen: SpecimenSettings;
-  sampleText: string;
-  onSampleChange: (value: string) => void;
+  /** Owned by App: the address bar and share links carry it. */
+  layout: ScaleLayout;
+  onLayoutChange: (layout: ScaleLayout) => void;
   scaleSlots: ScaleSlot[];
-  globalOpenType: OpenTypeFeatureState;
   overrides: Record<string, CompareColumnOverride>;
+  onSlotChange: (slotId: string, patch: Partial<ScaleSlot>) => void;
   onToggleFavorite: (fontId: string) => void;
-  onAddFont: (fontId: string) => void;
   onRemoveFont: (fontId: string) => void;
   onMoveFont: (fontId: string, direction: -1 | 1) => void;
   onReorderOrder: (ids: string[]) => void;
@@ -65,180 +55,324 @@ interface CompareViewProps {
     fontId: string,
     patch: Partial<CompareColumnOverride>,
   ) => void;
-  onOpenFontOpenType: (fontId: string) => void;
-  onClearAll: () => void;
-  onRestore: (ids: string[]) => void;
-  onBackToBrowse: () => void;
-  normalization: MetricNormalization;
-  onNormalizationChange: (mode: MetricNormalization) => void;
-  onOpenFit: () => void;
-  onOpenReflow: () => void;
-  onOpenMetrics: () => void;
+  onModeChange: (mode: ComparisonMode) => void;
+  /** Opens the Add panel: focuses its search, or the drawer on a phone. */
+  onOpenAddPanel: () => void;
   onCopyLink: () => void;
+  onOpenMetrics: () => void;
+  /** Opens the font detail drawer: licence, CSS and download. */
+  onOpenFontDetail: (fontId: string, section?: "details" | "license") => void;
+  /** A font the Add panel is previewing. Display only: it is in none of the saved state. */
+  ghost: FontEntry | null;
+  /** Code mode's surface, owned by components/code; this view only places it. */
+  codeView?: JSX.Element;
+}
+
+/**
+ * One line of tags, never a second row: a column whose badges wrapped got a taller header
+ * than its neighbours, so the specimens below it no longer lined up. Tags that do not fit
+ * fold into a "+N" counter, and every clamped tag stays in the DOM (inert) for the
+ * columns' equal-height measurement.
+ */
+function MetaRow({
+  items,
+}: {
+  items: Array<{ key: string; label: string; node: JSX.Element }>;
+}): JSX.Element {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(items.length);
+  const [expanded, setExpanded] = useState(false);
+  const keys = items.map((item) => item.key).join(" ");
+
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return undefined;
+    const measure = (): void => {
+      const nodes = Array.from(
+        row.querySelectorAll<HTMLElement>("[data-meta-item]"),
+      );
+      if (nodes.length === 0) return;
+      const toggle = row.querySelector<HTMLElement>("[data-meta-more]");
+      const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 4;
+      const available = row.clientWidth;
+      // Clamped tags are laid out out-of-flow but keep their width, so every tag can be
+      // measured without unhiding anything (which would feed the ResizeObserver).
+      const widths = nodes.map((node) => node.getBoundingClientRect().width);
+      const toggleWidth = toggle ? toggle.getBoundingClientRect().width : 0;
+      const total = widths.reduce(
+        (sum, width, index) => sum + width + (index > 0 ? gap : 0),
+        0,
+      );
+      let count = widths.length;
+      // Everything on one line: no counter, no reserve.
+      if (total > available) {
+        let used = 0;
+        count = 0;
+        for (let index = 0; index < widths.length; index += 1) {
+          const width = widths[index] + (index > 0 ? gap : 0);
+          const hidesRest = index < widths.length - 1;
+          const reserve = hidesRest ? gap + toggleWidth : 0;
+          if (used + width + reserve > available) break;
+          used += width;
+          count = index + 1;
+        }
+      }
+      setVisible((prev) => (prev === count ? prev : count));
+    };
+    measure();
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(row);
+    // A badge's own box changes when its text or the UI font settles; the row's does not.
+    for (const node of row.querySelectorAll("[data-meta-item]")) {
+      observer?.observe(node);
+    }
+    return () => observer?.disconnect();
+  }, [keys]);
+
+  const hidden = expanded ? 0 : Math.max(0, items.length - visible);
+  const canFold = items.length > visible;
+  return (
+    <div
+      className="compare-column__meta-row"
+      ref={rowRef}
+      data-meta-row
+      data-expanded={expanded || undefined}
+    >
+      {items.map((item, index) => {
+        const clamped = !expanded && index >= visible;
+        return (
+          <span
+            key={item.key}
+            className="compare-column__meta-item"
+            data-meta-item
+            data-clamped={clamped || undefined}
+            inert={clamped}
+          >
+            {item.node}
+          </span>
+        );
+      })}
+      <button
+        type="button"
+        className="badge badge--more tabular"
+        data-meta-more
+        data-empty={!canFold ? true : undefined}
+        aria-expanded={expanded}
+        aria-label={
+          expanded
+            ? "Fold the tags back onto one line"
+            : hidden > 0
+              ? `Show all ${items.length} tags`
+              : undefined
+        }
+        title={
+          hidden > 0
+            ? `Also: ${items
+                .slice(visible)
+                .map((item) => item.label)
+                .join(", ")}`
+            : undefined
+        }
+        onClick={() => setExpanded((prev) => !prev)}
+      >
+        {expanded ? "\u2212" : `+${Math.max(hidden, 1)}`}
+      </button>
+    </div>
+  );
 }
 
 export function CompareView({
   fonts,
-  allFonts,
   favorites,
   mode,
-  specimen,
-  sampleText,
-  onSampleChange,
+  layout,
+  onLayoutChange,
   scaleSlots,
-  globalOpenType,
   overrides,
+  onSlotChange,
   onToggleFavorite,
-  onAddFont,
   onRemoveFont,
   onMoveFont,
   onReorderOrder,
   onUpdateOverride,
-  onOpenFontOpenType,
-  onClearAll,
-  onRestore,
-  onBackToBrowse,
-  normalization,
-  onNormalizationChange,
-  onOpenFit,
-  onOpenReflow,
-  onOpenMetrics,
+  onModeChange,
+  onOpenAddPanel,
   onCopyLink,
+  onOpenMetrics,
+  onOpenFontDetail,
+  ghost,
+  codeView,
 }: CompareViewProps): JSX.Element {
-  const [pickerQuery, setPickerQuery] = useState("");
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [clearedIds, setClearedIds] = useState<string[] | null>(null);
-  const clearedTimerRef = useRef<number | undefined>(undefined);
-  const [poppedStarId, setPoppedStarId] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuWrapRef = useRef<HTMLDivElement>(null);
-  const menuBtnRef = useRef<HTMLButtonElement>(null);
-  const pickerWrapRef = useRef<HTMLDivElement>(null);
-  const addFontBtnRef = useRef<HTMLButtonElement>(null);
-  const pickerInputRef = useRef<HTMLInputElement>(null);
   const columnsRef = useRef<HTMLDivElement>(null);
   const orderRef = useRef<HTMLOListElement>(null);
   const styleSectionsRef = useRef<HTMLDivElement>(null);
-  // Columns read well up to about four fonts; past that each column gets too narrow to
-  // judge a display size. Without a saved choice the layout is picked from the count once,
-  // when the view opens, and then stays: switching surfaces under the cursor as a fifth
-  // font was added (and back as it was removed) replaced the whole page in one frame.
-  const [layout, setLayout] = useState<ScaleLayout>(() => {
-    try {
-      const saved = localStorage.getItem(SCALE_LAYOUT_KEY);
-      if (saved === "columns" || saved === "styles") return saved;
-    } catch {
-      // ignore
-    }
-    return fonts.length > AUTO_STYLES_ABOVE ? "styles" : "columns";
-  });
-  const chooseLayout = (next: ScaleLayout): void => {
-    if (next === layout) return;
-    // Cross-fade the swap instead of a hard cut between the two surfaces.
-    runViewTransition(() => setLayout(next));
-    try {
-      localStorage.setItem(SCALE_LAYOUT_KEY, next);
-    } catch {
-      // ignore
-    }
-  };
-  const pickerPresence = usePresence(pickerOpen, MOTION.exitUnmount);
-  const menuPresence = usePresence(menuOpen, MOTION.exitUnmount);
   const getFontKey = useCallback((f: FontEntry) => f.id, []);
-  const animatedColumns = useAnimatedList(fonts, getFontKey, MOTION.exitUnmount);
+  const shownFonts = useMemo(
+    () => (ghost ? [...fonts, ghost] : fonts),
+    [fonts, ghost],
+  );
+  const animatedColumns = useAnimatedListWithGhost(
+    shownFonts,
+    getFontKey,
+    MOTION.exitUnmount,
+    ghost?.id,
+  );
+  // The preview is a fixed trailing card in Columns, not a fifth column: a column
+  // joining the grid re-flows every track, and the survivors then slid on every hover.
+  const realColumns = useMemo(
+    () => animatedColumns.filter((entry) => entry.item.id !== ghost?.id),
+    [animatedColumns, ghost?.id],
+  );
+  const isColumns = mode === "scale" && layout === "columns";
+  // The preview card carries the two slots a comparison is decided on; all five would
+  // be taller than the window, and cover the columns it is being judged against.
+  const traySlots = useMemo(
+    () => scaleSlots.filter((slot) => slot.id === "h1" || slot.kind === "body"),
+    [scaleSlots],
+  );
+  const ghostTray = usePresence(Boolean(ghost) && isColumns, MOTION.exitUnmount);
+  const [shownGhost, setShownGhost] = useState<FontEntry | null>(ghost);
+  useEffect(() => {
+    if (ghost) setShownGhost(ghost);
+  }, [ghost]);
 
   // Survivors slide into the gap a removed column leaves, and reorders from the arrow
   // buttons glide like drags do. Same for the By Style chips and rows.
-  useFlipList(columnsRef, ".compare-column", animatedColumns);
+  useFlipList(columnsRef, ".compare-column", realColumns);
   useFlipList(orderRef, ".font-order__chip", animatedColumns);
   useFlipList(styleSectionsRef, ".style-row", animatedColumns);
-
-  const closePicker = (restoreFocus: boolean): void => {
-    setPickerOpen(false);
-    if (restoreFocus) {
-      window.setTimeout(() => addFontBtnRef.current?.focus(), 0);
-    }
-  };
-
 
   // Reordering is shared with the rows surface; this container is the horizontal one.
   // The whole card is the handle: people grab the specimen, not a 14px grip. Buttons
   // and fields are filtered out by the hook.
   useSortableList(
     columnsRef,
-    mode === "scale" && layout === "columns" && fonts.length > 1,
-    { handle: ".compare-column", item: ".compare-column" },
+    isColumns && fonts.length > 1,
+    {
+      handle: ".compare-column",
+      item: ".compare-column",
+    },
     onReorderOrder,
   );
   useSortableList(
     orderRef,
     mode === "scale" && layout === "styles" && fonts.length > 1,
-    { handle: ".font-order__chip", item: ".font-order__chip" },
+    {
+      handle: ".font-order__chip",
+      item: ".font-order__chip",
+    },
     onReorderOrder,
   );
 
+  // The table loads each face as its row nears view; thirty families up front is the
+  // slow first paint it exists to avoid.
+  const lazyFaces = mode === "scale" && layout === "table";
   useEffect(() => {
-    if (!menuOpen) return undefined;
-    const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") {
-        setMenuOpen(false);
-        menuBtnRef.current?.focus();
-      }
-    };
-    const onPointerDown = (e: PointerEvent): void => {
-      if (!menuWrapRef.current?.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [menuOpen]);
-
-  useEffect(() => {
-    if (!pickerOpen) return undefined;
-    pickerInputRef.current?.focus();
-
-    const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") {
-        setPickerOpen(false);
-        window.setTimeout(() => addFontBtnRef.current?.focus(), 0);
-      }
-    };
-    const onPointerDown = (e: PointerEvent): void => {
-      if (!pickerWrapRef.current?.contains(e.target as Node)) {
-        setPickerOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [pickerOpen]);
-
-  useEffect(() => {
+    if (lazyFaces) return;
     for (const font of fonts) {
       void loadRemoteFont(font);
     }
-  }, [fonts]);
+  }, [fonts, lazyFaces]);
 
-  const compareIds = useMemo(() => new Set(fonts.map((f) => f.id)), [fonts]);
+  const layouts: Array<{
+    id: ScaleLayout;
+    label: string;
+    icon: JSX.Element;
+  }> = [
+    { id: "columns", label: "Columns", icon: <ColumnsIcon size={13} /> },
+    { id: "styles", label: "By Style", icon: <RowsIcon size={13} /> },
+    { id: "table", label: "List", icon: <TableIcon size={13} /> },
+  ];
 
-  const pickerResults = useMemo(() => {
-    const q = pickerQuery.trim().toLowerCase();
-    return allFonts
-      .filter(
-        (f) =>
-          !compareIds.has(f.id) &&
-          (q === "" || f.familyName.toLowerCase().includes(q)),
-      )
-      .slice(0, 24);
-  }, [allFonts, compareIds, pickerQuery]);
+  // A column shows shimmer bars until its own face can draw the sample, so adding a font
+  // never shows the fallback first. The probe is the first slot the layout prints: every
+  // slot of a family comes from the same stylesheet.
+  const probe = scaleSlots.find((slot) => !slot.listOnly) ?? scaleSlots[0];
+  const probeWeight = probe?.weight ?? 400;
+  const [readyIds, setReadyIds] = useState<Set<string>>(
+    () =>
+      new Set(fonts.filter((f) => knownFontState(f) !== "loading").map((f) => f.id)),
+  );
+  useEffect(() => {
+    let alive = true;
+    for (const font of fonts) {
+      if (knownFontState(font) !== "loading" || readyIds.has(font.id)) continue;
+      void ensureFontReady(font, probeWeight, false, probe?.text ?? "Aa").then(
+        () => {
+          if (!alive) return;
+          setReadyIds((prev) =>
+            prev.has(font.id) ? prev : new Set(prev).add(font.id),
+          );
+        },
+      );
+    }
+    return () => {
+      alive = false;
+    };
+    // readyIds is read once per (re)subscribe; a face turning ready must not rebuild it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fonts, probeWeight, probe?.text]);
+
+  // Equal header boxes line the specimens up across the row: a wrapped name or a licence
+  // badge must not push one column's first specimen below its neighbours'. Only worth it
+  // while columns share a row: the grid wraps to one column on narrow screens, where
+  // equal heights would just add blank space under every header.
+  useLayoutEffect(() => {
+    const root = columnsRef.current;
+    if (!root || !isColumns) return undefined;
+    let frame = 0;
+    const sync = (): void => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const headers = Array.from(
+          root.querySelectorAll<HTMLElement>(".compare-column__header"),
+        );
+        // Same track count > 1 = columns share a row. Read from the resolved grid rather
+        // than from box positions, which a FLIP transform would skew.
+        const tracks = getComputedStyle(root)
+          .gridTemplateColumns.split(" ")
+          .filter((track) => track !== "");
+        if (headers.length === 0 || tracks.length < 2) {
+          root.style.removeProperty("--compare-header-h");
+          return;
+        }
+        // Measure the rows inside each header, not the header itself: its own min-height
+        // would feed back into the measurement.
+        let tallest = 0;
+        for (const header of headers) {
+          const style = getComputedStyle(header);
+          const rows = Array.from(header.children) as HTMLElement[];
+          const content =
+            rows.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0) +
+            (Number.parseFloat(style.rowGap) || 0) * Math.max(0, rows.length - 1) +
+            (Number.parseFloat(style.paddingBottom) || 0) +
+            (Number.parseFloat(style.borderBottomWidth) || 0);
+          tallest = Math.max(tallest, content);
+        }
+        const next = `${Math.ceil(tallest)}px`;
+        if (root.style.getPropertyValue("--compare-header-h") !== next) {
+          root.style.setProperty("--compare-header-h", next);
+        }
+      });
+    };
+    sync();
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(sync);
+    if (observer) {
+      for (const header of root.querySelectorAll(".compare-column__header")) {
+        observer.observe(header);
+      }
+    }
+    // The card count per row changes with the container's width before any header's own
+    // height does, so a resize listener decides when the alignment is needed at all.
+    window.addEventListener("resize", sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", sync);
+    };
+  }, [isColumns, fonts.length, layout, mode, readyIds.size]);
 
   return (
     <section
@@ -250,290 +384,116 @@ export function CompareView({
           <span className="compare-count tabular">
             {fonts.length} {fonts.length === 1 ? "font" : "fonts"} in comparison
           </span>
-          {mode === "rows" && (
-            <label className="mini-control">
-              <span>Match</span>
-              <select
-                className="select-control select-control--sm"
-                value={normalization}
-                onChange={(e) =>
-                  onNormalizationChange(
-                    (e.target as HTMLSelectElement)
-                      .value as MetricNormalization,
-                  )
-                }
-              >
-                <option value="none">font size</option>
-                <option value="x">x-height</option>
-                <option value="cap">cap height</option>
-                <option value="width">width</option>
-              </select>
-            </label>
-          )}
-          {mode === "scale" && fonts.length > 0 && (
-            <fieldset className="segmented segmented--sm">
-              <legend className="sr-only">Comparison layout</legend>
+          <fieldset className="segmented segmented--sm compare-layout-switch">
+            <legend className="sr-only">Comparison layout</legend>
+            {layouts.map((entry) => (
               <button
+                key={entry.id}
                 type="button"
-                className={`segmented__btn ${layout === "columns" ? "is-active" : ""}`}
-                aria-pressed={layout === "columns"}
-                onClick={() => chooseLayout("columns")}
+                className={`segmented__btn ${mode === "scale" && layout === entry.id ? "is-active" : ""}`}
+                aria-pressed={mode === "scale" && layout === entry.id}
+                onClick={() => onLayoutChange(entry.id)}
               >
-                <ColumnsIcon size={13} />
-                <span>Columns</span>
+                {entry.icon}
+                <span>{entry.label}</span>
               </button>
-              <button
-                type="button"
-                className={`segmented__btn ${layout === "styles" ? "is-active" : ""}`}
-                aria-pressed={layout === "styles"}
-                onClick={() => chooseLayout("styles")}
-              >
-                <RowsIcon size={13} />
-                <span>By Style</span>
-              </button>
-            </fieldset>
-          )}
-          <div ref={pickerWrapRef} className="add-font-wrap">
+            ))}
             <button
-              ref={addFontBtnRef}
               type="button"
-              className="btn btn--secondary btn--icon-left"
-              aria-expanded={pickerOpen}
-              onClick={() => setPickerOpen((v) => !v)}
+              className={`segmented__btn ${mode === "code" ? "is-active" : ""}`}
+              aria-pressed={mode === "code"}
+              onClick={() => onModeChange("code")}
             >
-              <PlusIcon size={14} strokeWidth={2} />
-              <span>Add font</span>
+              Code
             </button>
-            {pickerPresence.mounted && (
-              <section
-                className={`picker-popover ${pickerPresence.visible ? "is-open" : "is-closing"}`}
-                aria-label="Add font to comparison"
-              >
-                <div className="picker-popover__head">
-                  <label className="sr-only" htmlFor="compare-add-search">
-                    Search fonts to add
-                  </label>
-                  <input
-                    ref={pickerInputRef}
-                    id="compare-add-search"
-                    type="search"
-                    className="text-input"
-                    placeholder="Search font name…"
-                    value={pickerQuery}
-                    onInput={(e) =>
-                      setPickerQuery((e.target as HTMLInputElement).value)
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label="Close font picker"
-                    onClick={() => closePicker(true)}
-                  >
-                    <CloseIcon size={14} />
-                  </button>
-                </div>
-                <ul className="picker-list">
-                  {pickerResults.length === 0 ? (
-                    <li className="picker-empty">
-                      No matching fonts left to add.
-                    </li>
-                  ) : (
-                    pickerResults.map((candidate) => (
-                      <li key={candidate.id}>
-                        <button
-                          type="button"
-                          className="picker-item"
-                          onClick={() => {
-                            onAddFont(candidate.id);
-                            setPickerQuery("");
-                            pickerInputRef.current?.focus();
-                          }}
-                        >
-                          <span className="picker-item__name">
-                            {candidate.familyName}
-                          </span>
-                          <span className="picker-item__meta">
-                            {candidate.source === "local"
-                              ? "Local"
-                              : `${formatSourceLabel(candidate)} · ${candidate.category}`}
-                          </span>
-                        </button>
-                      </li>
-                    ))
-                  )}
-                </ul>
-              </section>
-            )}
-          </div>
+          </fieldset>
+          {/* Below 40em the four-button switcher cannot fit; one select replaces it. */}
+          <label className="compact-select compare-layout-select">
+            <span className="sr-only">Comparison layout</span>
+            <select
+              value={mode === "code" ? "code" : layout}
+              onChange={(e) => {
+                const next = e.currentTarget.value;
+                if (next === "code") {
+                  onModeChange("code");
+                  return;
+                }
+                if (mode === "code") onModeChange("scale");
+                onLayoutChange(next as ScaleLayout);
+              }}
+            >
+              {layouts.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.label}
+                </option>
+              ))}
+              <option value="code">Code</option>
+            </select>
+          </label>
         </div>
 
         <div className="compare-toolbar__right">
-          {fonts.length > 0 && (
-            <div ref={menuWrapRef} className="menu-wrap">
-              <button
-                ref={menuBtnRef}
-                type="button"
-                className="btn btn--secondary btn--sm menu-trigger"
-                aria-expanded={menuOpen}
-                aria-haspopup="menu"
-                onClick={() => setMenuOpen((v) => !v)}
-              >
-                Analyze
-                <span className="menu-trigger__caret" aria-hidden="true" />
-              </button>
-              {menuPresence.mounted && (
-                <div
-                  className={`menu-panel ${menuPresence.visible ? "is-open" : "is-closing"}`}
-                  role="menu"
-                  aria-label="Analysis"
-                >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="menu-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onOpenMetrics();
-                    }}
-                  >
-                    Metrics
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="menu-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onOpenFit();
-                    }}
-                  >
-                    Fit text to width
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="menu-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onOpenReflow();
-                    }}
-                  >
-                    Paragraph reflow
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="menu-item"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onCopyLink();
-                    }}
-                  >
-                    Copy share link
-                  </button>
-                  <hr className="menu-separator" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="menu-item menu-item--danger"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setClearedIds(fonts.map((f) => f.id));
-                      if (clearedTimerRef.current !== undefined) {
-                        window.clearTimeout(clearedTimerRef.current);
-                      }
-                      clearedTimerRef.current = window.setTimeout(() => {
-                        setClearedIds(null);
-                        clearedTimerRef.current = undefined;
-                      }, 10000);
-                      onClearAll();
-                    }}
-                  >
-                    Clear all
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
           <button
             type="button"
             className="btn btn--secondary btn--sm btn--icon-left"
-            onClick={onCopyLink}
+            onClick={onOpenAddPanel}
           >
-            <CopyIcon size={13} strokeWidth={2} />
-            <span>Copy link</span>
+            <PlusIcon size={13} strokeWidth={2} />
+            <span>Add fonts</span>
           </button>
-          <button
-            type="button"
-            className="btn btn--secondary btn--sm"
-            onClick={onBackToBrowse}
-          >
-            Browse catalog
-          </button>
+          {fonts.length > 0 && (
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={onOpenMetrics}
+            >
+              Metrics
+            </button>
+          )}
+          {fonts.length > 0 && (
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm btn--icon-left"
+              onClick={onCopyLink}
+            >
+              <CopyIcon size={13} strokeWidth={2} />
+              <span>Copy link</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {mode === "rows" && (
-        <div className="specimen-surface" key="rows">
-          <RowCompare
-            fonts={fonts}
-            settings={specimen}
-            sampleText={sampleText}
-            onSampleChange={onSampleChange}
-            onReorderOrder={onReorderOrder}
-            normalization={normalization}
-            overrides={overrides}
-          />
+      {mode === "code" && (
+        <div className="specimen-surface" key="code">
+          {codeView}
         </div>
       )}
 
-      {mode === "rows" ? null : animatedColumns.length === 0 ? (
+      {mode === "scale" && realColumns.length === 0 ? (
         <div className="empty-state">
-          <h2>No fonts selected for comparison</h2>
-          {clearedIds && clearedIds.length > 0 ? (
-            <>
-              <p>
-                Cleared {clearedIds.length}{" "}
-                {clearedIds.length === 1 ? "font" : "fonts"} from this
-                comparison.
-              </p>
-              <div className="empty-state__actions">
-                <button
-                  type="button"
-                  className="btn btn--primary"
-                  onClick={() => {
-                    onRestore(clearedIds);
-                    setClearedIds(null);
-                  }}
-                >
-                  Undo
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--secondary"
-                  onClick={onBackToBrowse}
-                >
-                  Browse fonts
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p>
-                Add fonts from the catalog or use “Add font” above to compare
-                them side by side.
-              </p>
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={onBackToBrowse}
-              >
-                Browse fonts
-              </button>
-            </>
-          )}
+          <h2>Nothing to compare yet</h2>
+          <p>
+            Search the Add fonts panel, hover a result to try it out, then click it
+            to compare. You can also press “Compare” on any font in Browse.
+          </p>
+          <div className="empty-state__actions">
+            <button type="button" className="btn btn--primary" onClick={onOpenAddPanel}>
+              Add fonts
+            </button>
+          </div>
         </div>
+      ) : mode !== "scale" ? null : layout === "table" ? (
+        <FontTable
+          fonts={fonts}
+          rows={animatedColumns}
+          ghostId={ghost?.id}
+          scaleSlots={scaleSlots}
+          overrides={overrides}
+          onSlotChange={onSlotChange}
+          onReorderOrder={onReorderOrder}
+          onRemoveFont={onRemoveFont}
+          onOpenFontDetail={onOpenFontDetail}
+        />
       ) : layout === "styles" ? (
         <div ref={styleSectionsRef} className="style-compare">
           <ol
@@ -545,13 +505,18 @@ export function CompareView({
               <li
                 key={font.id}
                 data-font-id={font.id}
-                className={`font-order__chip ${exiting ? "is-exiting" : ""}`}
+                className={`font-order__chip ${exiting ? "is-exiting" : ""} ${font.id === ghost?.id ? "is-ghost" : ""}`}
+                inert={font.id === ghost?.id}
               >
-                {fonts.length > 1 && (
+                {/* A leaving chip keeps its grip, or it snapped narrower first. */}
+                {(fonts.length > 1 || exiting) && font.id !== ghost?.id && (
                   <GripIcon size={12} className="font-order__grip" />
                 )}
                 <span className="font-order__index tabular">{index + 1}</span>
                 <span className="font-order__name">{font.familyName}</span>
+                {font.id === ghost?.id && (
+                  <span className="preview-tag preview-tag--inline">Preview</span>
+                )}
                 <button
                   type="button"
                   className="font-order__btn"
@@ -582,46 +547,62 @@ export function CompareView({
             ))}
           </ol>
 
-          {scaleSlots.map((slot) => (
-            <section
-              key={slot.id}
-              className="style-section"
-              aria-labelledby={`style-${slot.id}`}
-            >
-              <h3 id={`style-${slot.id}`} className="style-section__title">
-                {slot.label}
-              </h3>
-              <div className="style-section__rows">
-                {animatedColumns.map(({ item: font, exiting }) => {
-                  const colOverride = overrides[font.id] ?? {};
-                  return (
-                    <div
-                      key={font.id}
-                      data-flip-id={`${slot.id}:${font.id}`}
-                      className={`style-row ${exiting ? "is-exiting" : ""}`}
-                    >
-                      <span className="style-row__name">{font.familyName}</span>
-                      <ScaleSlotSpecimen
-                        font={font}
-                        slot={slot}
-                        openType={colOverride.openType ?? globalOpenType}
-                        overrideItalic={colOverride.italic}
-                        compact
-                        showLabel={false}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+          {scaleSlots
+            .filter((slot) => !slot.listOnly)
+            .map((slot) => (
+              <section
+                key={slot.id}
+                className="style-section"
+                aria-labelledby={`style-${slot.id}`}
+              >
+                <h3 id={`style-${slot.id}`} className="style-section__title">
+                  <SlotLabel
+                    slot={slot}
+                    onChange={(patch) => onSlotChange(slot.id, patch)}
+                  />
+                </h3>
+                <div className="style-section__rows">
+                  {animatedColumns.map(({ item: font, exiting }) => {
+                    const colOverride = overrides[font.id] ?? {};
+                    const isGhost = font.id === ghost?.id;
+                    return (
+                      <div
+                        key={font.id}
+                        data-flip-id={`${slot.id}:${font.id}`}
+                        data-ghost={isGhost || undefined}
+                        className={`style-row ${exiting ? "is-exiting" : ""} ${isGhost ? "is-ghost" : ""}`}
+                      >
+                        {isGhost && <span className="preview-tag">Preview</span>}
+                        <span className="style-row__name">
+                          <button
+                            type="button"
+                            className="name-link"
+                            title={`Details, licence and download for ${font.familyName}`}
+                            onClick={() => onOpenFontDetail(font.id)}
+                          >
+                            {font.familyName}
+                          </button>
+                        </span>
+                        <ScaleSlotSpecimen
+                          font={font}
+                          slot={slot}
+                          overrideItalic={colOverride.italic}
+                          compact
+                          showLabel={false}
+                          loading={!readyIds.has(font.id)}
+                          onSlotChange={isGhost ? undefined : onSlotChange}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
         </div>
       ) : (
         <div ref={columnsRef} className="compare-columns">
-          {animatedColumns.map(({ item: font, exiting }, index) => {
+          {realColumns.map(({ item: font, exiting }, index) => {
             const colOverride = overrides[font.id] ?? {};
-            const colOpenType = colOverride.openType ?? globalOpenType;
-            const hasCustomOt = Boolean(colOverride.openType);
             const isFav = favorites.has(font.id);
             const supportsItalic = font.styles.includes("italic");
             const commercialBadge = getCommercialBadge(font);
@@ -633,12 +614,12 @@ export function CompareView({
                 className={`compare-column ${exiting ? "is-exiting" : ""}`}
               >
                 <header
-                  className={`compare-column__header ${fonts.length > 1 ? "is-draggable" : ""}`}
+                  className={`compare-column__header ${fonts.length > 1 && !exiting ? "is-draggable" : ""}`}
                 >
                   <div className="compare-column__title-row">
                     <div className="compare-column__identity">
                       <div className="compare-column__name-row">
-                        {fonts.length > 1 && (
+                        {(fonts.length > 1 || exiting) && (
                           <span
                             className="drag-grip"
                             aria-hidden="true"
@@ -648,31 +629,28 @@ export function CompareView({
                           </span>
                         )}
                         <h2 className="compare-column__name">
-                          {font.familyName}
+                          <button
+                            type="button"
+                            className="name-link"
+                            title={`Details, licence and download for ${font.familyName}`}
+                            onClick={() => onOpenFontDetail(font.id)}
+                          >
+                            {font.familyName}
+                          </button>
                         </h2>
                       </div>
                     </div>
                     <div className="compare-column__actions">
                       <button
                         type="button"
-                        className={`icon-btn ${isFav ? "is-active" : ""} ${poppedStarId === font.id ? "is-popping" : ""}`}
+                        className={`icon-btn ${isFav ? "is-active" : ""}`}
                         aria-label={
                           isFav
                             ? `Remove ${font.familyName} from favorites`
                             : `Favorite ${font.familyName}`
                         }
                         aria-pressed={isFav}
-                        onClick={() => {
-                          if (!isFav) {
-                            setPoppedStarId(font.id);
-                            window.setTimeout(() => {
-                              setPoppedStarId((curr) =>
-                                curr === font.id ? null : curr,
-                              );
-                            }, 280);
-                          }
-                          onToggleFavorite(font.id);
-                        }}
+                        onClick={() => onToggleFavorite(font.id)}
                       >
                         <StarIcon size={15} filled={isFav} />
                       </button>
@@ -708,57 +686,82 @@ export function CompareView({
                     </div>
                   </div>
 
-                  {/* Badges and per-font toggles share one wrapping row; each used to take
-                      a full row of its own with the right half empty. */}
-                  <div className="compare-column__meta-row">
-                    <div className="compare-column__badges">
-                      <span className="badge">{formatSourceLabel(font)}</span>
-                      {font.category !== "unknown" && (
-                        <span className="badge badge--subtle">
-                          {font.category}
-                        </span>
-                      )}
-                      {font.isVariable && (
-                        <span className="badge badge--subtle">Variable</span>
-                      )}
-                      <span
-                        className={`badge badge--license badge--license-${commercialBadge.status}`}
-                        title={commercialBadge.title}
-                      >
-                        {commercialBadge.status === "commercial" && (
-                          <CheckIcon size={11} strokeWidth={2} />
-                        )}
-                        <span>{commercialBadge.label}</span>
-                      </span>
-                    </div>
-                    <div className="compare-column__controls">
-                      {supportsItalic && (
-                        <button
-                          type="button"
-                          className={`mini-toggle ${colOverride.italic ? "is-active" : ""}`}
-                          aria-pressed={Boolean(colOverride.italic)}
-                          onClick={() =>
-                            onUpdateOverride(font.id, {
-                              italic: !colOverride.italic,
-                            })
-                          }
-                        >
-                          Italic
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        className={`mini-toggle ${hasCustomOt ? "is-active" : ""}`}
-                        onClick={() => onOpenFontOpenType(font.id)}
-                      >
-                        <SlidersIcon size={12} strokeWidth={2} />
-                        <span>
-                          {hasCustomOt ? "OpenType (Custom)" : "OpenType"}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
+                  {/* One line of tags: a wrapped row made this column's specimens sit
+                      lower than its neighbours'. */}
+                  <MetaRow
+                    items={[
+                      {
+                        key: "source",
+                        label: `Source: ${formatSourceLabel(font)}`,
+                        node: <span className="badge">{formatSourceLabel(font)}</span>,
+                      },
+                      ...(font.category !== "unknown"
+                        ? [
+                            {
+                              key: "category",
+                              label: `Category: ${font.category}`,
+                              node: (
+                                <span className="badge badge--subtle">
+                                  {font.category}
+                                </span>
+                              ),
+                            },
+                          ]
+                        : []),
+                      ...(font.isVariable
+                        ? [
+                            {
+                              key: "variable",
+                              label: "Variable font",
+                              node: (
+                                <span className="badge badge--subtle">Variable</span>
+                              ),
+                            },
+                          ]
+                        : []),
+                      {
+                        key: "license",
+                        label: `Licence: ${commercialBadge.label}`,
+                        node: (
+                          <button
+                            type="button"
+                            className={`badge badge--license badge--license-${commercialBadge.status}`}
+                            title={`${commercialBadge.title}. Open the licence details.`}
+                            aria-label={`Licence: ${commercialBadge.label} for ${font.familyName}`}
+                            onClick={() => onOpenFontDetail(font.id, "license")}
+                          >
+                            {commercialBadge.status === "commercial" && (
+                              <CheckIcon size={11} strokeWidth={2} />
+                            )}
+                            <span>{commercialBadge.label}</span>
+                          </button>
+                        ),
+                      },
+                      ...(supportsItalic
+                        ? [
+                            {
+                              key: "italic",
+                              label: "Italic toggle",
+                              node: (
+                                <button
+                                  type="button"
+                                  className={`mini-toggle ${colOverride.italic ? "is-active" : ""}`}
+                                  aria-pressed={Boolean(colOverride.italic)}
+                                  title="Set this font's specimens in italic"
+                                  onClick={() =>
+                                    onUpdateOverride(font.id, {
+                                      italic: !colOverride.italic,
+                                    })
+                                  }
+                                >
+                                  Italic
+                                </button>
+                              ),
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
                 </header>
 
                 <div className="compare-column__body">
@@ -766,8 +769,9 @@ export function CompareView({
                     <ScalePreview
                       font={font}
                       slots={scaleSlots}
-                      openType={colOpenType}
                       overrideItalic={colOverride.italic}
+                      loading={!readyIds.has(font.id)}
+                      onSlotChange={onSlotChange}
                     />
                   </div>
                 </div>
@@ -775,6 +779,22 @@ export function CompareView({
             );
           })}
         </div>
+      )}
+
+      {isColumns && ghostTray.mounted && shownGhost && (
+        <aside
+          className={`compare-ghost ${ghostTray.visible ? "is-open" : "is-closing"}`}
+          aria-label={`Preview of ${shownGhost.familyName}`}
+        >
+          <header className="compare-ghost__head">
+            <span className="preview-tag preview-tag--inline">Preview</span>
+            <h2 className="compare-ghost__name">{shownGhost.familyName}</h2>
+            <span className="badge">{formatSourceLabel(shownGhost)}</span>
+          </header>
+          <div className="compare-ghost__body" inert>
+            <ScalePreview font={shownGhost} slots={traySlots} />
+          </div>
+        </aside>
       )}
     </section>
   );

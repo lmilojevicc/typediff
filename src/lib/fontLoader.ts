@@ -2,11 +2,17 @@ import type { CommercialStatus, FontEntry } from "../types";
 import { loadGoogleFont } from "./bunny";
 import { loadFontshareFont } from "./fontshare";
 import { loadFontsourceFont } from "./fontsource";
+import { loadCodeFont } from "./codefonts";
 
 export function loadRemoteFont(font: FontEntry): Promise<void> {
   if (font.source === "google") return loadGoogleFont(font);
   if (font.source === "fontshare") return loadFontshareFont(font);
   if (font.source === "fontsource") return loadFontsourceFont(font);
+  // Same chunk the catalog came from, so this import is already resolved.
+  if (font.source === "programmingfonts") {
+    return import("./programmingfonts").then((m) => m.loadProgrammingFont(font));
+  }
+  if (font.source === "codefonts") return loadCodeFont(font);
   return Promise.resolve();
 }
 
@@ -18,6 +24,12 @@ export function formatSourceLabel(font: FontEntry): string {
       return "Fontshare";
     case "fontsource":
       return "Fontsource";
+    case "programmingfonts":
+      return "Programming Fonts";
+    case "codefonts":
+      return "Code fonts";
+    case "system":
+      return "On this device";
     case "local":
       return font.localOrigin === "system" ? "System" : "Local";
     default: {
@@ -62,6 +74,14 @@ export function getCommercialBadge(font: FontEntry): CommercialBadgeInfo {
       title: font.license
         ? `${font.license} — restricted to non-commercial / personal use`
         : "Restricted to personal or non-commercial use — check license before commercial work",
+    };
+  }
+  if (status === "system") {
+    return {
+      status,
+      label: "System",
+      title:
+        "Installed with the operating system — it cannot be hosted, so a shared link may show a fallback for others",
     };
   }
   return {

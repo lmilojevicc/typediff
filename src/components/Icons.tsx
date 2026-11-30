@@ -418,3 +418,139 @@ export function RowsIcon({
     </svg>
   );
 }
+
+export function TableIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  className,
+}: IconProps): JSX.Element {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect
+        x="3"
+        y="4"
+        width="18"
+        height="16"
+        rx="2"
+        vectorEffect="non-scaling-stroke"
+      />
+      <path
+        d="M3 9.5h18M3 15h18M9 4v16"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
+export function PinIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  className,
+  filled = false,
+}: IconProps & { filled?: boolean }): JSX.Element {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5Z"
+        vectorEffect="non-scaling-stroke"
+      />
+      <path d="M12 14v6" fill="none" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+export function DropIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  className,
+}: IconProps): JSX.Element {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="8.5" vectorEffect="non-scaling-stroke" />
+      <path d="M8.5 12h7" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+export function DownloadIcon({
+  size = 14,
+  strokeWidth = 1.5,
+  className,
+}: IconProps): JSX.Element {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12 3v12" vectorEffect="non-scaling-stroke" />
+      <path d="m7.5 10.5 4.5 4.5 4.5-4.5" vectorEffect="non-scaling-stroke" />
+      <path d="M4 20h16" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+export function InfoIcon({
+  size = 14,
+  strokeWidth = 1.5,
+  className,
+}: IconProps): JSX.Element {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="8.5" vectorEffect="non-scaling-stroke" />
+      <path d="M12 11v5.5" vectorEffect="non-scaling-stroke" />
+      <path d="M12 7.75v.5" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}

@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "preact/hooks";
 import { EASE_STANDARD, MOTION, prefersReducedMotion } from "./motion";
 
 export interface PresenceState {
@@ -61,7 +68,29 @@ export function useAnimatedList<T>(
   const [rendered, setRendered] = useState<AnimatedItem<T>[]>(() =>
     items.map((item) => ({ key: getKey(item), item, exiting: false })),
   );
-  const timersRef = useRef<Map<string, number>>(new Map());
+  // When each leaving item is due to unmount. One shared timer removes every due item in a
+  // single update: a timer per item meant a search hiding 250 cards re-rendered (and
+  // re-measured for FLIP) the list 250 times in a row.
+  const deadlinesRef = useRef<Map<string, number>>(new Map());
+  const timerRef = useRef<number | undefined>(undefined);
+  const scheduleRemoval = useCallback(function schedule(): void {
+    window.clearTimeout(timerRef.current);
+    const deadlines = deadlinesRef.current;
+    if (deadlines.size === 0) return;
+    const next = Math.min(...deadlines.values());
+    timerRef.current = window.setTimeout(
+      () => {
+        const now = performance.now();
+        const due = new Set<string>();
+        // A frame of tolerance: items that left together go together.
+        for (const [key, at] of deadlines) if (at <= now + 16) due.add(key);
+        for (const key of due) deadlines.delete(key);
+        if (due.size > 0) setRendered((curr) => curr.filter((x) => !due.has(x.key)));
+        schedule();
+      },
+      Math.max(0, next - performance.now()),
+    );
+  }, []);
 
   // Layout, not passive: a passive effect runs after paint, so every reorder (a drag
   // drop, the arrow buttons) showed one frame of the old order before the new one.
@@ -78,21 +107,12 @@ export function useAnimatedList<T>(
       for (const entry of prev) {
         const fresh = incomingMap.get(entry.key);
         if (fresh) {
-          const t = timersRef.current.get(entry.key);
-          if (t !== undefined) {
-            window.clearTimeout(t);
-            timersRef.current.delete(entry.key);
-          }
+          deadlinesRef.current.delete(entry.key);
           next.push({ key: entry.key, item: fresh, exiting: false });
           seen.add(entry.key);
         } else {
-          if (!timersRef.current.has(entry.key)) {
-            const keyToRemove = entry.key;
-            const timerId = window.setTimeout(() => {
-              timersRef.current.delete(keyToRemove);
-              setRendered((curr) => curr.filter((x) => x.key !== keyToRemove));
-            }, exitMs);
-            timersRef.current.set(keyToRemove, timerId);
+          if (!deadlinesRef.current.has(entry.key)) {
+            deadlinesRef.current.set(entry.key, performance.now() + exitMs);
           }
           next.push({ key: entry.key, item: entry.item, exiting: true });
           seen.add(entry.key);
@@ -123,88 +143,135 @@ export function useAnimatedList<T>(
         activeIdx += 1;
       }
 
+      // The updater runs when the render happens, so the deadlines it just set are known here.
+      scheduleRemoval();
       return result;
     });
-  }, [items, getKey, exitMs]);
+  }, [items, getKey, exitMs, scheduleRemoval]);
 
-  useEffect(() => {
-    const timers = timersRef.current;
-    return () => {
-      for (const t of timers.values()) {
-        window.clearTimeout(t);
-      }
-      timers.clear();
-    };
-  }, []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timerRef.current);
+      deadlinesRef.current.clear();
+    },
+    [],
+  );
 
   return rendered;
 }
 
 /**
- * Animates the width of items in a horizontal flex row as they join or leave, so the
- * row (and any fit-content container around it) resizes smoothly. Without it a leaving
- * item faded out and then the container snapped narrower in a single frame.
+ * useAnimatedList for a list that may end in a preview entry (`ghostKey`, already part
+ * of `items`). A preview that is dropped or replaced leaves at once: fading it out beside
+ * its successor made the row hold two extra items. One that is added for real keeps its
+ * key, so the same element stays where it is.
+ */
+export function useAnimatedListWithGhost<T>(
+  items: T[],
+  getKey: (item: T) => string,
+  exitMs: number,
+  ghostKey: string | undefined,
+): AnimatedItem<T>[] {
+  const animated = useAnimatedList(items, getKey, exitMs);
+  const ghostsRef = useRef(new Set<string>());
+  return useMemo(() => {
+    const live = new Set(items.map(getKey));
+    const ghosts = ghostsRef.current;
+    for (const key of live) {
+      if (key !== ghostKey) ghosts.delete(key);
+    }
+    if (ghostKey) ghosts.add(ghostKey);
+    return animated.filter((entry) => live.has(entry.key) || !ghosts.has(entry.key));
+  }, [animated, items, getKey, ghostKey]);
+}
+
+/**
+ * Animates the size of items along one axis as they join or leave, so a row (or a stack
+ * of specimens) resizes smoothly instead of snapping in a single frame.
  *
  * Leaving items are found by `.is-exiting`; pass the useAnimatedList output as `deps`
- * so this runs after each change. Items present on the row's first render are not
- * animated: the container has its own entrance.
+ * so this runs after each change. Items present on the first render are not animated:
+ * the container has its own entrance. An item may carry `data-presence-key` when the
+ * same slot is re-created (a row that moves between groups), so it does not re-enter.
  */
-export function useWidthPresence(
+function useBoxPresence(
+  box: "inline" | "block",
   containerRef: { current: HTMLElement | null },
   itemSelector: string,
   deps: unknown,
   { enterMs = MOTION.enter as number, exitMs = MOTION.exit as number }: { enterMs?: number; exitMs?: number } = {},
 ): void {
-  const seenRef = useRef(new WeakSet<Element>());
+  const seenRef = useRef(new Set<unknown>());
   const containerSeenRef = useRef<Element | null>(null);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     const seen = seenRef.current;
+    const keyOf = (el: HTMLElement): unknown =>
+      el.dataset.presenceKey ?? el;
     const items = Array.from(container.querySelectorAll<HTMLElement>(itemSelector));
-    // A newly mounted row: record what is there, animate only later changes.
+    // A newly mounted container: record what is there, animate only later changes.
     if (containerSeenRef.current !== container) {
       containerSeenRef.current = container;
-      for (const el of items) seen.add(el);
+      for (const el of items) seen.add(keyOf(el));
       return;
     }
     const reduced = prefersReducedMotion();
-    const gap = Number.parseFloat(getComputedStyle(container).columnGap) || 0;
-
+    const style = getComputedStyle(container);
+    const gap =
+      Number.parseFloat(box === "inline" ? style.columnGap : style.rowGap) || 0;
+    const inline = box === "inline";
+    // The margin is on the start side on purpose. As an end margin, a collapsed last
+    // item's box began one gap past the row's content edge: that counted as scrollable
+    // overflow, so a scrolling row (the dock) flashed a scrollbar while a pill grew.
+    const collapsed = inline
+      ? {
+          width: "0px",
+          paddingInline: "0px",
+          borderInlineWidth: "0px",
+          marginInlineStart: `${-gap}px`,
+        }
+      : {
+          height: "0px",
+          paddingBlock: "0px",
+          borderBlockWidth: "0px",
+          marginBlockStart: `${-gap}px`,
+        };
     for (const el of items) {
+      const key = keyOf(el);
       const exiting = el.classList.contains("is-exiting");
       if (exiting && el.dataset.collapsing === undefined) {
         el.dataset.collapsing = "";
-        seen.add(el);
+        seen.add(key);
         if (reduced) continue;
-        const width = el.getBoundingClientRect().width;
+        const size = inline
+          ? el.getBoundingClientRect().width
+          : el.getBoundingClientRect().height;
         el.style.overflow = "hidden";
-        // Padding goes too (border-box can't shrink below it), and a negative margin
-        // takes back the flex gap so nothing is left to snap when the node is removed.
+        // Padding and borders go too (border-box can't shrink below them), and a
+        // negative margin takes back the flex gap so nothing is left to snap when the
+        // node is removed.
         el.animate(
-          [
-            { width: `${width}px`, marginInlineEnd: "0px" },
-            {
-              width: "0px",
-              paddingInline: "0px",
-              marginInlineEnd: `${-gap}px`,
-            },
-          ],
+          [inline ? { width: `${size}px`, marginInlineStart: "0px" } : { height: `${size}px`, marginBlockStart: "0px" }, collapsed],
           // The standard curve, not the exit one: the space closing is on-screen motion,
           // and an accelerating curve ended in one big step that read as a snap.
           { duration: exitMs, easing: EASE_STANDARD, fill: "forwards" },
         );
-      } else if (!exiting && !seen.has(el)) {
-        seen.add(el);
+      } else if (!exiting && !seen.has(key)) {
+        seen.add(key);
         if (reduced) continue;
-        const width = el.getBoundingClientRect().width;
+        const size = inline
+          ? el.getBoundingClientRect().width
+          : el.getBoundingClientRect().height;
         // Only while growing: a permanent clip would cut off the focus ring.
         el.style.overflow = "hidden";
         const grow = el.animate(
           [
-            { width: "0px", paddingInline: "0px", marginInlineEnd: `${-gap}px` },
-            { width: `${width}px`, marginInlineEnd: "0px" },
+            collapsed,
+            inline
+              ? { width: `${size}px`, marginInlineStart: "0px" }
+              : { height: `${size}px`, marginBlockStart: "0px" },
           ],
           { duration: enterMs, easing: EASE_STANDARD },
         );
@@ -216,5 +283,25 @@ export function useWidthPresence(
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `deps` is the trigger
-  }, [containerRef, itemSelector, deps, enterMs, exitMs]);
+  }, [box, containerRef, itemSelector, deps, enterMs, exitMs]);
+}
+
+/** Width presence, for pills in a horizontal row. */
+export function useWidthPresence(
+  containerRef: { current: HTMLElement | null },
+  itemSelector: string,
+  deps: unknown,
+  options: { enterMs?: number; exitMs?: number } = {},
+): void {
+  useBoxPresence("inline", containerRef, itemSelector, deps, options);
+}
+
+/** Height presence, for specimens stacked in a list row. */
+export function useHeightPresence(
+  containerRef: { current: HTMLElement | null },
+  itemSelector: string,
+  deps: unknown,
+  options: { enterMs?: number; exitMs?: number } = {},
+): void {
+  useBoxPresence("block", containerRef, itemSelector, deps, options);
 }

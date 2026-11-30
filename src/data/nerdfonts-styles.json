@@ -1,0 +1,932 @@
+{
+ "tag": "v3.5.1",
+ "families": {
+  "3270": {
+   "dir": "3270",
+   "file": "3270",
+   "ext": "ttf",
+   "faces": [
+    "Regular"
+   ],
+   "names": [
+    "ibm3270",
+    "3270"
+   ]
+  },
+  "Agave": {
+   "dir": "Agave",
+   "file": "Agave",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "Regular"
+   ],
+   "names": [
+    "agave"
+   ]
+  },
+  "AnonymousPro": {
+   "dir": "AnonymousPro",
+   "file": "AnonymicePro",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "anonymouspro",
+    "anonymicepro"
+   ]
+  },
+  "Arimo": {
+   "dir": "Arimo",
+   "file": "Arimo",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "arimo"
+   ]
+  },
+  "AurulentSansMono": {
+   "dir": "AurulentSansMono",
+   "file": "AurulentSansM",
+   "ext": "otf",
+   "faces": [
+    "Regular"
+   ],
+   "names": [
+    "aurulentsansmono",
+    "aurulentsansm"
+   ]
+  },
+  "BigBlueTerminal": {
+   "dir": "BigBlueTerminal",
+   "file": "BigBlueTermPlus",
+   "ext": "ttf",
+   "faces": [
+    "Regular"
+   ],
+   "names": [
+    "bigblueterminal",
+    "bigblueterm"
+   ]
+  },
+  "BitstreamVeraSansMono": {
+   "dir": "BitstreamVeraSansMono",
+   "file": "BitstromWera",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldOblique",
+    "Oblique",
+    "Regular"
+   ],
+   "names": [
+    "bitstreamverasansmono",
+    "bitstromwera"
+   ]
+  },
+  "IBMPlexMono": {
+   "dir": "IBMPlexMono",
+   "file": "BlexMono",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "ExtraLight",
+    "ExtraLightItalic",
+    "Italic",
+    "Light",
+    "LightItalic",
+    "Medium",
+    "MediumItalic",
+    "Regular",
+    "SemiBold",
+    "SemiBoldItalic",
+    "Thin",
+    "ThinItalic"
+   ],
+   "names": [
+    "ibmplexmono",
+    "blexmono"
+   ]
+  },
+  "CascadiaCode": {
+   "dir": "CascadiaCode",
+   "file": "CaskaydiaCove",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "ExtraLight",
+    "ExtraLightItalic",
+    "Italic",
+    "Light",
+    "LightItalic",
+    "Regular",
+    "SemiBold",
+    "SemiBoldItalic",
+    "SemiLight",
+    "SemiLightItalic"
+   ],
+   "names": [
+    "cascadiacode",
+    "caskaydiacove"
+   ]
+  },
+  "CodeNewRoman": {
+   "dir": "CodeNewRoman",
+   "file": "CodeNewRoman",
+   "ext": "otf",
+   "faces": [
+    "Bold",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "codenewroman"
+   ]
+  },
+  "ComicShannsMono": {
+   "dir": "ComicShannsMono",
+   "file": "ComicShannsMono",
+   "ext": "otf",
+   "faces": [
+    "Bold",
+    "Regular"
+   ],
+   "names": [
+    "comicshannsmono"
+   ]
+  },
+  "Cousine": {
+   "dir": "Cousine",
+   "file": "Cousine",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "cousine"
+   ]
+  },
+  "DaddyTimeMono": {
+   "dir": "DaddyTimeMono",
+   "file": "DaddyTimeMono",
+   "ext": "ttf",
+   "faces": [
+    "Regular"
+   ],
+   "names": [
+    "daddytimemono"
+   ]
+  },
+  "DejaVuSansMono": {
+   "dir": "DejaVuSansMono",
+   "file": "DejaVuSansM",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldOblique",
+    "Oblique",
+    "Regular"
+   ],
+   "names": [
+    "dejavusansmono",
+    "dejavusansm"
+   ]
+  },
+  "DroidSansMono": {
+   "dir": "DroidSansMono",
+   "file": "DroidSansM",
+   "ext": "otf",
+   "faces": [
+    "Regular"
+   ],
+   "names": [
+    "droidsansmono",
+    "droidsansm"
+   ]
+  },
+  "EnvyCodeR": {
+   "dir": "EnvyCodeR",
+   "file": "EnvyCodeR",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "envycoder"
+   ]
+  },
+  "FantasqueSansMono": {
+   "dir": "FantasqueSansMono",
+   "file": "FantasqueSansM",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "fantasquesansmono",
+    "fantasquesansm"
+   ]
+  },
+  "FiraCode": {
+   "dir": "FiraCode",
+   "file": "FiraCode",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "Light",
+    "Medium",
+    "Regular",
+    "Retina",
+    "SemiBold"
+   ],
+   "names": [
+    "firacode"
+   ]
+  },
+  "FiraMono": {
+   "dir": "FiraMono",
+   "file": "FiraMono",
+   "ext": "otf",
+   "faces": [
+    "Bold",
+    "Medium",
+    "Regular"
+   ],
+   "names": [
+    "fira",
+    "firamono"
+   ]
+  },
+  "Go-Mono": {
+   "dir": "Go-Mono",
+   "file": "GoMono",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "gomono"
+   ]
+  },
+  "Gohu": {
+   "dir": "Gohu/14",
+   "file": "GohuFont14",
+   "ext": "ttf",
+   "faces": [
+    "Regular"
+   ],
+   "names": [
+    "gohu",
+    "gohufont"
+   ]
+  },
+  "Hack": {
+   "dir": "Hack",
+   "file": "Hack",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "hack"
+   ]
+  },
+  "Hasklig": {
+   "dir": "Hasklig",
+   "file": "Hasklug",
+   "ext": "otf",
+   "faces": [
+    "Black",
+    "BlackItalic",
+    "Bold",
+    "BoldItalic",
+    "ExtraLight",
+    "ExtraLightItalic",
+    "Italic",
+    "Light",
+    "LightItalic",
+    "Medium",
+    "MediumItalic",
+    "Regular",
+    "SemiBold",
+    "SemiBoldItalic"
+   ],
+   "names": [
+    "hasklig",
+    "hasklug"
+   ]
+  },
+  "HeavyData": {
+   "dir": "HeavyData",
+   "file": "HeavyData",
+   "ext": "ttf",
+   "faces": [
+    "Regular"
+   ],
+   "names": [
+    "heavydata"
+   ]
+  },
+  "Hermit": {
+   "dir": "Hermit",
+   "file": "Hurmit",
+   "ext": "otf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Light",
+    "LightItalic",
+    "Regular"
+   ],
+   "names": [
+    "hermit",
+    "hurmit"
+   ]
+  },
+  "iA-Writer": {
+   "dir": "iA-Writer/Mono",
+   "file": "iMWritingMono",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "iawriter",
+    "imwriting"
+   ]
+  },
+  "Inconsolata": {
+   "dir": "Inconsolata",
+   "file": "Inconsolata",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "Regular"
+   ],
+   "names": [
+    "inconsolata"
+   ]
+  },
+  "InconsolataGo": {
+   "dir": "InconsolataGo",
+   "file": "InconsolataGo",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "Regular"
+   ],
+   "names": [
+    "inconsolatago"
+   ]
+  },
+  "InconsolataLGC": {
+   "dir": "InconsolataLGC",
+   "file": "InconsolataLGC",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "inconsolatalgc"
+   ]
+  },
+  "Iosevka": {
+   "dir": "Iosevka",
+   "file": "Iosevka",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "BoldOblique",
+    "ExtraBold",
+    "ExtraBoldItalic",
+    "ExtraBoldOblique",
+    "ExtraLight",
+    "ExtraLightItalic",
+    "ExtraLightOblique",
+    "Heavy",
+    "HeavyItalic",
+    "HeavyOblique",
+    "Italic",
+    "Light",
+    "LightItalic",
+    "LightOblique",
+    "Medium",
+    "MediumItalic",
+    "MediumOblique",
+    "Oblique",
+    "Regular",
+    "SemiBold",
+    "SemiBoldItalic",
+    "SemiBoldOblique",
+    "Thin",
+    "ThinItalic",
+    "ThinOblique"
+   ],
+   "names": [
+    "iosevka"
+   ]
+  },
+  "IosevkaTerm": {
+   "dir": "IosevkaTerm",
+   "file": "IosevkaTerm",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "BoldOblique",
+    "ExtraBold",
+    "ExtraBoldItalic",
+    "ExtraBoldOblique",
+    "ExtraLight",
+    "ExtraLightItalic",
+    "ExtraLightOblique",
+    "Heavy",
+    "HeavyItalic",
+    "HeavyOblique",
+    "Italic",
+    "Light",
+    "LightItalic",
+    "LightOblique",
+    "Medium",
+    "MediumItalic",
+    "MediumOblique",
+    "Oblique",
+    "Regular",
+    "SemiBold",
+    "SemiBoldItalic",
+    "SemiBoldOblique",
+    "Thin",
+    "ThinItalic",
+    "ThinOblique"
+   ],
+   "names": [
+    "iosevkaterm"
+   ]
+  },
+  "JetBrainsMono": {
+   "dir": "JetBrainsMono/Ligatures",
+   "file": "JetBrainsMono",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "ExtraBold",
+    "ExtraBoldItalic",
+    "ExtraLight",
+    "ExtraLightItalic",
+    "Italic",
+    "Light",
+    "LightItalic",
+    "Medium",
+    "MediumItalic",
+    "Regular",
+    "SemiBold",
+    "SemiBoldItalic",
+    "Thin",
+    "ThinItalic"
+   ],
+   "names": [
+    "jetbrainsmono"
+   ]
+  },
+  "Lekton": {
+   "dir": "Lekton",
+   "file": "Lekton",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "lekton"
+   ]
+  },
+  "LiberationMono": {
+   "dir": "LiberationMono",
+   "file": "LiterationMono",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "liberationmono",
+    "literationmono"
+   ]
+  },
+  "Lilex": {
+   "dir": "Lilex",
+   "file": "Lilex",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "ExtraLight",
+    "ExtraLightItalic",
+    "Italic",
+    "Medium",
+    "MediumItalic",
+    "Regular",
+    "Thin",
+    "ThinItalic"
+   ],
+   "names": [
+    "lilex"
+   ]
+  },
+  "Meslo": {
+   "dir": "Meslo/M",
+   "file": "MesloLGM",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "meslolg"
+   ]
+  },
+  "Monofur": {
+   "dir": "Monofur",
+   "file": "Monofur",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "monofur"
+   ]
+  },
+  "Monoid": {
+   "dir": "Monoid",
+   "file": "Monoid",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "Italic",
+    "Regular",
+    "Retina"
+   ],
+   "names": [
+    "monoid"
+   ]
+  },
+  "Mononoki": {
+   "dir": "Mononoki",
+   "file": "Mononoki",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "mononoki"
+   ]
+  },
+  "MPlus": {
+   "dir": "MPlus/M_Plus_1_code",
+   "file": "M+1Code",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "ExtraLight",
+    "Light",
+    "Medium",
+    "Regular",
+    "SemiBold",
+    "Thin"
+   ],
+   "names": [
+    "mplus",
+    "m"
+   ]
+  },
+  "Noto": {
+   "dir": "Noto/Sans-Mono",
+   "file": "NotoSansM",
+   "ext": "ttf",
+   "faces": [
+    "Black",
+    "Bold",
+    "ExtraBold",
+    "ExtraLight",
+    "Light",
+    "Medium",
+    "Regular",
+    "SemiBold",
+    "Thin"
+   ],
+   "names": [
+    "noto"
+   ]
+  },
+  "OpenDyslexic": {
+   "dir": "OpenDyslexic/Regular",
+   "file": "OpenDyslexic",
+   "ext": "otf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "opendyslexic"
+   ]
+  },
+  "Overpass": {
+   "dir": "Overpass/Non-Mono",
+   "file": "Overpass",
+   "ext": "otf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "ExtraBold",
+    "ExtraBoldItalic",
+    "ExtraLight",
+    "ExtraLightItalic",
+    "Heavy",
+    "HeavyItalic",
+    "Italic",
+    "Light",
+    "LightItalic",
+    "Regular",
+    "SemiBold",
+    "SemiBoldItalic",
+    "Thin",
+    "ThinItalic"
+   ],
+   "names": [
+    "overpass"
+   ]
+  },
+  "ProFont": {
+   "dir": "ProFont/profontiix",
+   "file": "ProFontIIx",
+   "ext": "ttf",
+   "faces": [
+    "Regular"
+   ],
+   "names": [
+    "profont"
+   ]
+  },
+  "ProggyClean": {
+   "dir": "ProggyClean/Regular",
+   "file": "ProggyClean",
+   "ext": "ttf",
+   "faces": [
+    "Regular"
+   ],
+   "names": [
+    "proggycleantt",
+    "proggyclean"
+   ]
+  },
+  "RobotoMono": {
+   "dir": "RobotoMono",
+   "file": "RobotoMono",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Light",
+    "LightItalic",
+    "Medium",
+    "MediumItalic",
+    "Regular",
+    "SemiBold",
+    "SemiBoldItalic",
+    "Thin",
+    "ThinItalic"
+   ],
+   "names": [
+    "robotomono"
+   ]
+  },
+  "ShareTechMono": {
+   "dir": "ShareTechMono",
+   "file": "ShureTechMono",
+   "ext": "ttf",
+   "faces": [
+    "Regular"
+   ],
+   "names": [
+    "sharetechmono",
+    "shuretechmono"
+   ]
+  },
+  "SourceCodePro": {
+   "dir": "SourceCodePro",
+   "file": "SauceCodePro",
+   "ext": "ttf",
+   "faces": [
+    "Black",
+    "BlackItalic",
+    "Bold",
+    "BoldItalic",
+    "ExtraLight",
+    "ExtraLightItalic",
+    "Italic",
+    "Light",
+    "LightItalic",
+    "Medium",
+    "MediumItalic",
+    "Regular",
+    "SemiBold",
+    "SemiBoldItalic"
+   ],
+   "names": [
+    "sourcecodepro",
+    "saucecodepro"
+   ]
+  },
+  "SpaceMono": {
+   "dir": "SpaceMono",
+   "file": "SpaceMono",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "spacemono"
+   ]
+  },
+  "NerdFontsSymbolsOnly": {
+   "dir": "NerdFontsSymbolsOnly",
+   "file": "Symbols",
+   "ext": "ttf",
+   "faces": [
+    "Regular"
+   ],
+   "names": [
+    "symbolsonly",
+    "symbols"
+   ]
+  },
+  "Terminus": {
+   "dir": "Terminus",
+   "file": "Terminess",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "terminus",
+    "terminess"
+   ]
+  },
+  "Tinos": {
+   "dir": "Tinos",
+   "file": "Tinos",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "tinos"
+   ]
+  },
+  "Ubuntu": {
+   "dir": "Ubuntu",
+   "file": "Ubuntu",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Light",
+    "LightItalic",
+    "Medium",
+    "MediumItalic",
+    "Regular"
+   ],
+   "names": [
+    "ubuntu"
+   ]
+  },
+  "UbuntuMono": {
+   "dir": "UbuntuMono",
+   "file": "UbuntuMono",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "Italic",
+    "Regular"
+   ],
+   "names": [
+    "ubuntumono"
+   ]
+  },
+  "VictorMono": {
+   "dir": "VictorMono",
+   "file": "VictorMono",
+   "ext": "ttf",
+   "faces": [
+    "Bold",
+    "BoldItalic",
+    "BoldOblique",
+    "ExtraLight",
+    "ExtraLightItalic",
+    "ExtraLightOblique",
+    "Italic",
+    "Light",
+    "LightItalic",
+    "LightOblique",
+    "Medium",
+    "MediumItalic",
+    "MediumOblique",
+    "Oblique",
+    "Regular",
+    "SemiBold",
+    "SemiBoldItalic",
+    "SemiBoldOblique",
+    "Thin",
+    "ThinItalic",
+    "ThinOblique"
+   ],
+   "names": [
+    "victormono"
+   ]
+  }
+ },
+ "releaseOnly": [
+  "0xproto",
+  "adwaitamono",
+  "annotationm",
+  "annotationmono",
+  "atkinsonhyperlegiblemono",
+  "atkynsonmono",
+  "cascadiamono",
+  "caskaydiamono",
+  "commitmono",
+  "d2coding",
+  "d2kodingligature",
+  "departuremono",
+  "geistmono",
+  "googlesanscode",
+  "intelonemono",
+  "intonemono",
+  "iosevkatermslab",
+  "martianmono",
+  "monaspace",
+  "monaspice",
+  "recmono",
+  "recursivemono",
+  "ubuntusans",
+  "zedmono"
+ ]
+}

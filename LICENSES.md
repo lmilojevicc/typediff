@@ -32,3 +32,8 @@ Always verify the exact license text before redistributing font binaries or embe
 
 - **Origin**: Files/folders dropped by the user or imported via `window.queryLocalFonts()`.
 - **Badge**: `Check License` (local fonts never leave your browser, and their rights depend on your existing license).
+- **Storage**: dropped files are kept in this origin's IndexedDB so they survive a reload; for system fonts only their names are kept. Deleting a font in the Local Fonts list removes it from storage.
+
+## Code mode sample lines
+
+The `NUMERALS`, `SIMILAR` and `DIACRITICS_ETC` test lines in `src/lib/code/samples.ts` come from [programmingfonts.org](https://github.com/braver/programmingfonts) (`modules/samples.js`, MIT License). The code samples around them are typediff's own.

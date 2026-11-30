@@ -1,5 +1,5 @@
 import type { JSX } from "preact";
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
 import {
   getCachedMetrics,
@@ -10,6 +10,7 @@ import {
 } from "../lib/metrics";
 import { useBackdropClose } from "../lib/useBackdropClose";
 import { useFontsReady } from "../lib/useFontsReady";
+import { useModalDialog } from "../lib/useModalDialog";
 import { usePresence } from "../lib/usePresence";
 import type { CompareColumnOverride, FontEntry } from "../types";
 import { CloseIcon } from "./Icons";
@@ -53,8 +54,7 @@ export function MetricsDialog({
   specimenWeight,
   specimenItalic,
 }: MetricsDialogProps): JSX.Element {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const triggerRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useModalDialog(open, onClose);
   const presence = usePresence(open, MOTION.exitUnmount);
   const [rows, setRows] = useState<Row[]>([]);
   const fontsReady = useFontsReady();
@@ -74,19 +74,6 @@ export function MetricsDialog({
       }),
     [fonts, overrides, specimenWeight, specimenItalic],
   );
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return undefined;
-    if (open && !dialog.open) {
-      triggerRef.current = document.activeElement as HTMLElement | null;
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-      triggerRef.current?.focus();
-      triggerRef.current = null;
-    }
-  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -124,11 +111,8 @@ export function MetricsDialog({
     <dialog
       ref={dialogRef}
       className="modal-dialog metrics-dialog"
+      aria-modal="true"
       aria-labelledby="metrics-dialog-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
     >
       {presence.mounted && (
         <div className="modal-panel">

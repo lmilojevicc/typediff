@@ -1,5 +1,8 @@
 type ViewTransitionDocument = Document & {
-  startViewTransition?: (update: () => void) => { finished: Promise<void> };
+  startViewTransition?: (update: () => void) => {
+    ready: Promise<void>;
+    finished: Promise<void>;
+  };
 };
 
 /**
@@ -16,7 +19,12 @@ export function runViewTransition(update: () => void): void {
   }
 
   try {
-    doc.startViewTransition(update).finished.catch(() => undefined);
+    const transition = doc.startViewTransition(update);
+    // A second transition started before this one settled skips it, and both promises
+    // reject with an AbortError. Navigations race in practice (mode then view, a theme
+    // toggle mid-swap), and an uncaught rejection would surface as a console error.
+    transition.ready.catch(() => undefined);
+    transition.finished.catch(() => undefined);
   } catch {
     update();
   }

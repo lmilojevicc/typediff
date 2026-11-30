@@ -1,0 +1,4518 @@
+{
+ "repo": "braver/programmingfonts",
+ "sha": "145edf578a4ee006fef96e09c6f8670b54e84241",
+ "fileBase": "https://raw.githubusercontent.com/braver/programmingfonts/145edf578a4ee006fef96e09c6f8670b54e84241/fonts/resources/",
+ "fonts": [
+  {
+   "id": "agave",
+   "name": "Agave",
+   "author": "agaric",
+   "year": 2013,
+   "added": "2018-10-23",
+   "license": "MIT",
+   "description": "A succulent monospace programming font.",
+   "website": "https://github.com/agarick/agave",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "agave/agave.woff2"
+    }
+   ]
+  },
+  {
+   "id": "anka-coder",
+   "name": "Anka/Coder",
+   "author": "Andrey Makarov",
+   "year": 2010,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "The Anka/Coder family is a monospaced, courier-width (60% of height; em size 2048x1229) font that can be used for source code, terminal windows etc.",
+   "website": "https://github.com/loafer-mka/anka-coder-fonts",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "anka-coder/anka-coder-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "anka-coder/anka-coder.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "anka-coder/anka-coder-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "anka-coder/anka-coder-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "annotation-mono",
+   "name": "Annotation Mono",
+   "author": "Qwerasd",
+   "year": 2025,
+   "added": "2025-07-07",
+   "license": "SIL OFL",
+   "description": "Annotation Mono is an idealized handwriting; using letter forms inspired by monospace bitmap fonts, legibility is maximized while retaining a hand-written char…",
+   "website": "https://qwerasd205.github.io/AnnotationMono/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "annotation-mono/annotation-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "annotation-mono/annotation-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "annotation-mono/annotation-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "annotation-mono/annotation-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "apl2741",
+   "name": "APL2741",
+   "author": "Adrian Smith",
+   "year": 2003,
+   "added": "2018-05-29",
+   "license": "public domain",
+   "description": "This was hand digitised as a PostScript Type-3 font from an original 2741 golf-ball salvaged from an IBM selectric typewriter.",
+   "website": "http://apl385.com/fonts/index.htm",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "apl2741/apl2741.woff2"
+    }
+   ]
+  },
+  {
+   "id": "apl385",
+   "name": "APL385",
+   "author": "Adrian Smith",
+   "year": 2003,
+   "added": "2018-05-29",
+   "license": "public domain",
+   "description": "Developed with all APL software vendors in the late 1980s and enhanced as required with new characters with support from Dave Liebtag (IBM), Richard Nabavi (AP…",
+   "website": "http://apl385.com/fonts/index.htm",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "apl385/apl385.woff2"
+    }
+   ]
+  },
+  {
+   "id": "aporetic-sans",
+   "name": "Aporetic Sans Mono",
+   "author": "Protesilaos Stavrou",
+   "year": 2025,
+   "added": "2026-01-21",
+   "license": "SIL OFL",
+   "description": "A customised build of the Iosevka that optimises for inter-glyph and inter-style consistency within the overarching constraint of usability at small point size…",
+   "website": "https://github.com/protesilaos/aporetic",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "aporetic-sans/aporetic-sans-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "aporetic-sans/aporetic-sans.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "aporetic-sans/aporetic-sans-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "aporetic-sans/aporetic-sans-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "aporetic-serif",
+   "name": "Aporetic Serif Mono",
+   "author": "Protesilaos Stavrou",
+   "year": 2025,
+   "added": "2026-01-21",
+   "license": "SIL OFL",
+   "description": "A customised build of the Iosevka that optimises for inter-glyph and inter-style consistency within the overarching constraint of usability at small point size…",
+   "website": "https://github.com/protesilaos/aporetic",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "aporetic-serif/aporetic-serif-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "aporetic-serif/aporetic-serif.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "aporetic-serif/aporetic-serif-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "aporetic-serif/aporetic-serif-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "audio-link",
+   "name": "AudioLink Mono",
+   "author": "llealloo",
+   "year": 2022,
+   "added": "2024-04-20",
+   "license": "SIL OFL",
+   "description": "AudioLink is a system that analyzes and processes in-world audio into many different highly reactive data streams and exposes the data to VRChat Udon, world sh…",
+   "website": "https://audiolink.dev",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "audio-link/audio-link.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "audio-link/audio-link-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "aurulent",
+   "name": "Aurulent Sans Mono",
+   "author": "Stephen G. Hartke",
+   "year": 2007,
+   "added": "2014-11-23",
+   "license": "SIL OFL",
+   "description": "Aurulent Sans is a humanist sans serif intended to be used as an interface font.",
+   "website": "https://www.fontsquirrel.com/fonts/Aurulent-Sans-Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "aurulent/aurulent.woff2"
+    }
+   ]
+  },
+  {
+   "id": "average",
+   "name": "Average Mono",
+   "author": "Richard Alexander Hall",
+   "year": 2013,
+   "added": "bc",
+   "license": "GNU GPL",
+   "description": "AverageMono is an average of thirteen different fonts which are all derivatives of the public domain Courier typeface.",
+   "website": "http://openfontlibrary.org/en/font/average-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "average/average-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "average/average.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "average/average-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "average/average-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "bedstead",
+   "name": "Bedstead",
+   "author": "Ben Harris",
+   "year": 2018,
+   "added": "2019-01-21",
+   "license": "public domain",
+   "description": "Bedstead is a family of outline fonts based on the characters produced by the Mullard SAA5050 series of Teletext Character Generators.",
+   "website": "https://bjh21.me.uk/bedstead/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "bedstead/bedstead.woff2"
+    }
+   ]
+  },
+  {
+   "id": "bigblue-terminal",
+   "name": "BigBlue Terminal",
+   "author": "VileR",
+   "year": 2015,
+   "added": "2022-02-18",
+   "license": "CC BY-SA 4.0",
+   "description": "It follows the metrics and dimensions of Windows' old Terminal font (at the 9pt/12px size), but the appearance is closer to the classic IBM PC text mode charac…",
+   "website": "https://int10h.org/blog/2015/12/bigblue-terminal-oldschool-fixed-width-font/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "bigblue-terminal/bigblue-terminal.woff2"
+    }
+   ]
+  },
+  {
+   "id": "binchotan-sharp",
+   "name": "Binchotan Sharp",
+   "author": "Rabbit Viceroy Klein",
+   "year": 2017,
+   "added": "2020-11-05",
+   "license": "SIL OFL",
+   "description": "A fixed-width typeface. Horizontal metrics compatible with CJK console fonts. Small size legibile.",
+   "website": "https://rvklein.me/proj/binchotan/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "binchotan-sharp/binchotan-sharp.woff2"
+    }
+   ]
+  },
+  {
+   "id": "bitstream-vera",
+   "name": "Bitstream Vera Sans Mono",
+   "author": "Jim Lyles",
+   "year": 2002,
+   "added": "bc",
+   "license": "Bitstream Vera",
+   "description": "Vera is a digital typeface (computer font) superfamily with a liberal license. It was designed by Jim Lyles from the now-defunct Bitstream Inc. type foundry.",
+   "website": "http://www.fontsquirrel.com/fonts/Bitstream-Vera-Sans-Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "bitstream-vera/bitstream-vera-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "bitstream-vera/bitstream-vera.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "bitstream-vera/bitstream-vera-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "bitstream-vera/bitstream-vera-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "borg-sans-mono",
+   "name": "Borg Sans Mono",
+   "author": "Marnen E. Laibow-Koser",
+   "year": 2016,
+   "added": "2018-10-16",
+   "license": "Apache",
+   "description": "Droid Sans Mono Slashed + Hasklig-style ligatures!",
+   "website": "https://github.com/marnen/borg-sans-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "borg-sans-mono/borg-sans-mono.woff2"
+    }
+   ]
+  },
+  {
+   "id": "bpmono",
+   "name": "BPmono",
+   "author": "George Triantafyllakos",
+   "year": 2007,
+   "added": "bc",
+   "license": "CC BY-ND 3.0",
+   "description": "A monospaced typeface suitable for technical texts and/or programming",
+   "website": "http://www.fontsquirrel.com/fonts/BPmono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "bpmono/bpmono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "bpmono/bpmono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "bpmono/bpmono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "brass-mono",
+   "name": "Brass Mono",
+   "author": "Peter Fonseca",
+   "year": 2017,
+   "added": "2026-11-13",
+   "license": "SIL OFL",
+   "description": "Inspired by 20th century electrical and mechanical design. It is also available without ligatures.",
+   "website": "https://github.com/fonsecapeter/brass_mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "brass-mono/brass-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "brass-mono/brass-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "brass-mono/brass-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "brass-mono/brass-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "bront-dejavu",
+   "name": "Bront DejaVu Sans Mono",
+   "author": "Chris Wendt",
+   "year": 2015,
+   "added": "2019-01-26",
+   "license": "Bitstream Vera",
+   "description": "Bront is a collection of tweaked fonts geared towards programming.",
+   "website": "https://github.com/chrismwendt/bront",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "bront-dejavu/bront-dejavu.woff2"
+    }
+   ]
+  },
+  {
+   "id": "bront-ubuntu",
+   "name": "Bront Ubuntu Mono",
+   "author": "Chris Wendt",
+   "year": 2015,
+   "added": "2019-01-26",
+   "license": "none",
+   "description": "Bront is a collection of tweaked fonts geared towards programming.",
+   "website": "https://github.com/chrismwendt/bront",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "bront-ubuntu/bront-ubuntu.woff2"
+    }
+   ]
+  },
+  {
+   "id": "camingocode",
+   "name": "CamingoCode",
+   "author": "Jan Fromm",
+   "year": 2013,
+   "added": "2016-02-27",
+   "license": "CC BY-ND 3.0",
+   "description": "Based on CamingoMono, but has several specially drawn glyphs that work well at small sizes.",
+   "website": "http://www.janfromm.de/typefaces/camingomono/camingocode",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "camingocode/camingocode-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "camingocode/camingocode.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "camingocode/camingocode-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "camingocode/camingocode-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "cartograph",
+   "name": "Cartograph",
+   "author": "Connary Fagen",
+   "year": 2016,
+   "added": "2020-01-12",
+   "license": "commercial",
+   "description": "A monospaced typeface with character and warmth, Cartograph is a handsome font family featuring a lush, cursive italic, code-friendly ligatures, and a proporti…",
+   "website": "https://connary.com/cartograph.html",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "cartograph/cartograph-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "cartograph/cartograph.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "cartograph/cartograph-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "cartograph/cartograph-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "cilantro-code-mono",
+   "name": "Cilantro Code Mono",
+   "author": "DraftingDreamer",
+   "year": 2026,
+   "added": "2026-08-09",
+   "license": "SIL OFL",
+   "description": "A Traditional Chinese (Taiwan) monospace coding font where 2 Latin characters (from Red Hat Mono) fit 1 Han character (from Iansui).",
+   "website": "https://github.com/DraftingDreamer/FontCilantroCode",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "cilantro-code-mono/cilantro-code-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "cilantro-code-mono/cilantro-code-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "code-new-roman",
+   "name": "Code New Roman",
+   "author": "Samiru R.",
+   "year": 2014,
+   "added": "2015-06-27",
+   "license": "SIL OFL",
+   "description": "Code New Roman is aimed for use in programming environments and other circumstances where a monospaced font is specified.",
+   "website": "https://fontlibrary.org/en/font/code-new-roman",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "code-new-roman/code-new-roman.woff2"
+    }
+   ]
+  },
+  {
+   "id": "comic-shanns",
+   "name": "Comic Shanns",
+   "author": "Shannon Miwa",
+   "year": 2018,
+   "added": "2020-01-12",
+   "license": "MIT",
+   "description": "Do you lie awake every night dreaming about a world where you could write your code in Comic Sans where it looks just as beautiful as on your dear presentation…",
+   "website": "https://github.com/shannpersand/comic-shanns",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "comic-shanns/comic-shanns.woff2"
+    }
+   ]
+  },
+  {
+   "id": "cm-unicode",
+   "name": "Computer Modern Unicode Typewriter",
+   "author": "Donald E. Knuth",
+   "year": 1992,
+   "added": "2024-01-07",
+   "license": "SIL OFL",
+   "description": "Computer Modern is the original family of typefaces used by the typesetting program TeX.",
+   "website": "https://cm-unicode.sourceforge.io",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "cm-unicode/cm-unicode-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "cm-unicode/cm-unicode.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "cm-unicode/cm-unicode-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "cm-unicode/cm-unicode-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "consolamono",
+   "name": "Consola Mono",
+   "author": "Wojciech Kalinowski",
+   "year": 2011,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "“It's my old unfinished font. I made some sketches of several glyphs 5-6 years ago, and I never finished this. Now I made missing glyphs, did changes of some g…",
+   "website": "http://openfontlibrary.org/en/font/consolamono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "consolamono/consolamono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "consolamono/consolamono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "courier-prime-code",
+   "name": "Courier Prime Code",
+   "author": "Alan Dague-Greene",
+   "year": 2013,
+   "added": "2017-10-21",
+   "license": "SIL OFL",
+   "description": "The goodness of Courier Prime without the serifs. Code-optimized for programmers",
+   "website": "https://quoteunquoteapps.com/courierprime",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "courier-prime-code/courier-prime-code-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "courier-prime-code/courier-prime-code.woff2"
+    }
+   ]
+  },
+  {
+   "id": "courier-prime-sans",
+   "name": "Courier Prime Sans",
+   "author": "Alan Dague-Greene",
+   "year": 2013,
+   "added": "2023-07-21",
+   "license": "SIL OFL",
+   "description": "The goodness of Courier Prime without the serifs.",
+   "website": "https://quoteunquoteapps.com/courierprime",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "courier-prime-sans/courier-prime-sans-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "courier-prime-sans/courier-prime-sans.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "courier-prime-sans/courier-prime-sans-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "courier-prime-sans/courier-prime-sans-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "cozette",
+   "name": "Cozette",
+   "author": "Slavfox",
+   "year": 2020,
+   "added": "2020-03-10",
+   "license": "MIT",
+   "description": "Cozette is a 6x13px bitmap font based on Dina, which itself is based on Proggy. It's also heavily inspired by Creep.",
+   "website": "https://github.com/slavfox/Cozette",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "cozette/cozette.woff2"
+    }
+   ]
+  },
+  {
+   "id": "d2coding",
+   "name": "D2Coding",
+   "author": "Yong-Rak Park; Jeong-Hwan Yoon; Sang-Min Lee;",
+   "year": 2016,
+   "added": "2019-01-22",
+   "license": "SIL OFL",
+   "description": "나눔바른고딕을 바탕으로 개발자의 코딩을 위해 가독성 및 유사 문자간 변별력 뿐만 아니라 디자인적으로 한글과의 조화를 고려해 최적화시킨 글꼴입니다.",
+   "website": "https://github.com/naver/d2codingfont",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "d2coding/d2coding.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "d2coding/d2coding-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "daddytimemono",
+   "name": "DaddyTimeMono",
+   "author": "Jason Stewart",
+   "year": 2017,
+   "added": "2019-01-22",
+   "license": "SIL OFL",
+   "description": "A monospaced font for programmers and other terminal groupies.",
+   "website": "https://github.com/BourgeoisBear/DaddyTimeMono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "daddytimemono/daddytimemono.woff2"
+    }
+   ]
+  },
+  {
+   "id": "dejavu-markup",
+   "name": "DejaVu Markup",
+   "author": "Brian Dunn",
+   "year": 2016,
+   "added": "2025-09-24",
+   "license": "Bitstream Vera",
+   "description": "Adopted from DejaVu to be more suited to text-document markup languages: shortened the en-dash and lowered the minus.",
+   "website": "https://bdtechconcepts.com/DejaVu-Markup-Font.html",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "dejavu-markup/dejavu-markup-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "dejavu-markup/dejavu-markup.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "dejavu-markup/dejavu-markup-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "dejavu-markup/dejavu-markup-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "dpsdbeyond",
+   "name": "DPSDbeyond",
+   "author": "University of the Aegean",
+   "year": 2011,
+   "added": "2024-10-05",
+   "license": "SIL OFL",
+   "description": "DPSDbeyond is the result of an attempt by the students of the University of the Aegean, to design a typeface in a collaborative way, during a one-day workshop.",
+   "website": "https://backpacker.gr/fonts/11",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "dpsdbeyond/dpsdbeyond.woff2"
+    }
+   ]
+  },
+  {
+   "id": "drafting",
+   "name": "Drafting* Mono",
+   "author": "Owen Earl",
+   "year": 2021,
+   "added": "2022-01-12",
+   "license": "SIL OFL",
+   "description": "An ode to our past. A celebration of inconsistencies.",
+   "website": "https://indestructibletype.com/Drafting/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "drafting/drafting-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "drafting/drafting.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "drafting/drafting-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "drafting/drafting-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "droid-sans",
+   "name": "Droid Sans",
+   "author": "Steve Matteson",
+   "year": 2006,
+   "added": "bc",
+   "license": "Apache",
+   "description": "A font family first released in 2007 and created by Ascender Corporation for use by the Open Handset Alliance platform Android.",
+   "website": "https://www.fontsquirrel.com/fonts/droid-sans-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "droid-sans/droid-sans.woff2"
+    }
+   ]
+  },
+  {
+   "id": "edlo",
+   "name": "Edlo",
+   "author": "Eric Hamiter",
+   "year": 2011,
+   "added": "2020-01-14",
+   "license": "SIL OFL",
+   "description": "A modified version of Stephen G. Hartke’s Aurulent Sans, which while beautiful, is also hazardous for programming due to the similarities between zeroes and oh…",
+   "website": "https://github.com/ehamiter/Edlo",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "edlo/edlo.woff2"
+    }
+   ]
+  },
+  {
+   "id": "effects-eighty",
+   "name": "Effects Eighty",
+   "author": "Peter Hull",
+   "year": 2013,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "An homage to the dot-matrix printers of the 1980s.",
+   "website": "http://openfontlibrary.org/en/font/effects-eighty",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "effects-eighty/effects-eighty-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "effects-eighty/effects-eighty.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "effects-eighty/effects-eighty-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "effects-eighty/effects-eighty-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "eirian",
+   "name": "Eirian",
+   "author": "GGBotNet",
+   "year": 2022,
+   "added": "2024-10-02",
+   "license": "SIL OFL",
+   "description": "GGBotNet develops, designs and distributes free fonts.",
+   "website": "https://ggbot.itch.io/eirian-font",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "eirian/eirian-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "eirian/eirian.woff2"
+    }
+   ]
+  },
+  {
+   "id": "ellograph",
+   "name": "Ellograph CF",
+   "author": "Connary Fagen",
+   "year": 2020,
+   "added": "2020-03-04",
+   "license": "commercial",
+   "description": "A friendly monospaced typeface with a soft, rounded construction and striking cursive italics. A generous x-height and short descenders allow for even, flowing…",
+   "website": "https://connary.com/ellograph.html",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "ellograph/ellograph-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "ellograph/ellograph.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "ellograph/ellograph-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "ellograph/ellograph-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "envy-code-b",
+   "name": "Envy Code B",
+   "author": "Damien Guard",
+   "year": 2006,
+   "added": "2023-12-29",
+   "license": "none",
+   "description": "It’s been a long time coming but finally – a TrueType conversion of my programming font Envy Code B.",
+   "website": "https://damieng.com/blog/2006/11/06/envy-code-b-font-available-in-ttf-format/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "envy-code-b/envy-code-b.woff2"
+    }
+   ]
+  },
+  {
+   "id": "envy-code-r",
+   "name": "Envy Code R",
+   "author": "Damien Guard",
+   "year": 2008,
+   "added": "2019-04-12",
+   "license": "SIL OFL",
+   "description": "[The] new box-drawing, shading and symbols make Envy Code R a great font for the command-prompt.",
+   "website": "https://damieng.com/blog/2008/envy-code-r-preview-7-coding-font-released/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "envy-code-r/envy-code-r-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "envy-code-r/envy-code-r.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "envy-code-r/envy-code-r-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "fairfax",
+   "name": "Fairfax",
+   "author": "Rebecca G. Bettencourt",
+   "year": 2008,
+   "added": "2019-04-09",
+   "license": "SIL OFL",
+   "description": "Fairfax is a 6x12 bitmap font for terminals, text editors, IDEs, etc.",
+   "website": "http://www.kreativekorp.com/software/fonts/fairfax.shtml",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "fairfax/fairfax-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "fairfax/fairfax.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "fairfax/fairfax-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "fairfax-hax",
+   "name": "Fairfax Hax",
+   "author": "Rebecca G. Bettencourt",
+   "year": 2008,
+   "added": "2019-04-09",
+   "license": "SIL OFL",
+   "description": "Fairfax is a 6x12 bitmap font for terminals, text editors, IDEs, etc. The hax variant adds programming ligatures.",
+   "website": "http://www.kreativekorp.com/software/fonts/fairfax.shtml",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "fairfax-hax/fairfax-hax-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "fairfax-hax/fairfax-hax.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "fairfax-hax/fairfax-hax-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "fairfax-hd-hax",
+   "name": "Fairfax Hax HD",
+   "author": "Rebecca G. Bettencourt",
+   "year": 2019,
+   "added": "2023-07-22",
+   "license": "SIL OFL",
+   "description": "Fairfax Hax HD adds ligatures for programming, which is apparently a thing, to Fairfax HD: a halfwidth scalable monospace font for terminals, text editors, IDE…",
+   "website": "http://www.kreativekorp.com/software/fonts/fairfaxhd.shtml",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "fairfax-hd-hax/fairfax-hd-hax.woff2"
+    }
+   ]
+  },
+  {
+   "id": "fairfax-hd",
+   "name": "Fairfax HD",
+   "author": "Rebecca G. Bettencourt",
+   "year": 2019,
+   "added": "2019-04-09",
+   "license": "SIL OFL",
+   "description": "Fairfax HD is a halfwidth scalable monospace font for terminals, text editors, IDEs, etc.",
+   "website": "http://www.kreativekorp.com/software/fonts/fairfaxhd.shtml",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "fairfax-hd/fairfax-hd.woff2"
+    }
+   ]
+  },
+  {
+   "id": "fairfax-serif",
+   "name": "Fairfax Serif",
+   "author": "Rebecca G. Bettencourt",
+   "year": 2008,
+   "added": "2019-04-09",
+   "license": "SIL OFL",
+   "description": "Fairfax is a 6x12 bitmap font for terminals, text editors, IDEs, etc. This is the variant with serifs.",
+   "website": "https://www.kreativekorp.com/software/fonts/fairfax/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "fairfax-serif/fairfax-serif.woff2"
+    }
+   ]
+  },
+  {
+   "id": "fairfax-serif-hax",
+   "name": "Fairfax Serif Hax",
+   "author": "Rebecca G. Bettencourt",
+   "year": 2008,
+   "added": "2019-04-09",
+   "license": "SIL OFL",
+   "description": "Fairfax is a 6x12 bitmap font for terminals, text editors, IDEs, etc. This is the variant with serifs, and added programming ligatures.",
+   "website": "https://www.kreativekorp.com/software/fonts/fairfax/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "fairfax-serif-hax/fairfax-serif-hax.woff2"
+    }
+   ]
+  },
+  {
+   "id": "fantasque-sans",
+   "name": "Fantasque Sans Mono",
+   "author": "Jany Belluz",
+   "year": 2013,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "A programming font, designed with functionality in mind, and with some wibbly-wobbly handwriting-like fuzziness that makes it unassumingly cool.",
+   "website": "https://github.com/belluzj/fantasque-sans",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "fantasque-sans/fantasque-sans-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "fantasque-sans/fantasque-sans.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "fantasque-sans/fantasque-sans-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "fantasque-sans/fantasque-sans-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "fifteen",
+   "name": "Fifteen",
+   "author": "James Kilfiger",
+   "year": 2013,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "It is designed to be narrow, and allow 132 columns to be comfortably fitted on a screen.",
+   "website": "http://openfontlibrary.org/en/font/fifteen",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "fifteen/fifteen.woff2"
+    }
+   ]
+  },
+  {
+   "id": "fixedsys",
+   "name": "Fixedsys",
+   "author": "Travis Owens",
+   "year": 1984,
+   "added": "2014-11-19",
+   "license": "GNU GPL",
+   "description": "The oldest font in Microsoft Windows, and was the system font in Windows 1.0 and 2.0, where it was simply named System.",
+   "website": "https://web.archive.org/web/20160316105117/http://www.moviecorner.de/en/font-fixedsys-ttf/description",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "fixedsys/fixedsys.woff2"
+    }
+   ]
+  },
+  {
+   "id": "fixedsys-ligatures",
+   "name": "Fixedsys Excelsior",
+   "author": "Darien Valentine",
+   "year": 2016,
+   "added": "2016-05-25",
+   "license": "public domain",
+   "description": "Fixedsys Excelsior font with programming ligatures.",
+   "website": "https://github.com/kika/fixedsys",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "fixedsys-ligatures/fixedsys-ligatures.woff2"
+    }
+   ]
+  },
+  {
+   "id": "generic",
+   "name": "Generic Mono II",
+   "author": "Luc Devroye",
+   "year": 1980,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "A user comments: “It's functional on non-offensive, but its limited coverage and lack of bold and italics hold it back. It's hard to fault its basic design tho…",
+   "website": "http://luc.devroye.org/fonts-75172.html",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "generic/generic.woff2"
+    }
+   ]
+  },
+  {
+   "id": "gintronic",
+   "name": "Gintronic",
+   "author": "Mark Frömberg",
+   "year": 2016,
+   "added": "2021-03-09",
+   "license": "commercial",
+   "description": "Gintronic’s gentle appearance makes it a delight to work constantly with code.",
+   "website": "https://markfromberg.com/projects/gintronic/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "gintronic/gintronic-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "gintronic/gintronic.woff2"
+    }
+   ]
+  },
+  {
+   "id": "gnu-freefont",
+   "name": "GNU Freefont",
+   "author": "Primož Peterlin, Steve White",
+   "year": 2002,
+   "added": "bc",
+   "license": "GNU GPL",
+   "description": "GNU FreeFont is a free family of scalable outline fonts, suitable for general use on computers and for desktop publishing. It is Unicode-encoded for compatibil…",
+   "website": "https://www.gnu.org/software/freefont/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "gnu-freefont/gnu-freefont-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "gnu-freefont/gnu-freefont.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "gnu-freefont/gnu-freefont-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "gnu-freefont/gnu-freefont-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "unifont",
+   "name": "GNU Unifont",
+   "author": "Roman Czyborra",
+   "year": 1998,
+   "added": "bc",
+   "license": "GNU GPL",
+   "description": "GNU Unifont is part of the GNU Project and has glyphs for every printable code point in the Unicode Basic Multilingual Plane.",
+   "website": "http://www.unifoundry.com/unifont.html",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "unifont/unifont.woff2"
+    }
+   ]
+  },
+  {
+   "id": "go-mono",
+   "name": "Go Mono",
+   "author": "Kris Holmes and Charles Bigelow",
+   "year": 2016,
+   "added": "2016-11-25",
+   "license": "MIT",
+   "description": "The Go font was created especially for readability in the Go programming language. It’s a humanist, slab serif font created by the famous Bigelow & Holmes foun…",
+   "website": "https://blog.golang.org/go-fonts",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "go-mono/go-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "go-mono/go-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "go-mono/go-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "go-mono/go-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "gohufont-11",
+   "name": "Gohufont 11",
+   "author": "Hugo Chargois",
+   "year": 2010,
+   "added": "2023-07-04",
+   "license": "WTFPL",
+   "description": "Gohufont is a monospace bitmap font well suited for programming and terminal use. It is intended to be very legible with discernable glyphs for all characters,…",
+   "website": "https://font.gohu.org",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "gohufont-11/gohufont-11.woff2"
+    }
+   ]
+  },
+  {
+   "id": "gohufont-14",
+   "name": "Gohufont 14",
+   "author": "Hugo Chargois",
+   "year": 2010,
+   "added": "2023-07-04",
+   "license": "WTFPL",
+   "description": "Gohufont is a monospace bitmap font well suited for programming and terminal use. It is intended to be very legible with discernable glyphs for all characters,…",
+   "website": "https://font.gohu.org",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "gohufont-14/gohufont-14.woff2"
+    }
+   ]
+  },
+  {
+   "id": "hack-ligatured",
+   "name": "Hack Ligatured",
+   "author": "Gary Lo",
+   "year": 2020,
+   "added": "2025-03-05",
+   "license": "GNU GPL",
+   "description": "The latest Hack Font version automatically patched with latest FiraCode ligatures (a version using JetBrains Mono is also available).",
+   "website": "https://github.com/gaplo917/Ligatured-Hack",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "hack-ligatured/hack-ligatured-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "hack-ligatured/hack-ligatured.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "hack-ligatured/hack-ligatured-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "hack-ligatured/hack-ligatured-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "hasklig",
+   "name": "Hasklig",
+   "author": "Paul D. Hunt, Teo Tuominen",
+   "year": 2014,
+   "added": "2016-05-25",
+   "license": "SIL OFL",
+   "description": "A code font with monospaced ligatures, designed for Haskell.",
+   "website": "https://github.com/i-tu/Hasklig",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "hasklig/hasklig-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "hasklig/hasklig.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "hasklig/hasklig-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "hasklig/hasklig-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "hermit",
+   "name": "Hermit",
+   "author": "Pablo Caro",
+   "year": 2013,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "A monospace font designed to be clear, pragmatic and very readable. Its creation has been focused on programming.",
+   "website": "https://pcaro.es/p/hermit/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "hermit/hermit-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "hermit/hermit.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "hermit/hermit-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "hermit/hermit-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "heterodox-mono",
+   "name": "Heterodox Mono",
+   "author": "Hao Chi Kiang, Alexey Kryukov",
+   "year": 2019,
+   "added": "2022-08-30",
+   "license": "SIL OFL",
+   "description": "A Didone-esque Monospaced Typeface based on Alexey Kryukov's Old Standard TT.",
+   "website": "https://github.com/hckiang/font-new-heterodox-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "heterodox-mono/heterodox-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "heterodox-mono/heterodox-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "font3270",
+   "name": "IBM 3270",
+   "author": "Ricardo Bánffy",
+   "year": 2015,
+   "added": "2016-07-14",
+   "description": "This font is derived from the x3270 font, which, in turn, was translated from the one in Georgia Tech's 3270tool, which was itself hand-copied from a 3270 seri…",
+   "website": "https://github.com/rbanffy/3270font",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "font3270/font3270.woff2"
+    }
+   ]
+  },
+  {
+   "id": "courier-ibm",
+   "name": "IBM Courier",
+   "author": "Howard Kettler",
+   "year": 1955,
+   "added": "2026-03-20",
+   "license": "permissive",
+   "description": "IBM’s original Courier digitized and made available in modern file formats.Here credited to the original designer, but maintained by Darren Embry.",
+   "website": "https://github.com/dse/font-og-courier",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "courier-ibm/courier-ibm-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "courier-ibm/courier-ibm.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "courier-ibm/courier-ibm-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "courier-ibm/courier-ibm-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "courier-ibm-dotted",
+   "name": "IBM Courier (dot)",
+   "author": "Darren Embry",
+   "year": 2021,
+   "added": "2026-03-20",
+   "license": "permissive",
+   "description": "IBM’s original Courier digitized and made available in modern file formats. This is the dotted zero variant, improved for programming by Darren Embry.",
+   "website": "https://github.com/dse/font-og-courier",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "courier-ibm-dotted/courier-ibm-dotted-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "courier-ibm-dotted/courier-ibm-dotted.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "courier-ibm-dotted/courier-ibm-dotted-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "courier-ibm-dotted/courier-ibm-dotted-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "courier-ibm-slashed",
+   "name": "IBM Courier (slash)",
+   "author": "Darren Embry",
+   "year": 2021,
+   "added": "2026-03-20",
+   "license": "permissive",
+   "description": "IBM’s original Courier digitized and made available in modern file formats. This is the slashed zero variant, improved for programming by Darren Embry.",
+   "website": "https://github.com/dse/font-og-courier",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "courier-ibm-slashed/courier-ibm-slashed-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "courier-ibm-slashed/courier-ibm-slashed.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "courier-ibm-slashed/courier-ibm-slashed-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "courier-ibm-slashed/courier-ibm-slashed-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "ibm-vga",
+   "name": "IBM VGA 9x16",
+   "author": "IBM",
+   "year": 1987,
+   "added": "2023-07-05",
+   "license": "CC BY-SA 4.0",
+   "description": "The 9x16 glyphs make up the famous font which remains most strongly associated with ASCII art on the PC, and probably with the entire DOS era in general.",
+   "website": "https://int10h.org/oldschool-pc-fonts/fontlist/font?ibm_vga_9x16",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "ibm-vga/ibm-vga.woff2"
+    }
+   ]
+  },
+  {
+   "id": "inconsolata-otf",
+   "name": "Inconsolata OTF",
+   "author": "Raph Levien",
+   "year": 2001,
+   "added": "2023-07-05",
+   "license": "SIL OFL",
+   "description": "Inconsolata is a monospace font, designed for code listings and the like, in print. This is the original OTF version.",
+   "website": "https://levien.com/type/myfonts/inconsolata.html",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "inconsolata-otf/inconsolata-otf.woff2"
+    }
+   ]
+  },
+  {
+   "id": "inconsolata-g",
+   "name": "Inconsolata-g",
+   "author": "Leonardo Maffi",
+   "year": 2009,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "A customized version of Inconsolata, with straight quotes, a dotted zero, and various other tweaks.",
+   "website": "http://leonardo-m.livejournal.com/77079.html",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "inconsolata-g/inconsolata-g.woff2"
+    }
+   ]
+  },
+  {
+   "id": "inconsolata-go",
+   "name": "InconsolataGo",
+   "author": "Raph Levien",
+   "year": 2001,
+   "added": "2023-07-05",
+   "license": "SIL OFL",
+   "description": "Inconsolata is a monospace font, designed for code listings and the like, in print. InconsolataGo is Inconsolata with straight quotes.",
+   "website": "https://levien.com/type/myfonts/inconsolata.html",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "inconsolata-go/inconsolata-go.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "inconsolata-go/inconsolata-go-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "indicate",
+   "name": "Indicate Mono",
+   "author": "Jonas Pelzer",
+   "year": 2023,
+   "added": "2024-04-20",
+   "license": "commercial",
+   "description": "moves away from the typical technical aesthetics of fixed-width typefaces while preserving the strict order of a monospace typeface. The font is available on a…",
+   "website": "https://jonastype.com/indicate-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "indicate/indicate.woff2"
+    }
+   ]
+  },
+  {
+   "id": "input",
+   "name": "Input Mono",
+   "author": "David Jonathan Ross",
+   "year": 2014,
+   "added": "2016-01-16",
+   "license": "commercial",
+   "description": "Input is a flexible system of fonts designed specifically for code, and is free for personal use.",
+   "website": "https://input.djr.com",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "input/input-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "input/input.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "input/input-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "input/input-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "input-menlo",
+   "name": "Input Mono (DejaVu / Menlo style)",
+   "author": "David Jonathan Ross",
+   "year": 2014,
+   "added": "2016-01-16",
+   "license": "commercial",
+   "description": "Input is a flexible system of fonts designed specifically for code, and is free for personal use. This version has character variants similar to DejaVu and Men…",
+   "website": "https://input.djr.com",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "input-menlo/input-menlo-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "input-menlo/input-menlo.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "input-menlo/input-menlo-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "input-menlo/input-menlo-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "iosevka-extended",
+   "name": "Iosevka Extended",
+   "author": "Renzhi Li",
+   "year": 2015,
+   "added": "2026-06-12",
+   "license": "SIL OFL",
+   "description": "The extended-width sans-serif variant of Iosevka, offering wider character spacing for improved readability.",
+   "website": "http://be5invis.github.io/Iosevka/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "iosevka-extended/iosevka-extended-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "iosevka-extended/iosevka-extended.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "iosevka-extended/iosevka-extended-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "iosevka-extended/iosevka-extended-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "iosevka-slab",
+   "name": "Iosevka Slab",
+   "author": "Renzhi Li",
+   "year": 2015,
+   "added": "2026-06-12",
+   "license": "SIL OFL",
+   "description": "The slab-serif variant of Iosevka, sharing the same proportions and customizability with added slab serifs.",
+   "website": "http://be5invis.github.io/Iosevka/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "iosevka-slab/iosevka-slab-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "iosevka-slab/iosevka-slab.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "iosevka-slab/iosevka-slab-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "iosevka-slab/iosevka-slab-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "iosevka-slab-extended",
+   "name": "Iosevka Slab Extended",
+   "author": "Renzhi Li",
+   "year": 2015,
+   "added": "2026-06-12",
+   "license": "SIL OFL",
+   "description": "The extended-width slab-serif variant of Iosevka, offering wider character spacing for improved readability.",
+   "website": "http://be5invis.github.io/Iosevka/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "iosevka-slab-extended/iosevka-slab-extended-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "iosevka-slab-extended/iosevka-slab-extended.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "iosevka-slab-extended/iosevka-slab-extended-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "iosevka-slab-extended/iosevka-slab-extended-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "julia-mono",
+   "name": "JuliaMono",
+   "author": "cormullion",
+   "year": 2020,
+   "added": "2020-10-11",
+   "license": "SIL OFL",
+   "description": "A monospaced typeface designed for programming and in other text editing environments that require a wide range of specialist and technical Unicode characters.",
+   "website": "https://juliamono.netlify.app",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "julia-mono/julia-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "julia-mono/julia-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "julia-mono/julia-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "julia-mono/julia-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "kibernetyk",
+   "name": "Kibernetyk Mono",
+   "author": "Pavlo Kilko",
+   "year": 2026,
+   "added": "2026-11-20",
+   "license": "SIL OFL",
+   "description": "A geometric monospace typeface inspired by the pioneering spirit of the Ukrainian Cybernetics School.",
+   "website": "https://pavlokilko.github.io/KibernetykMono/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "kibernetyk/kibernetyk.ttf"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "kibernetyk/kibernetyk-bold.ttf"
+    }
+   ]
+  },
+  {
+   "id": "latin-modern",
+   "name": "Latin Modern Mono",
+   "author": "Donald E. Knuth",
+   "year": 2002,
+   "added": "bc",
+   "license": "GUST font license",
+   "description": "The Latin Modern fonts are derived from the famous Computer Modern fonts designed by Donald E. Knuth and described in Volume E of his Computers & Typesetting s…",
+   "website": "http://www.gust.org.pl/gust/projects/e-foundry/latin-modern",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "latin-modern/latin-modern-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "latin-modern/latin-modern.woff2"
+    }
+   ]
+  },
+  {
+   "id": "liberation",
+   "name": "Liberation Mono",
+   "author": "Steve Matteson",
+   "year": 2007,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "The Liberation fonts are metrically compatible with the most popular fonts on the Microsoft Windows operating system and the Microsoft Office software package.",
+   "website": "https://www.fontsquirrel.com/fonts/liberation-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "liberation/liberation-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "liberation/liberation.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "liberation/liberation-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "liberation/liberation-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "lotion",
+   "name": "Lotion",
+   "author": "Nina Belikova",
+   "year": 2019,
+   "added": "2022-01-12",
+   "license": "SIL OFL",
+   "description": "A free monospace font for programming! There are variants with and without ligatures.",
+   "website": "https://font.nina.coffee",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "lotion/lotion.woff2"
+    }
+   ]
+  },
+  {
+   "id": "luculent",
+   "name": "Luculent",
+   "author": "Andrew Kensler",
+   "year": 2008,
+   "added": "2016-06-07",
+   "license": "SIL OFL",
+   "description": "Luculent is a family of scalable (vector), monospaced, geometric sans-serif screen fonts designed for programmers.",
+   "website": "http://eastfarthing.com/luculent/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "luculent/luculent-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "luculent/luculent.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "luculent/luculent-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "luculent/luculent-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "luxi",
+   "name": "Luxi Mono",
+   "author": "Kris Holmes and Charles Bigelow",
+   "year": 2001,
+   "added": "bc",
+   "license": "Luxi License",
+   "description": "Luxi is a family of typefaces originally designed for the X Window System by Bigelow & Holmes Inc. The Luxi typefaces are similar to Lucida – their previous fo…",
+   "website": "http://www.fontsquirrel.com/fonts/Luxi-Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "luxi/luxi-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "luxi/luxi.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "luxi/luxi-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "luxi/luxi-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "lyth-mono",
+   "name": "Lyth Mono",
+   "author": "Yuri Turov",
+   "year": 2026,
+   "added": "2026-01-31",
+   "license": "SIL OFL",
+   "description": "A custom metrics Iosevka build aiming for a square-ish 'technical' look with good legibility at small sizes.",
+   "website": "https://github.com/why-trv/LythMono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "lyth-mono/lyth-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "lyth-mono/lyth-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "lyth-mono/lyth-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "lyth-mono/lyth-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "md-io",
+   "name": "MD IO",
+   "author": "Rutherford Craze",
+   "year": 2023,
+   "added": "2025-02-25",
+   "license": "commercial",
+   "description": "Uses unconventional glyph constructions and large, functional ink traps to improve glyph recognition.",
+   "website": "https://io.mass-driver.com",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "md-io/md-io-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "md-io/md-io.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "md-io/md-io-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "md-io/md-io-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "mensch",
+   "name": "Mensch",
+   "author": "Robey Pointer",
+   "year": 2010,
+   "added": "2019-01-22",
+   "license": "Bitstream Vera",
+   "description": "Designed in reaction to the release of Menlo, and intended as a tweaked variation on it.",
+   "website": "https://robey.lag.net/2010/06/21/mensch-font.html",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "mensch/mensch.woff2"
+    }
+   ]
+  },
+  {
+   "id": "meslo",
+   "name": "Meslo LG",
+   "author": "André Berg",
+   "year": 2010,
+   "added": "bc",
+   "license": "Bitstream Vera",
+   "description": "Meslo LG is a customized version of Apple’s Menlo-Regular font (which is a customized Bitstream Vera Sans Mono).",
+   "website": "https://github.com/andreberg/Meslo-Font",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "meslo/meslo-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "meslo/meslo.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "meslo/meslo-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "meslo/meslo-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "miracode",
+   "name": "Miracode",
+   "author": "Idrees Hassan",
+   "year": 2024,
+   "added": "2025-10-16",
+   "license": "SIL OFL",
+   "description": "A sharp, readable, vector-y version of Monocraft, the programming font based on Minecraft",
+   "website": "https://github.com/IdreesInc/Miracode",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "miracode/miracode.woff2"
+    }
+   ]
+  },
+  {
+   "id": "mona-sans-mono",
+   "name": "Mona Sans Mono",
+   "author": "Kyle Wayne Benson",
+   "year": 2025,
+   "added": "2026-04-30",
+   "license": "SIL OFL",
+   "description": "A strong and versatile typeface, designed together with Degarism and inspired by industrial-era grotesques.",
+   "website": "https://github.com/github/mona-sans",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "mona-sans-mono/mona-sans-mono.woff2"
+    }
+   ]
+  },
+  {
+   "id": "monocraft",
+   "name": "Monocraft",
+   "author": "Idrees Hassan",
+   "year": 2022,
+   "added": "2022-09-13",
+   "license": "SIL OFL",
+   "description": "The monospaced font for developers who like Minecraft a bit too much.",
+   "website": "https://github.com/IdreesInc/Monocraft",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "monocraft/monocraft.woff2"
+    }
+   ]
+  },
+  {
+   "id": "monoflow",
+   "name": "Monoflow",
+   "author": "Prof. Hans R. Heitmann, Johannes Ammon",
+   "year": 2020,
+   "added": "2021-07-30",
+   "license": "commercial",
+   "description": "A monospace typeface with unique character and beautiful spacing.",
+   "website": "https://finaltype.de/en/projects/monoflow",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "monoflow/monoflow-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "monoflow/monoflow.woff2"
+    }
+   ]
+  },
+  {
+   "id": "monofoki",
+   "name": "Monofoki",
+   "author": "Marvin Dostal",
+   "year": 2021,
+   "added": "2022-07-02",
+   "license": "SIL OFL",
+   "description": "Fork of Mononoki.",
+   "website": "https://github.com/datMaffin/monofoki",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "monofoki/monofoki-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "monofoki/monofoki.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "monofoki/monofoki-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "monofoki/monofoki-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "monofur",
+   "name": "monofur",
+   "author": "Tobias Benjamin Köhler",
+   "year": 2000,
+   "added": "bc",
+   "license": "freeware",
+   "description": "This is a monospaced geometric rounded sans serif font based on the eurofurence typeface family.",
+   "website": "http://www.dafont.com/monofur.font",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "monofur/monofur-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "monofur/monofur.woff2"
+    }
+   ]
+  },
+  {
+   "id": "monoid",
+   "name": "Monoid",
+   "author": "Chase Colman, Andreas Larsen",
+   "year": 2015,
+   "added": "2016-05-25",
+   "license": "MIT",
+   "description": "Monoid is customizable and optimized for coding with bitmap-like sharpness at 12px/9pt even on low res displays.",
+   "website": "http://larsenwork.com/monoid/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "monoid/monoid-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "monoid/monoid.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "monoid/monoid-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "myna",
+   "name": "Myna",
+   "author": "Sayyad Irfan Ali",
+   "year": 2025,
+   "added": "2025-11-07",
+   "license": "SIL OFL",
+   "description": "Monospace font which aims to bring harmony to your editor by treating symbols as first-class glyphs alongside alphanumeric characters.",
+   "website": "https://github.com/sayyadirfanali/Myna",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "myna/myna-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "myna/myna.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "myna/myna-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "myna/myna-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "nimbus-mono",
+   "name": "Nimbus Mono PS",
+   "author": "URW Type Foundry",
+   "year": 1984,
+   "added": "2025-05-15",
+   "license": "GNU GPL",
+   "description": "Nimbus Mono PS is a monospaced typeface designed by URW Studio, released in 1984, and is part of the Ghostscript fonts.",
+   "website": "https://www.fontsquirrel.com/fonts/nimbus-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "nimbus-mono/nimbus-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "nimbus-mono/nimbus-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "nimbus-mono/nimbus-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "nimbus-mono/nimbus-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "nk57",
+   "name": "NK57 Monospace",
+   "author": "Raymond Larabie",
+   "year": 2015,
+   "added": "2024-10-02",
+   "license": "public domain",
+   "description": "NK57 Monospace was created with varying proportions, ensuring that its symbols and characters are easily visible, even on the smallest of screens.",
+   "website": "https://www.dafont.com/nk57-monospace.font",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "nk57/nk57-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "nk57/nk57.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "nk57/nk57-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "nk57/nk57-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "nordwand-mono",
+   "name": "Nordwand Mono",
+   "author": "Tanguy VIVIER",
+   "year": 2026,
+   "added": "2026-08-01",
+   "license": "SIL OFL",
+   "description": "A programming typeface that draws inspiration from Swiss typography, blending geometric precision with visual calm. For coders and adventurers.",
+   "website": "https://github.com/tywr/Nordwand-Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "nordwand-mono/nordwand-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "nordwand-mono/nordwand-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "nordwand-mono/nordwand-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "nordwand-mono/nordwand-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "notcouriersans",
+   "name": "NotCourierSans",
+   "author": "Harrisson, Pierre Huyghebaert, Femke Snelting, Ivan Monroy-Lopez, Yi Jiang, Nicolas Malevé, Ludivine Loiseau",
+   "year": 2008,
+   "added": "bc",
+   "license": "GNU GPL",
+   "description": "NotCourier is a re-interpretation of Nimbus Mono and was designed in Wroclaw at the occasion of Libre Graphics Meeting (LGM 2008).",
+   "website": "http://www.fontsquirrel.com/fonts/NotCourierSans",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "notcouriersans/notcouriersans.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "notcouriersans/notcouriersans-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "office-code-pro",
+   "name": "Office Code Pro",
+   "author": "Nathan Rutzky & Paul D. Hunt",
+   "year": 2015,
+   "added": "2015-06-27",
+   "license": "SIL OFL",
+   "description": "Office Code Pro is a customized version of Source Code Pro.",
+   "website": "https://fontlibrary.org/en/font/office-code-pro",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "office-code-pro/office-code-pro-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "office-code-pro/office-code-pro.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "office-code-pro/office-code-pro-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "office-code-pro/office-code-pro-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "old-timey",
+   "name": "Old Timey Code",
+   "author": "Darren Embry",
+   "year": 2025,
+   "added": "2025-05-07",
+   "license": "SIL OFL",
+   "description": "Based on Reproducing Typewriter which was designed for simulating typewritten letters in smaller point sizes for advertisements, catalogs, etc..",
+   "website": "https://github.com/dse/old-timey-mono-font",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "old-timey/old-timey.woff2"
+    }
+   ]
+  },
+  {
+   "id": "opendyslexic",
+   "name": "OpenDyslexic Mono",
+   "author": "Abbie Gonzalez",
+   "year": 2011,
+   "added": "2018-05-27",
+   "license": "SIL OFL",
+   "description": "OpenDyslexic is a typeface designed against some common symptoms of dyslexia.",
+   "website": "https://www.opendyslexic.org",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "opendyslexic/opendyslexic.woff2"
+    }
+   ]
+  },
+  {
+   "id": "paper",
+   "name": "Paper Mono",
+   "author": "Guido Ferreyra, Javier Quintana Godoy",
+   "year": 2025,
+   "added": "2025-10-08",
+   "license": "SIL OFL",
+   "description": "A beautiful monospace font for design and code. Based on Geist Mono.",
+   "website": "https://github.com/paper-design/paper-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "paper/paper.woff2"
+    }
+   ]
+  },
+  {
+   "id": "profont",
+   "name": "ProFont",
+   "author": "Andrew Welch",
+   "year": 1987,
+   "added": "bc",
+   "license": "MIT",
+   "description": "It is designed to look good a really small sizes so you can cram lots of lines of code into the window of your editor.",
+   "website": "http://tobiasjung.name/profont/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "profont/profont.woff2"
+    }
+   ]
+  },
+  {
+   "id": "proggy-clean",
+   "name": "Proggy Clean",
+   "author": "Tristan Grimmer",
+   "year": 2004,
+   "added": "bc",
+   "license": "MIT",
+   "description": "The fonts are all fixed-width and designed for programming. They were optimized while writing C or C++.",
+   "website": "https://github.com/bluescan/proggyfonts/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "proggy-clean/proggy-clean.woff2"
+    }
+   ]
+  },
+  {
+   "id": "proggy-vector",
+   "name": "Proggy Vector",
+   "author": "Tristan Grimmer",
+   "year": 2019,
+   "added": "2019-01-20",
+   "license": "MIT",
+   "description": "A vector graphics variant of the venerable Proggy font. You can also opt for dotted zeroes or crossed sevens and zeds.",
+   "website": "https://github.com/bluescan/proggyfonts/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "proggy-vector/proggy-vector.woff2"
+    }
+   ]
+  },
+  {
+   "id": "psudo",
+   "name": "psudoFont Liga Mono",
+   "author": "Renato Setoue",
+   "year": 2025,
+   "added": "2025-10-08",
+   "license": "SIL OFL",
+   "description": "Based on Meslo/Menlo and IBM Plex Mono/Lilex, designed for coding and terminal use.",
+   "website": "https://github.com/psudo-dev/psudofont-liga-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "psudo/psudo-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "psudo/psudo.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "psudo/psudo-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "psudo/psudo-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "quinze",
+   "name": "Quinze",
+   "author": "James Kilfiger",
+   "year": 2013,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "A narrow monospaced font, for programming and terminal emulators. It is designed to be narrow, and allow 132 columns to be comfortably fitted on a screen.",
+   "website": "http://openfontlibrary.org/en/font/fifteen",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "quinze/quinze.woff2"
+    }
+   ]
+  },
+  {
+   "id": "ricty-diminished",
+   "name": "Ricty Diminished",
+   "author": "Yasunori Yusa",
+   "year": 2012,
+   "added": "2026-08-25",
+   "license": "SIL OFL",
+   "description": "は Linux 環境での研究・開発を想定したプログラミング用フォントです. It combines Inconsolata and Circle M+ 1m",
+   "website": "https://rictyfonts.github.io/diminished",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "ricty-diminished/ricty-diminished-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "ricty-diminished/ricty-diminished.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "ricty-diminished/ricty-diminished-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "ricty-diminished/ricty-diminished-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "sarasa-mono",
+   "name": "Sarasa Mono",
+   "author": "Renzhi Li",
+   "year": 2015,
+   "added": "2026-08-25",
+   "license": "SIL OFL",
+   "description": "A CJK composite font based on Inter, Iosevka and Source Han Sans.",
+   "website": "https://github.com/be5invis/Sarasa-Gothic",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "sarasa-mono/sarasa-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "sarasa-mono/sarasa-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "sarasa-mono/sarasa-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "sarasa-mono/sarasa-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "sarasa-mono-slab",
+   "name": "Sarasa Mono Slab",
+   "author": "Renzhi Li",
+   "year": 2015,
+   "added": "2026-08-25",
+   "license": "SIL OFL",
+   "description": "A CJK composite font based on Inter, Iosevka and Source Han Sans.",
+   "website": "https://github.com/be5invis/Sarasa-Gothic",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "sarasa-mono-slab/sarasa-mono-slab-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "sarasa-mono-slab/sarasa-mono-slab.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "sarasa-mono-slab/sarasa-mono-slab-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "sarasa-mono-slab/sarasa-mono-slab-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "sax",
+   "name": "saxMono",
+   "author": "Robert Norton",
+   "year": 2009,
+   "added": "bc",
+   "license": "freeware",
+   "description": "saxMono is a sample of a fine TrueType with high screen quality. Its spacing (11 cpi@12 pt) is between the Courier and Letter Gothic.",
+   "website": "http://www.fontsquirrel.com/fonts/saxMono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "sax/sax.woff2"
+    }
+   ]
+  },
+  {
+   "id": "scientifica",
+   "name": "Scientifica",
+   "author": "Akshay Oppiliappan",
+   "year": 2019,
+   "added": "2022-09-13",
+   "license": "SIL OFL",
+   "description": "Tall and condensed bitmap font for geeks.",
+   "website": "https://github.com/nerdypepper/scientifica",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "scientifica/scientifica-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "scientifica/scientifica.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "scientifica/scientifica-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "sergamon",
+   "name": "Sergamon",
+   "author": "Sergio García Mondaray",
+   "year": 2026,
+   "added": "2026-04-08",
+   "license": "SIL OFL",
+   "description": "A pixel-perfect monospaced font designed for code, crafted on an 8x16 pixel grid.",
+   "website": "https://sgmonda.com/sergamon",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "sergamon/sergamon.woff2"
+    }
+   ]
+  },
+  {
+   "id": "serious-shanns",
+   "name": "Serious Shanns",
+   "author": "Kyle Beechly",
+   "year": 2023,
+   "added": "2024-06-26",
+   "license": "MIT",
+   "description": "A legible monospace font for playful professionals. Comic Sans for hackers.",
+   "website": "https://kabeech.github.io/serious-shanns/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "serious-shanns/serious-shanns-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "serious-shanns/serious-shanns.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "serious-shanns/serious-shanns-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "serious-shanns/serious-shanns-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "sinclair-ql",
+   "name": "Sinclair QL",
+   "author": "Damien Guard",
+   "year": 2013,
+   "added": "2026-07-20",
+   "license": "CC BY-SA 3.0",
+   "description": "Font of the Sinclair QL computer.",
+   "website": "https://fontstruct.com/fontstructions/show/917532",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "sinclair-ql/sinclair-ql.woff2"
+    }
+   ]
+  },
+  {
+   "id": "sinclair-ql-extended",
+   "name": "Sinclair QL Extended",
+   "author": "Andreas 'count' Kotes",
+   "year": 2015,
+   "added": "2026-05-27",
+   "license": "CC BY-SA 3.0",
+   "description": "Font of the Sinclair QL computer, with added (international) characters based in QDOS Minerva Sourcecode.",
+   "website": "https://fontstruct.com/fontstructions/show/1104062",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "sinclair-ql-extended/sinclair-ql-extended.woff2"
+    }
+   ]
+  },
+  {
+   "id": "sk-modernist",
+   "name": "Sk-Modernist",
+   "author": "Sean Kane",
+   "year": 2015,
+   "added": "2016-02-29",
+   "license": "commercial",
+   "description": "Sk-Modernist is a minimalist and clean typeface which eschews complicated forms.",
+   "website": "https://seankanedesign.gumroad.com/l/sk-modernist",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "sk-modernist/sk-modernist.woff2"
+    }
+   ]
+  },
+  {
+   "id": "sligoil",
+   "name": "Sligoil Micro",
+   "author": "Ariel Martín Pérez",
+   "year": 2022,
+   "added": "2024-10-02",
+   "license": "SIL OFL",
+   "description": "The Sligoil typeface has been influenced by the culture of the British isles and also by the letters on vintage Space Cadet keyboards.",
+   "website": "https://velvetyne.fr/fonts/sligoil/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "sligoil/sligoil.woff2"
+    }
+   ]
+  },
+  {
+   "id": "spleen",
+   "name": "Spleen",
+   "author": "Frederic Cambus",
+   "year": 2018,
+   "added": "2022-02-18",
+   "license": "BSD-2-Clause",
+   "description": "Monospaced bitmap fonts. Spleen started as a personal challenge.",
+   "website": "https://www.cambus.net/spleen-monospaced-bitmap-fonts/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "spleen/spleen.woff2"
+    }
+   ]
+  },
+  {
+   "id": "sudo",
+   "name": "Sudo",
+   "author": "Jens Kutílek",
+   "year": 2009,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "“In 2009 I wasn’t satisfied with the available text editor fonts and decided to draw my own: Sudo.” Sudo UI is a matching proportionally spaced font family.",
+   "website": "https://www.kutilek.de/sudo-font/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "sudo/sudo-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "sudo/sudo.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "sudo/sudo-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "sudo/sudo-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "terminus-consoleet-smooth",
+   "name": "Terminus (Consoleet, smooth)",
+   "author": "Jan Engelhardt",
+   "year": 2021,
+   "added": "2026-03-26",
+   "license": "SIL OFL",
+   "description": "A vectorized version of the Terminus Font originally by Dimitar Toshkov Zhekov. This conversion is from the Consoleet project and uses smooth straight vectors…",
+   "website": "https://inai.de/projects/consoleet/terminus",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "terminus-consoleet-smooth/terminus-consoleet-smooth.woff2"
+    }
+   ]
+  },
+  {
+   "id": "terminus-consoleet",
+   "name": "Terminus (Consoleet)",
+   "author": "Jan Engelhardt",
+   "year": 2021,
+   "added": "2026-03-26",
+   "license": "SIL OFL",
+   "description": "A vectorized version of the Terminus Font originally by Dimitar Toshkov Zhekov. This conversion is from the Consoleet project.",
+   "website": "https://inai.de/projects/consoleet/terminus",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "terminus-consoleet/terminus-consoleet.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "terminus-consoleet/terminus-consoleet-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "terminus-ttf",
+   "name": "Terminus (TTF)",
+   "author": "Tilman Blumenbach",
+   "year": 2010,
+   "added": "2026-03-26",
+   "license": "SIL OFL",
+   "description": "A TrueType version of the Terminus Font originally by Dimitar Toshkov Zhekov: a fixed-width bitmap font optimized for long work with computers.",
+   "website": "https://files.ax86.net/terminus-ttf",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "terminus-ttf/terminus-ttf-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "terminus-ttf/terminus-ttf.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "terminus-ttf/terminus-ttf-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "terminus-ttf/terminus-ttf-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "tex-gyre-cursor",
+   "name": "TeX Gyre Cursor",
+   "author": "GUST e-foundry",
+   "year": 2006,
+   "added": "bc",
+   "license": "GUST font license",
+   "description": "It is here where GUST's e-foundry guys, Bogusław Jackowski, Janusz M. Nowacki and Piotr Strzelczyk, supported in LaTeX matters by Marcin Woliński, are deliveri…",
+   "website": "http://www.gust.org.pl/projects/e-foundry/tex-gyre",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "tex-gyre-cursor/tex-gyre-cursor-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "tex-gyre-cursor/tex-gyre-cursor.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "tex-gyre-cursor/tex-gyre-cursor-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "tex-gyre-cursor/tex-gyre-cursor-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "tiny5",
+   "name": "Tiny5 Mono",
+   "author": "Stefan Schmidt",
+   "year": 2026,
+   "added": "2026-11-18",
+   "license": "SIL OFL",
+   "description": "A compact 5-pixel variable font that captures the essence of 1980s–90s digital minimalism. It is also available without ligatures.",
+   "website": "https://github.com/Gissio/font_Tiny5Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "tiny5/tiny5-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "tiny5/tiny5.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "tiny5/tiny5-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "tiny5/tiny5-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "topaz-a1200",
+   "name": "Topaz (A1200)",
+   "author": "TrueSchool Ascii",
+   "year": 2013,
+   "added": "2026-05-27",
+   "license": "GNU GPL",
+   "description": "Faithfully remade multi platform Amiga fonts in Amiga aspect. This is the original Topaz Kickstart 2.x version.",
+   "website": "https://github.com/rewtnull/amigafonts",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "topaz-a1200/topaz-a1200.woff2"
+    }
+   ]
+  },
+  {
+   "id": "topaz-a500",
+   "name": "Topaz (A500)",
+   "author": "TrueSchool Ascii",
+   "year": 2013,
+   "added": "2026-05-27",
+   "license": "GNU GPL",
+   "description": "Faithfully remade multi platform Amiga fonts in Amiga aspect. This is the original Topaz Kickstart 1.x version.",
+   "website": "https://github.com/rewtnull/amigafonts",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "topaz-a500/topaz-a500.woff2"
+    }
+   ]
+  },
+  {
+   "id": "twilio-sans-mono",
+   "name": "Twilio Sans Mono",
+   "author": "Lucas Sharp and Huw Williams",
+   "year": 2020,
+   "added": "2023-05-20",
+   "license": "SIL OFL",
+   "description": "Twilio worked very closely with the type foundry, Sharp Type over the course of two years to develop a welcoming and adaptable typeface.",
+   "website": "https://github.com/twilio/twilio-sans-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "twilio-sans-mono/twilio-sans-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "twilio-sans-mono/twilio-sans-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "twilio-sans-mono/twilio-sans-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "twilio-sans-mono/twilio-sans-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "verily",
+   "name": "Verily Serif Mono",
+   "author": "Stephen G. Hartke",
+   "year": 2006,
+   "added": "2014-11-23",
+   "license": "Bitstream Vera",
+   "description": "Verily Serif Mono is derived from Bitstream Vera Serif with the same proportions as Bitstream Vera Sans Mono. Only the primary ASCII characters have been modif…",
+   "website": "https://www.fontsquirrel.com/fonts/Verily-Serif-Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "verily/verily.woff2"
+    }
+   ]
+  },
+  {
+   "id": "zhima-mono",
+   "name": "ZhiMa Mono",
+   "author": "Guoyu Ou",
+   "year": 2025,
+   "added": "2025-05-21",
+   "license": "SIL OFL",
+   "description": "A version of Iosevka, tweaked for compact file size and with wider characters.",
+   "website": "https://github.com/ouonline/ZhiMaMono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "zhima-mono/zhima-mono.woff2"
+    }
+   ]
+  }
+ ],
+ "tags": {
+  "adwaitamono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "agave": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "ankacoder": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "annotationmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "anonymouspro": {
+   "style": "serif",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "apl2741": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "apl385": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "aporeticsansmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "aporeticserifmono": {
+   "style": "serif",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "atkinsonhyperlegiblemono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "audiolinkmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "aurulentsansmono": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "averagemono": {
+   "style": "serif",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "azeretmono": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "b612mono": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "bedstead": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "bigblueterminal": {
+   "style": "serif",
+   "zero": "dotted",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "binchotansharp": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "bitstreamverasansmono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "borgsansmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "bpmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "brassmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "brontdejavusansmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "brontubuntumono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "camingocode": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "cartograph": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "cascadiacode": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "chivomono": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "cilantrocodemono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "computermodernunicodetypewriter": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "codenewroman": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "comicmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "comicshanns": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "commitmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "consolamono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "ibmcourier": {
+   "style": "serif",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "ibmcourierdot": {
+   "style": "serif",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "ibmcourierslash": {
+   "style": "serif",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "courierprime": {
+   "style": "serif",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "courierprimecode": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "courierprimesans": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "cousine": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "cozette": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "cutivemono": {
+   "style": "serif",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "d2coding": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "daddytimemono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "dejavumono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "dejavumarkup": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "departuremono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "dmmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "dpsdbeyond": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "draftingmono": {
+   "style": "serif",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "droidsans": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "edlo": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "effectseighty": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "eirian": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "ellographcf": {
+   "style": "sans",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "envycodeb": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "envycoder": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "fairfax": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "fairfaxhax": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": true
+  },
+  "fairfaxhd": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "fairfaxhaxhd": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "fairfaxserif": {
+   "style": "serif",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "fairfaxserifhax": {
+   "style": "serif",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": true
+  },
+  "fantasquesansmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "fifteen": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "firamono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "firacode": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "fixedsys": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "fixedsysexcelsior": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": true
+  },
+  "ibm3270": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "fragmentmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "genericmonoii": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "geistmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "gintronic": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "gnufreefont": {
+   "style": "serif",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "gomono": {
+   "style": "serif",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "gohufont11": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "gohufont14": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "googlesanscode": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "hack": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "hackligatured": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "hasklig": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "hermit": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "heterodoxmono": {
+   "style": "serif",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "iawritermono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "ibmvga9x16": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "inconsolata": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "inconsolatag": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "inconsolatago": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "inconsolataotf": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "indicatemono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "inputmono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "inputmonodejavumenlostyle": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "intelonemono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "iosevka": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "iosevkaextended": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "iosevkaslab": {
+   "style": "serif",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "iosevkaslabextended": {
+   "style": "serif",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "jetbrainsmono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "juliamono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "kibernetykmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "latinmodernmono": {
+   "style": "serif",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "leaguemono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "lekton": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "liberationmono": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "lilex": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "lotion": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "luculent": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "luximono": {
+   "style": "serif",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "lythmono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "maplemono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "martianmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "mdio": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "mensch": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "meslolg": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "miracode": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "monaspaceargon": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "monaspacekrypton": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "monaspaceneon": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "monaspaceradon": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "monaspacexenon": {
+   "style": "serif",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "monasansmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "monocraft": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": true
+  },
+  "monoflow": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "monofoki": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "monofur": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "monoid": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "monolisa": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "mononoki": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "myna": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "mplus1code": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "nanumgothiccoding": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "nimbusmonops": {
+   "style": "serif",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "nk57monospace": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "nordwandmono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "notcouriersans": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "notosansmono": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "novamono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "officecodepro": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "oldtimeycode": {
+   "style": "serif",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "opendyslexicmono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "overpassmono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "0xproto": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "oxygenmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "papermono": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "ibmplexmono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "pressstart2p": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "profont": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "proggyclean": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "proggyvector": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "psudofontligamono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "ptmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "quinze": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "recursive": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "redditmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "redhatmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "rictydiminished": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "robotomono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "sarasamono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "sarasamonoslab": {
+   "style": "serif",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "saxmono": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "scientifica": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "sergamon": {
+   "style": "serif",
+   "zero": "dotted",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "seriousshanns": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "sharetechmono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "sinclairql": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "sinclairqlextended": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "skmodernist": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "sligoilmicro": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "sometypemono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "sono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "sourcecodepro": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "spacemono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "spleen": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "sudo": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "terminusconsoleet": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "terminusconsoleetsmooth": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "terminusttf": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "texgyrecursor": {
+   "style": "serif",
+   "zero": "plain",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "tiny5mono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "bitmap",
+   "ligatures": true
+  },
+  "topaza1200": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "topaza500": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "twiliosansmono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "ubuntumono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "gnuunifont": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "unifontex": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "verilyserifmono": {
+   "style": "serif",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": false
+  },
+  "victormono": {
+   "style": "sans",
+   "zero": "dotted",
+   "rendering": "vector",
+   "ligatures": true
+  },
+  "vt323": {
+   "style": "sans",
+   "zero": "plain",
+   "rendering": "bitmap",
+   "ligatures": false
+  },
+  "zhimamono": {
+   "style": "sans",
+   "zero": "slashed",
+   "rendering": "vector",
+   "ligatures": false
+  }
+ },
+ "widths": {
+  "0xproto": 0.62,
+  "adwaitamono": 0.6,
+  "agave": 0.5,
+  "ankacoder": 0.6,
+  "annotationmono": 0.625,
+  "anonymouspro": 0.546,
+  "apl2741": 0.6,
+  "apl385": 0.6,
+  "aporeticsansmono": 0.525,
+  "aporeticserifmono": 0.525,
+  "atkinsonhyperlegiblemono": 0.632,
+  "audiolinkmono": 0.575,
+  "aurulentsansmono": 0.6,
+  "averagemono": 0.604,
+  "azeretmono": 0.65,
+  "b612mono": 0.65,
+  "bedstead": 0.6,
+  "bigblueterminal": 0.667,
+  "binchotansharp": 0.5,
+  "bitstreamverasansmono": 0.602,
+  "borgsansmono": 0.6,
+  "bpmono": 0.6,
+  "brassmono": 0.56,
+  "brontdejavusansmono": 0.602,
+  "brontubuntumono": 0.5,
+  "camingocode": 0.55,
+  "cartograph": 0.615,
+  "cascadiacode": 0.586,
+  "chivomono": 0.6,
+  "cilantrocodemono": 0.5,
+  "codenewroman": 0.55,
+  "comicmono": 0.545,
+  "comicshanns": 0.51,
+  "commitmono": 0.6,
+  "computermodernunicodetypewriter": 0.525,
+  "consolamono": 0.586,
+  "courierprime": 0.6,
+  "courierprimecode": 0.6,
+  "courierprimesans": 0.6,
+  "cousine": 0.6,
+  "cozette": 0.5,
+  "cutivemono": 0.605,
+  "d2coding": 0.5,
+  "daddytimemono": 0.574,
+  "datatype": 0.5,
+  "dejavumarkup": 0.602,
+  "dejavumono": 0.602,
+  "departuremono": 0.636,
+  "dmmono": 0.6,
+  "dpsdbeyond": 0.6,
+  "draftingmono": 0.6,
+  "droidsans": 0.6,
+  "edlo": 0.6,
+  "effectseighty": 0.45,
+  "eirian": 0.498,
+  "ellographcf": 0.615,
+  "envycodeb": 0.537,
+  "envycoder": 0.537,
+  "fairfax": 0.5,
+  "fairfaxhax": 0.5,
+  "fairfaxhaxhd": 0.5,
+  "fairfaxhd": 0.5,
+  "fairfaxserif": 0.5,
+  "fairfaxserifhax": 0.5,
+  "fantasquesansmono": 0.518,
+  "fifteen": 0.375,
+  "firacode": 0.615,
+  "firamono": 0.6,
+  "fixedsys": 0.55,
+  "fixedsysexcelsior": 0.5,
+  "fragmentmono": 0.618,
+  "geistmono": 0.6,
+  "genericmonoii": 0.64,
+  "gintronic": 0.663,
+  "gnufreefont": 0.6,
+  "gnuunifont": 0.5,
+  "gohufont11": 0.545,
+  "gohufont14": 0.571,
+  "gomono": 0.6,
+  "googlesanscode": 0.6,
+  "hack": 0.602,
+  "hackligatured": 0.602,
+  "hasklig": 0.6,
+  "hermit": 0.618,
+  "heterodoxmono": 0.566,
+  "hiburmono": 0.6,
+  "iawriterduo": 0.6,
+  "iawritermono": 0.6,
+  "ibm3270": 0.54,
+  "ibmcourier": 0.6,
+  "ibmcourierdot": 0.6,
+  "ibmcourierslash": 0.6,
+  "ibmplexmono": 0.6,
+  "ibmvga9x16": 0.563,
+  "inconsolata": 0.5,
+  "inconsolatag": 0.6,
+  "inconsolatago": 0.5,
+  "inconsolataotf": 0.5,
+  "indicatemono": 0.6,
+  "inputmono": 0.636,
+  "inputmonodejavumenlostyle": 0.636,
+  "intelonemono": 0.614,
+  "iosevka": 0.5,
+  "iosevkaaile": 0.6,
+  "iosevkacharon": 0.5,
+  "iosevkacharonmono": 0.5,
+  "iosevkacurly": 0.5,
+  "iosevkacurlyslab": 0.5,
+  "iosevkaetoile": 0.6,
+  "iosevkaextended": 0.6,
+  "iosevkaslab": 0.5,
+  "iosevkaslabextended": 0.6,
+  "jetbrainsmono": 0.6,
+  "juliamono": 0.6,
+  "kibernetykmono": 0.72,
+  "kodemono": 0.6,
+  "latinmodernmono": 0.525,
+  "leaguemono": 0.6,
+  "lekton": 0.5,
+  "liberationmono": 0.6,
+  "libertinusmono": 0.64,
+  "lilex": 0.6,
+  "lotion": 0.53,
+  "luculent": 0.547,
+  "luximono": 0.6,
+  "lxgwwenkaimonotc": 0.5,
+  "lythmono": 0.604,
+  "majormonodisplay": 0.74,
+  "maplemono": 0.6,
+  "martianmono": 0.7,
+  "materialsymbols": 1,
+  "mdio": 0.6,
+  "mensch": 0.602,
+  "meslolg": 0.602,
+  "miracode": 0.667,
+  "monasansmono": 0.618,
+  "monaspaceargon": 0.62,
+  "monaspacekrypton": 0.62,
+  "monaspaceneon": 0.62,
+  "monaspaceradon": 0.62,
+  "monaspacexenon": 0.62,
+  "monocraft": 0.667,
+  "monofett": 0.578,
+  "monoflow": 0.631,
+  "monofoki": 0.562,
+  "monofur": 0.5,
+  "monoid": 0.667,
+  "mononoki": 0.562,
+  "mplus1code": 0.5,
+  "myna": 0.486,
+  "nanumgothiccoding": 0.5,
+  "nimbusmonops": 0.6,
+  "nk57monospace": 0.677,
+  "nordwandmono": 0.625,
+  "notcouriersans": 0.6,
+  "notomono": 0.6,
+  "notosansmono": 0.6,
+  "novamono": 0.562,
+  "officecodepro": 0.6,
+  "oldtimeycode": 0.6,
+  "opendyslexicmono": 0.732,
+  "overpassmono": 0.616,
+  "oxygenmono": 0.6,
+  "papermono": 0.62,
+  "pitagonsansmono": 0.6,
+  "pressstart2p": 1,
+  "profont": 0.667,
+  "proggyclean": 0.438,
+  "proggyvector": 0.602,
+  "psudofontligamono": 0.6,
+  "ptmono": 0.6,
+  "quinze": 0.375,
+  "recursive": 0.6,
+  "redditmono": 0.563,
+  "redhatmono": 0.6,
+  "rictydiminished": 0.5,
+  "robotomono": 0.6,
+  "sarasamono": 0.5,
+  "sarasamonoslab": 0.5,
+  "saxmono": 0.548,
+  "scientifica": 0.455,
+  "sergamon": 0.5,
+  "seriousshanns": 0.543,
+  "sharetechmono": 0.54,
+  "sinclairql": 0.375,
+  "sinclairqlextended": 0.375,
+  "sixtyfour": 1,
+  "sixtyfourconvergence": 1,
+  "skmodernist": 0.6,
+  "sligoilmicro": 0.6,
+  "sometypemono": 0.58,
+  "sono": 0.619,
+  "sourcecodepro": 0.6,
+  "spacemono": 0.612,
+  "spleen": 0.5,
+  "splinesansmono": 0.6,
+  "sudo": 0.438,
+  "synemono": 0.55,
+  "terminusconsoleet": 0.5,
+  "terminusconsoleetsmooth": 0.5,
+  "terminusttf": 0.5,
+  "texgyrecursor": 0.6,
+  "tiny5mono": 0.521,
+  "topaza1200": 0.5,
+  "topaza500": 0.5,
+  "twiliosansmono": 0.6,
+  "ubuntumono": 0.5,
+  "ubuntusansmono": 0.56,
+  "unifontex": 0.5,
+  "verilyserifmono": 0.602,
+  "victormono": 0.545,
+  "vt323": 0.416,
+  "workbench": 0.5,
+  "xanhmono": 0.5,
+  "zhimamono": 0.6
+ }
+}

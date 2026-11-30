@@ -34,11 +34,20 @@ interface Measured {
 
 const FLIP_ID = "flip-list";
 
+// Elements with a glide in flight. Asking each element for getAnimations() instead forced a
+// style recalc per card; with ~300 cards mounted that was ~20k recalcs while typing a search.
+// The glide itself is kept so a new one can cancel it without asking the element.
+const gliding = new Map<HTMLElement, Animation>();
+
 export function useFlipList(
   containerRef: { current: HTMLElement | null },
   itemSelector: string,
   /** Changes whenever the list does: the useAnimatedList output. */
   deps: unknown,
+  /** An inner scroll box the items move in (the table view). Its scroll offset is added
+      to the baseline too; otherwise scrolling it between two changes made every row
+      fly by the scrolled distance, the same bug window coordinates fixed for the page. */
+  scrollerRef?: { current: HTMLElement | null },
 ): void {
   const positionsRef = useRef(new Map<string, Point>());
   const orderRef = useRef("");
@@ -56,7 +65,7 @@ export function useFlipList(
       const rect = el.getBoundingClientRect();
       let offX = 0;
       let offY = 0;
-      if (el.getAnimations().some((a) => a.id === FLIP_ID)) {
+      if (gliding.has(el)) {
         const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
         offX = m.m41;
         offY = m.m42;
@@ -72,10 +81,18 @@ export function useFlipList(
     }
     return out;
   };
+  const scrollOffset = (): Point => {
+    const scroller = scrollerRef?.current;
+    return {
+      x: window.scrollX + (scroller?.scrollLeft ?? 0),
+      y: window.scrollY + (scroller?.scrollTop ?? 0),
+    };
+  };
   const record = (measured: Map<string, Measured>): void => {
     const next = new Map<string, Point>();
+    const scroll = scrollOffset();
     for (const [id, m] of measured) {
-      next.set(id, { x: m.left + window.scrollX, y: m.top + window.scrollY });
+      next.set(id, { x: m.left + scroll.x, y: m.top + scroll.y });
     }
     positionsRef.current = next;
   };
@@ -110,14 +127,19 @@ export function useFlipList(
     if (!orderChanged) return;
     if (prefersReducedMotion() || performance.now() < suppressUntil) return;
 
-    const viewTop = -200;
-    const viewBottom = window.innerHeight + 200;
+    const scroll = scrollOffset();
+    // Inside a scroll box the visible band is the box, not the window.
+    const box = scrollerRef?.current?.getBoundingClientRect();
+    const edgeTop = box ? Math.max(0, box.top) : 0;
+    const edgeBottom = box ? Math.min(window.innerHeight, box.bottom) : window.innerHeight;
+    const viewTop = edgeTop - 200;
+    const viewBottom = edgeBottom + 200;
     for (const [id, m] of rects) {
       const was = previous.get(id);
       if (!was) continue;
       // Where it is on screen right now: its old layout slot plus any glide in flight.
-      const dx = was.x - window.scrollX + m.offX - m.left;
-      let dy = was.y - window.scrollY + m.offY - m.top;
+      const dx = was.x - scroll.x + m.offX - m.left;
+      let dy = was.y - scroll.y + m.offY - m.top;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
       // Long lists: only what can be seen, at either end of the move.
       let fromTop = m.top + dy;
@@ -127,20 +149,26 @@ export function useFlipList(
       if (!visible) continue;
       // A card coming from off screen (a filter can move one thousands of pixels) enters
       // from the nearest edge instead of flying the whole way, or popping in mid-screen.
-      if (fromTop > window.innerHeight) dy = window.innerHeight - m.top;
-      else if (fromTop + m.height < 0) dy = -m.height - m.top;
+      if (fromTop > edgeBottom) dy = edgeBottom - m.top;
+      else if (fromTop + m.height < edgeTop) dy = edgeTop - m.height - m.top;
       fromTop = m.top + dy;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-      for (const running of m.el.getAnimations()) {
-        if (running.id === FLIP_ID) running.cancel();
-      }
-      m.el.animate(
+      gliding.get(m.el)?.cancel();
+      const glide = m.el.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
         { duration: MOTION.slow, easing: EASE_STANDARD, id: FLIP_ID },
       );
+      const el = m.el;
+      gliding.set(el, glide);
+      const settle = (): void => {
+        // A replacement glide may already own the element; only the latest one clears it.
+        if (gliding.get(el) === glide) gliding.delete(el);
+      };
+      glide.addEventListener("finish", settle);
+      glide.addEventListener("cancel", settle);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `deps` is the trigger
-  }, [containerRef, itemSelector, deps]);
+  }, [containerRef, itemSelector, deps, scrollerRef]);
 
   // A resize moves everything without a list change; take a fresh baseline once it has
   // settled. Not per frame: the sidebar animates the list's width, and re-measuring

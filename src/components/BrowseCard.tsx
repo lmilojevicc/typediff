@@ -1,3 +1,4 @@
+import { quoteFamily } from "../lib/family";
 import type { JSX } from "preact";
 import { memo } from "preact/compat";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -5,38 +6,53 @@ import { getSubsetRange, pickClosestWeight } from "../lib/bunny";
 import { sampleFromUnicodeRange, scriptSampleFor } from "../lib/languages";
 import { formatSourceLabel, getCommercialBadge } from "../lib/fontLoader";
 import {
+  shortSourceLabel,
+  type FontFamily,
+} from "../lib/families";
+import {
   ensureFontReady,
   knownFontState,
   whenNearViewport,
   type FontReadyState,
 } from "../lib/fontReady";
-import { buildOpenTypePresentation } from "../lib/opentype";
 import type {
+  CodeSettings,
   ComparisonMode,
   FontEntry,
-  OpenTypeFeatureState,
   ScaleSlot,
   SpecimenSettings,
 } from "../types";
-import { CheckIcon, PlusIcon, SlidersIcon, StarIcon } from "./Icons";
+import { CheckIcon, PlusIcon, StarIcon } from "./Icons";
+import type { CodeTags } from "../lib/codeTags";
+import { LazyCodeSample } from "./code/LazyCode";
+import { HighlightedName } from "./HighlightedName";
 import { SampleField } from "./SampleField";
 import { ScalePreview } from "./ScalePreview";
+import { SpecimenSkeleton } from "./SpecimenSkeleton";
 
 interface BrowseCardProps {
+  /** The family this card stands for; `font` is the variant it is showing. */
+  family: FontFamily;
   font: FontEntry;
   mode: ComparisonMode;
   sampleText: string;
   onSampleChange: (value: string) => void;
   specimen: SpecimenSettings;
   scaleSlots: ScaleSlot[];
-  openType: OpenTypeFeatureState;
-  hasCustomOpenType?: boolean;
+  codeSettings: CodeSettings;
+  /** Code-font tags (Nerd Font version among them); stable per font across renders. */
+  codeTags?: CodeTags;
+  /** The name search, for marking the matched run. */
+  searchQuery?: string;
   exiting?: boolean;
   isFavorite: boolean;
   isCompared: boolean;
   onToggleFavorite: (fontId: string) => void;
   onToggleCompare: (fontId: string) => void;
-  onOpenOpenType: (fontId: string) => void;
+  /** Switches which source's copy of the family the card draws. */
+  onChooseSource: (familyKey: string, fontId: string) => void;
+  /** Opens the font detail drawer: licence, CSS and download. */
+  onOpenFontDetail: (fontId: string, section?: "details" | "license") => void;
   /** Writing system to set the specimen in; Latin text when undefined. */
   script?: string;
   /** Language variants folded into this family by the grouping filter. */
@@ -45,20 +61,23 @@ interface BrowseCardProps {
 }
 
 export const BrowseCard = memo(function BrowseCard({
+  family,
   font,
   mode,
   sampleText,
   onSampleChange,
   specimen,
   scaleSlots,
-  openType,
-  hasCustomOpenType = false,
+  codeSettings,
+  codeTags,
+  searchQuery = "",
   exiting = false,
   isFavorite,
   isCompared,
   onToggleFavorite,
   onToggleCompare,
-  onOpenOpenType,
+  onChooseSource,
+  onOpenFontDetail,
   script,
   variantCount = 0,
   onShowVariants,
@@ -112,7 +131,6 @@ export const BrowseCard = memo(function BrowseCard({
 
   const sourceLabel = formatSourceLabel(font);
   const commercialBadge = getCommercialBadge(font);
-  const openTypeCss = buildOpenTypePresentation(openType);
   // Curated text, or letters from the face's own range once its CSS has arrived.
   const scriptText = scriptSample
     ? (scriptSample.text ??
@@ -123,13 +141,12 @@ export const BrowseCard = memo(function BrowseCard({
           )))
     : "";
   const specimenStyle = {
-    fontFamily: `"${font.cssFamily}", system-ui, sans-serif`,
+    fontFamily: `${quoteFamily(font.cssFamily)}, system-ui, sans-serif`,
     fontSize: `${specimen.fontSizePx}px`,
     lineHeight: String(specimen.lineHeight),
     fontWeight: weight,
     fontStyle: specimen.italic ? "italic" : "normal",
     letterSpacing: `${specimen.letterSpacingEm}em`,
-    ...openTypeCss.style,
   };
 
   return (
@@ -141,24 +158,56 @@ export const BrowseCard = memo(function BrowseCard({
     >
       <header className="font-card__header">
         <div className="font-card__identity">
-          <h2 className="font-card__name">{font.familyName}</h2>
+          <h2 className="font-card__name">
+            <button
+              type="button"
+              className="name-link"
+              title={`Details, licence and download for ${family.name}`}
+              onClick={() => onOpenFontDetail(font.id)}
+            >
+              <HighlightedName name={family.name} query={searchQuery} />
+            </button>
+          </h2>
           <div className="font-card__meta">
-            <span className="badge">{sourceLabel}</span>
+            {family.variants.length > 1 ? (
+              <fieldset
+                className="source-switch"
+                aria-label={`Source for ${family.name}`}
+              >
+                {family.variants.map((variant) => (
+                  <button
+                    key={variant.id}
+                    type="button"
+                    className={`source-switch__btn ${variant.id === font.id ? "is-active" : ""}`}
+                    aria-pressed={variant.id === font.id}
+                    title={`Show ${family.name} from ${formatSourceLabel(variant)}`}
+                    onClick={() => onChooseSource(family.key, variant.id)}
+                  >
+                    {shortSourceLabel(variant.source)}
+                  </button>
+                ))}
+              </fieldset>
+            ) : (
+              <span className="badge">{sourceLabel}</span>
+            )}
             {font.category !== "unknown" && (
               <span className="badge badge--subtle">{font.category}</span>
             )}
             {font.isVariable && (
               <span className="badge badge--subtle">Variable</span>
             )}
-            <span
+            <button
+              type="button"
               className={`badge badge--license badge--license-${commercialBadge.status}`}
-              title={commercialBadge.title}
+              title={`${commercialBadge.title}. Open the licence details.`}
+              aria-label={`Licence: ${commercialBadge.label} for ${family.name}`}
+              onClick={() => onOpenFontDetail(font.id, "license")}
             >
               {commercialBadge.status === "commercial" && (
                 <CheckIcon size={11} strokeWidth={2} />
               )}
               <span>{commercialBadge.label}</span>
-            </span>
+            </button>
             {scriptSample && (
               <span className="badge badge--subtle" translate={false}>
                 {scriptSample.label}
@@ -191,20 +240,6 @@ export const BrowseCard = memo(function BrowseCard({
         </div>
 
         <div className="font-card__actions">
-          <button
-            type="button"
-            className={`icon-btn ${hasCustomOpenType ? "is-active" : ""}`}
-            aria-label={`OpenType features for ${font.familyName} (this font only)`}
-            title={
-              hasCustomOpenType
-                ? "Edit OpenType for this font (custom)"
-                : "Edit OpenType for this font only"
-            }
-            onClick={() => onOpenOpenType(font.id)}
-          >
-            <SlidersIcon size={15} />
-          </button>
-
           <button
             type="button"
             className={`icon-btn ${isFavorite ? "is-active" : ""} ${starPopping ? "is-popping" : ""}`}
@@ -253,35 +288,45 @@ export const BrowseCard = memo(function BrowseCard({
 
       <div className="font-card__preview">
         <div className="specimen-panel" key={mode}>
-          {mode === "scale" ? (
+          {mode === "code" ? (
+            <LazyCodeSample font={font} settings={codeSettings} tags={codeTags} />
+          ) : mode === "scale" ? (
             <ScalePreview
               font={font}
               slots={scaleSlots}
-              openType={openType}
               compact
+              loading={fontState === "loading"}
             />
           ) : (
-            scriptSample && scriptText ? (
-              <p
-                className="font-card__sample font-card__script-sample"
-                lang={scriptSample.lang}
-                dir={scriptSample.dir ?? "auto"}
-                style={specimenStyle}
-              >
-                {scriptText}
-              </p>
-            ) : (
-              <SampleField
-                className="font-card__sample"
-                value={sampleText}
-                onInput={onSampleChange}
-                label={`Sample text, shown in ${font.familyName}`}
-                placeholder="Type to set the sample…"
-                style={specimenStyle}
-              />
-            )
+            <div className="font-card__sample-row">
+              {scriptSample && scriptText ? (
+                <p
+                  className="font-card__sample font-card__script-sample"
+                  lang={scriptSample.lang}
+                  dir={scriptSample.dir ?? "auto"}
+                  style={specimenStyle}
+                >
+                  {scriptText}
+                </p>
+              ) : (
+                <SampleField
+                  className="font-card__sample"
+                  value={sampleText}
+                  onInput={onSampleChange}
+                  label={`Sample text, shown in ${font.familyName}`}
+                  placeholder="Type to set the sample…"
+                  style={specimenStyle}
+                />
+              )}
+              {fontState === "loading" && (
+                <SpecimenSkeleton sizePx={specimen.fontSizePx} />
+              )}
+            </div>
           )}
         </div>
+        {fontState === "loading" && (
+          <span className="sr-only">Loading the {family.name} specimen…</span>
+        )}
       </div>
     </article>
   );

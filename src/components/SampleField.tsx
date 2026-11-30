@@ -19,6 +19,8 @@ interface SampleFieldProps {
   placeholder?: string;
   className?: string;
   style?: CSSProperties;
+  /** A preview's sample is shown, not typed into. */
+  readOnly?: boolean;
 }
 
 /**
@@ -36,6 +38,7 @@ export function SampleField({
   placeholder,
   className,
   style,
+  readOnly = false,
 }: SampleFieldProps): JSX.Element {
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -78,6 +81,7 @@ export function SampleField({
       value={value}
       aria-label={label}
       placeholder={placeholder}
+      readOnly={readOnly}
       spellcheck={false}
       onInput={(e) => {
         if (!NATIVE_FIELD_SIZING) fit(e.currentTarget);

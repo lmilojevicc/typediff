@@ -1,8 +1,4 @@
-import type {
-  OpenTypeFeatureState,
-  ScaleSlot,
-  SpecimenSettings,
-} from "../types";
+import type { ScaleSlot, SpecimenSettings } from "../types";
 
 export const DEFAULT_SCALE_SLOTS: ScaleSlot[] = [
   {
@@ -60,7 +56,37 @@ export const DEFAULT_SCALE_SLOTS: ScaleSlot[] = [
     italic: false,
     text: "Sphinx of black quartz, judge my vow — 1234567890",
   },
+  {
+    id: "numerals",
+    label: "Numerals",
+    kind: "heading",
+    sizePx: 28,
+    weight: 400,
+    lineHeight: 1.2,
+    letterSpacingEm: 0,
+    italic: false,
+    text: "0123456789 ½ % $ € #",
+    listOnly: true,
+  },
+  {
+    id: "glyphs",
+    label: "Glyphs",
+    kind: "heading",
+    sizePx: 32,
+    weight: 400,
+    lineHeight: 1.2,
+    letterSpacingEm: 0,
+    italic: false,
+    // Pairs that tell faces apart: single/double-storey a g, R leg, Q tail, 1 l I, 0 O.
+    text: "a g R Q & 1 l I 0 O ? !",
+    listOnly: true,
+  },
 ];
+
+/** The shipped copy for a role, so a specimen's text can be reset to it. */
+export function defaultSlotText(slotId: string): string {
+  return DEFAULT_SCALE_SLOTS.find((slot) => slot.id === slotId)?.text ?? "";
+}
 
 /** The one line every surface typesets, until the operator replaces it. */
 export const DEFAULT_SAMPLE_TEXT =
@@ -73,32 +99,6 @@ export const DEFAULT_SPECIMEN_SETTINGS: SpecimenSettings = {
   weight: 400,
   italic: false,
 };
-
-export const DEFAULT_OPENTYPE_STATE: OpenTypeFeatureState = {
-  liga: true,
-  dlig: false,
-  calt: true,
-  kern: true,
-  tnum: false,
-  pnum: false,
-  onum: false,
-  lnum: false,
-  zero: false,
-  frac: false,
-  smcp: false,
-  c2sc: false,
-  swsh: false,
-  stylisticSets: [],
-  characterVariants: [],
-  customTags: [],
-};
-
-export const DEFAULT_COMPARE_IDS = [
-  "google:inter",
-  "google:ibm-plex-serif",
-  "fontshare:satoshi",
-  "google:jetbrains-mono",
-];
 
 export const CATEGORY_OPTIONS: Array<{
   id: "all" | "sans-serif" | "serif" | "monospace" | "display" | "handwriting";

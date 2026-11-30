@@ -1,3 +1,4 @@
+import { quoteFamily } from "./family";
 import type { FontEntry } from "../types";
 
 /**
@@ -38,7 +39,7 @@ function contextFor(key: MetricKey): CanvasRenderingContext2D | null {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  ctx.font = `${key.italic ? "italic " : ""}${key.weight} ${PROBE_PX}px "${key.cssFamily}", monospace`;
+  ctx.font = `${key.italic ? "italic " : ""}${key.weight} ${PROBE_PX}px ${quoteFamily(key.cssFamily)}, monospace`;
   return ctx;
 }
 
@@ -117,7 +118,7 @@ export function measureFontMetrics(
   const promise = (async (): Promise<FontMetrics | null> => {
     try {
       if (typeof document !== "undefined" && document.fonts) {
-        const spec = `${key.italic ? "italic " : ""}${key.weight} ${PROBE_PX}px "${key.cssFamily}"`;
+        const spec = `${key.italic ? "italic " : ""}${key.weight} ${PROBE_PX}px ${quoteFamily(key.cssFamily)}`;
         await document.fonts.load(spec);
         // `check` is false for a family with no registered face; probing then would measure
         // the fallback and cache it as this font.
@@ -147,48 +148,6 @@ export function measureFontMetrics(
 
   inflight.set(id, promise);
   return promise;
-}
-
-export type MetricNormalization = "none" | "x" | "cap" | "width";
-
-export interface MetricNormalizationInput {
-  reference: FontMetrics | null;
-  current: FontMetrics | null;
-  mode: MetricNormalization;
-}
-
-/**
- * Multiplier that brings a face to the reference's apparent size.
- *
- * Equal font-size is the honest default for CSS work, so this always returns 1 until a
- * normalisation mode is chosen explicitly.
- */
-export function normalizationScale({
-  reference,
-  current,
-  mode,
-}: MetricNormalizationInput): number {
-  if (mode === "none" || !reference || !current) return 1;
-
-  const pick = (m: FontMetrics): number => {
-    switch (mode) {
-      case "x":
-        return m.xHeight;
-      case "cap":
-        return m.capHeight;
-      case "width":
-        return m.avgWidth;
-      default:
-        return 0;
-    }
-  };
-
-  const ref = pick(reference);
-  const own = pick(current);
-  if (ref <= 0 || own <= 0) return 1;
-
-  const scale = ref / own;
-  return Number.isFinite(scale) ? Math.min(3, Math.max(1 / 3, scale)) : 1;
 }
 
 /** Percentage difference of `value` against `reference`, for the diff column. */

@@ -1,3 +1,4 @@
+import { quoteFamily } from "./family";
 import type { FontEntry } from "../types";
 import { loadRemoteFont } from "./fontLoader";
 
@@ -55,7 +56,7 @@ const READY_TIMEOUT_MS = 3500;
 
 /** Synchronous answer for a remount: a face that was ready once is shown immediately. */
 export function knownFontState(font: FontEntry): FontReadyState {
-  if (font.source === "local") return "ready";
+  if (font.source === "local" || font.source === "system") return "ready";
   if (readyFamilies.has(font.cssFamily)) return "ready";
   if (failedFamilies.has(font.cssFamily)) return "failed";
   return "loading";
@@ -78,7 +79,7 @@ export async function ensureFontReady(
 
   const attempt = (async (): Promise<FontReadyState> => {
     await loadRemoteFont(font);
-    const spec = `${italic ? "italic " : ""}${weight} 1em "${font.cssFamily}"`;
+    const spec = `${italic ? "italic " : ""}${weight} 1em ${quoteFamily(font.cssFamily)}`;
     try {
       const sample = typeof text === "function" ? text() : text;
       const faces = await document.fonts.load(spec, sample.slice(0, 120) || "Aa");

@@ -1,4 +1,10 @@
 import type { FontCategory, FontEntry } from "../types";
+import {
+  readStoredFontFiles,
+  readStoredSystemFonts,
+  type StoredFontFile,
+  type StoredSystemFont,
+} from "./localFontStore";
 import { parseSfntMetadata } from "./opentype";
 
 const FONT_EXT_RE = /\.(ttf|otf|woff2?)$/i;
@@ -19,6 +25,33 @@ declare global {
 }
 
 const systemFontBlobs = new Map<string, () => Promise<Blob>>();
+/** The faces added to the document, by font id and then by file, so they can go again. */
+const registeredFaces = new Map<string, Map<string, FontFace>>();
+
+function registerFace(fontId: string, key: string, face: FontFace): void {
+  let faces = registeredFaces.get(fontId);
+  if (!faces) {
+    faces = new Map();
+    registeredFaces.set(fontId, faces);
+  }
+  const previous = faces.get(key);
+  if (previous) document.fonts.delete(previous);
+  faces.set(key, face);
+  document.fonts.add(face);
+}
+
+/**
+ * Forgets a local font's faces now and returns the step that takes them out of the
+ * document, so the caller can let the font's exit play in its own face first.
+ */
+export function releaseLocalFont(fontId: string): () => void {
+  const faces = Array.from(registeredFaces.get(fontId)?.values() ?? []);
+  registeredFaces.delete(fontId);
+  systemFontBlobs.delete(fontId);
+  return () => {
+    for (const face of faces) document.fonts.delete(face);
+  };
+}
 
 function hashString(input: string): string {
   let h = 2166136261;
@@ -228,6 +261,8 @@ export async function ingestLocalFontFiles(
 ): Promise<{
   entries: FontEntry[];
   failed: string[];
+  /** What to keep so these fonts can be loaded again after a reload. */
+  files: StoredFontFile[];
 }> {
   const files = Array.from(rawFiles).filter((f) => FONT_EXT_RE.test(f.name));
   const grouped = new Map<
@@ -239,10 +274,10 @@ export async function ingestLocalFontFiles(
       styles: Set<string>;
       features: Set<string>;
       isVariable: boolean;
-      fileCount: number;
     }
   >();
   const failed: string[] = [];
+  const stored: StoredFontFile[] = [];
 
   for (const file of files) {
     try {
@@ -271,7 +306,16 @@ export async function ingestLocalFontFiles(
         style,
       });
       await face.load();
-      document.fonts.add(face);
+      const fontId = `local:file:${slug}`;
+      const key = `${fontId}|${file.name}|${buffer.byteLength}`;
+      registerFace(fontId, key, face);
+      stored.push({
+        key,
+        fontId,
+        fileName: file.name,
+        data: buffer,
+        addedAt: Date.now() + stored.length,
+      });
 
       let group = grouped.get(slug);
       if (!group) {
@@ -282,7 +326,6 @@ export async function ingestLocalFontFiles(
           styles: new Set(),
           features: new Set(),
           isVariable: false,
-          fileCount: 0,
         };
         grouped.set(slug, group);
       }
@@ -301,7 +344,6 @@ export async function ingestLocalFontFiles(
         group.weights.add(fallbackWeight);
       }
       group.styles.add(style);
-      group.fileCount += 1;
       for (const feat of sfnt.features) {
         group.features.add(feat);
       }
@@ -326,15 +368,20 @@ export async function ingestLocalFontFiles(
       detectedFeatures: Array.from(group.features).sort((a, b) =>
         a.localeCompare(b),
       ),
-      fileCount: group.fileCount,
+      // Every distinct file of the family, earlier uploads included.
+      fileCount: registeredFaces.get(`local:file:${slug}`)?.size ?? 0,
       localOrigin: "file",
     });
   }
 
-  return { entries, failed };
+  return { entries, failed, files: stored };
 }
 
-export async function importSystemFonts(): Promise<FontEntry[]> {
+/** `only` limits the scan to these font ids: reconnecting the ones imported before. */
+export async function importSystemFonts(only?: Set<string>): Promise<{
+  entries: FontEntry[];
+  records: StoredSystemFont[];
+}> {
   if (!window.queryLocalFonts) {
     throw new Error(
       "Local Font Access API is only available in Chromium browsers on localhost or HTTPS.",
@@ -349,13 +396,13 @@ export async function importSystemFonts(): Promise<FontEntry[]> {
       cssFamily: string;
       weights: Set<number>;
       styles: Set<string>;
-      firstPostscript: string;
-      fileCount: number;
+      postscriptNames: string[];
     }
   >();
 
   for (const fd of systemFaces) {
     const slug = makeFamilySlug(fd.family);
+    if (only && !only.has(`local:sys:${slug}`)) continue;
     const cssFamily = `typediff-sys-${slug}`;
     const weight = inferWeightFromStyle(fd.style);
     const italic = inferItalicFromStyle(fd.style);
@@ -366,7 +413,7 @@ export async function importSystemFonts(): Promise<FontEntry[]> {
       weight: String(weight),
       style,
     });
-    document.fonts.add(face);
+    registerFace(`local:sys:${slug}`, fd.postscriptName, face);
 
     let group = grouped.get(slug);
     if (!group) {
@@ -375,15 +422,14 @@ export async function importSystemFonts(): Promise<FontEntry[]> {
         cssFamily,
         weights: new Set(),
         styles: new Set(),
-        firstPostscript: fd.postscriptName,
-        fileCount: 0,
+        postscriptNames: [],
       };
       grouped.set(slug, group);
       systemFontBlobs.set(`local:sys:${slug}`, () => fd.blob());
     }
     group.weights.add(weight);
     group.styles.add(style);
-    group.fileCount += 1;
+    group.postscriptNames.push(fd.postscriptName);
   }
 
   const entries: FontEntry[] = [];
@@ -399,24 +445,57 @@ export async function importSystemFonts(): Promise<FontEntry[]> {
       styles: Array.from(group.styles),
       isVariable: false,
       commercialStatus: "verify",
-      fileCount: group.fileCount,
+      fileCount: group.postscriptNames.length,
       localOrigin: "system",
     });
   }
   entries.sort((a, b) => a.familyName.localeCompare(b.familyName));
-  return entries;
+  const records = Array.from(grouped, ([slug, group]) => ({
+    fontId: `local:sys:${slug}`,
+    familyName: group.familyName,
+    postscriptNames: group.postscriptNames,
+  }));
+  return { entries, records };
 }
 
-export async function inspectSystemFontFeatures(
-  fontId: string,
-): Promise<string[] | undefined> {
-  const loader = systemFontBlobs.get(fontId);
-  if (!loader) return undefined;
+/** Whether the user's earlier consent still stands; querying it never prompts. */
+async function mayQuerySystemFonts(): Promise<boolean> {
+  if (!isLocalFontAccessSupported()) return false;
   try {
-    const blob = await loader();
-    const buf = await blob.arrayBuffer();
-    return parseSfntMetadata(buf).features;
+    const status = await navigator.permissions.query({
+      name: "local-fonts" as PermissionName,
+    });
+    return status.state === "granted";
   } catch {
-    return undefined;
+    return false;
   }
+}
+
+/**
+ * Loads what earlier visits kept. System fonts come back only while permission is still
+ * granted; otherwise `system` lists them for the user to reconnect. Throws when the
+ * browser's storage cannot be read at all.
+ */
+export async function restoreLocalFonts(): Promise<{
+  entries: FontEntry[];
+  system: StoredSystemFont[];
+  failed: string[];
+}> {
+  const [files, system] = await Promise.all([
+    readStoredFontFiles(),
+    readStoredSystemFonts(),
+  ]);
+  const fromFiles = await ingestLocalFontFiles(
+    files.map((f) => new File([f.data], f.fileName)),
+  );
+  let entries = fromFiles.entries;
+  if (system.length > 0 && (await mayQuerySystemFonts())) {
+    try {
+      const found = await importSystemFonts(new Set(system.map((f) => f.fontId)));
+      entries = [...entries, ...found.entries];
+    } catch {
+      // Still listed as disconnected.
+    }
+  }
+  return { entries, system, failed: fromFiles.failed };
 }

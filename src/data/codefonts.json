@@ -1,0 +1,34 @@
+[
+  {
+    "slug": "hack",
+    "name": "Hack",
+    "license": "MIT AND Bitstream-Vera",
+    "homepage": "https://sourcefoundry.org/hack/",
+    "faces": [
+      { "weight": 400, "style": "normal", "url": "https://cdn.jsdelivr.net/npm/hack-font@3.3.0/build/web/fonts/hack-regular.woff2" },
+      { "weight": 400, "style": "italic", "url": "https://cdn.jsdelivr.net/npm/hack-font@3.3.0/build/web/fonts/hack-italic.woff2" },
+      { "weight": 700, "style": "normal", "url": "https://cdn.jsdelivr.net/npm/hack-font@3.3.0/build/web/fonts/hack-bold.woff2" },
+      { "weight": 700, "style": "italic", "url": "https://cdn.jsdelivr.net/npm/hack-font@3.3.0/build/web/fonts/hack-bolditalic.woff2" }
+    ]
+  },
+  {
+    "slug": "0xproto",
+    "name": "0xProto",
+    "license": "OFL-1.1",
+    "homepage": "https://github.com/0xType/0xProto",
+    "faces": [
+      { "weight": 400, "style": "normal", "url": "https://cdn.jsdelivr.net/gh/0xType/0xProto@2.502/fonts/0xProto-Regular.woff2" },
+      { "weight": 400, "style": "italic", "url": "https://cdn.jsdelivr.net/gh/0xType/0xProto@2.502/fonts/0xProto-Italic.woff2" },
+      { "weight": 700, "style": "normal", "url": "https://cdn.jsdelivr.net/gh/0xType/0xProto@2.502/fonts/0xProto-Bold.woff2" }
+    ]
+  },
+  {
+    "slug": "departure-mono",
+    "name": "Departure Mono",
+    "license": "OFL-1.1",
+    "homepage": "https://departuremono.com",
+    "faces": [
+      { "weight": 400, "style": "normal", "url": "https://cdn.jsdelivr.net/gh/rektdeckard/departure-mono@1.500/public/assets/DepartureMono-Regular.woff2" }
+    ]
+  }
+]

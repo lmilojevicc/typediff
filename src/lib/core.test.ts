@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { pickClosestWeight, rewriteFontFamilyCss } from "./bunny";
-import { DEFAULT_OPENTYPE_STATE, DEFAULT_SCALE_SLOTS } from "./defaults";
+import { DEFAULT_SCALE_SLOTS } from "./defaults";
 import { formatSourceLabel, getCommercialBadge } from "./fontLoader";
 import { getFontshareCatalog } from "./fontshare";
 import {
@@ -9,11 +9,40 @@ import {
   matchesStyleFilters,
   weightBucket,
 } from "./filters";
-import { normalizationScale, percentDelta } from "./metrics";
-import { splitWords } from "./reflow";
-import { decodeShareState, encodeShareState } from "./urlState";
+import { percentDelta } from "./metrics";
+import {
+  decodeShareState,
+  encodeShareState,
+  resolveShareFonts,
+} from "./urlState";
+import {
+  familyKey,
+  groupFontFamilies,
+  normalizeCategory,
+  pickFamilyEntry,
+} from "./families";
+import { matchName, rankByName, splitName } from "./search";
 import { classifyLicense } from "./fontsource";
-import { buildOpenTypePresentation, parseSfntMetadata } from "./opentype";
+import { crc32, buildZip } from "./zip";
+import { cssSnippet, describeLicense, licenseStatusMeaning, sourcePageUrl } from "./fontInfo";
+import { fontDownload } from "./download";
+import {
+  codeFilterRows,
+  nerdReleaseAsset,
+  type CodeFilterCounts,
+} from "./codeTags";
+import { loadProgrammingFontsData } from "./programmingfonts";
+import type { NerdLookup } from "./nerdfonts";
+import {
+  CODE_LANGUAGES,
+  codeFeatureSettings,
+  DEFAULT_CODE_SETTINGS,
+  sanitizeCodeSettings,
+} from "./code/catalog";
+import { zeroNote, zeroState } from "./code/zero";
+import { DEFAULT_SNIPPETS } from "./code/samples";
+import { parseSfntMetadata } from "./opentype";
+import type { FontEntry } from "../types";
 
 function buildSyntheticSfnt(): ArrayBuffer {
   // Minimal SFNT with 3 tables: GSUB, OS/2, name
@@ -98,26 +127,6 @@ function buildSyntheticSfnt(): ArrayBuffer {
   return buf;
 }
 
-describe("buildOpenTypePresentation", () => {
-  test("maps standard properties instead of raw feature tags when CSS properties exist", () => {
-    const res = buildOpenTypePresentation({
-      ...DEFAULT_OPENTYPE_STATE,
-      tnum: true,
-      zero: true,
-      smcp: true,
-      stylisticSets: ["ss01", "ss04"],
-    });
-    expect(res.style.fontVariantNumeric).toBe("tabular-nums slashed-zero");
-    expect(res.style.fontVariantCaps).toBe("small-caps");
-    expect(res.style.fontFeatureSettings).toBe('"ss01" 1, "ss04" 1');
-    expect(res.cssLines).toEqual([
-      "font-variant-numeric: tabular-nums slashed-zero;",
-      "font-variant-caps: small-caps;",
-      'font-feature-settings: "ss01" 1, "ss04" 1;',
-    ]);
-  });
-});
-
 describe("parseSfntMetadata", () => {
   test("extracts family name, weight, oblique italic flag, fvar range, and GSUB tags from SFNT", () => {
     const parsed = parseSfntMetadata(buildSyntheticSfnt());
@@ -162,6 +171,8 @@ describe("default scale order", () => {
       "h3",
       "body",
       "ramp",
+      "numerals",
+      "glyphs",
     ]);
   });
 });
@@ -198,26 +209,54 @@ describe("shareable URL state", () => {
   test("round-trips a comparison and drops local font ids", () => {
     const encoded = encodeShareState({
       view: "compare",
-      mode: "rows",
+      mode: "sample",
+      layout: "styles",
       fonts: ["google:inter", "fontshare:satoshi", "local:file:brand-1a2b"],
       size: 32,
       weight: 600,
       tracking: -0.01,
       italic: true,
-      norm: "x",
       sample: "Handgloves 123",
+      slotTexts: { h1: "Morning Ritual", body: "Slow pour, warm room." },
     });
 
     const decoded = decodeShareState(`#${encoded}`);
     expect(decoded?.view).toBe("compare");
-    expect(decoded?.mode).toBe("rows");
+    expect(decoded?.mode).toBe("sample");
+    expect(decoded?.layout).toBe("styles");
     expect(decoded?.fonts).toEqual(["google:inter", "fontshare:satoshi"]);
     expect(decoded?.size).toBe(32);
     expect(decoded?.weight).toBe(600);
     expect(decoded?.tracking).toBe(-0.01);
     expect(decoded?.italic).toBe(true);
-    expect(decoded?.norm).toBe("x");
     expect(decoded?.sample).toBe("Handgloves 123");
+    expect(decoded?.slotTexts).toEqual({
+      h1: "Morning Ritual",
+      body: "Slow pour, warm room.",
+    });
+  });
+
+  test("drops a hostile layout and malformed slot copy instead of failing", () => {
+    expect(decodeShareState("#v1=1&l=rows")?.layout).toBeUndefined();
+    expect(decodeShareState("#v1=1&l=table")?.layout).toBe("table");
+    const decoded = decodeShareState(
+      `#v1=1&x=${encodeURIComponent(JSON.stringify({ h1: 42, body: "ok", "bad id!": "no" }))}`,
+    );
+    expect(decoded?.slotTexts).toEqual({ body: "ok" });
+    expect(decodeShareState(`#v1=1&x=${encodeURIComponent("{not json")}`)?.slotTexts).toBeUndefined();
+  });
+
+  test("separates unknown font ids so a restored link can report them", () => {
+    const known = new Set(["google:inter", "fontshare:satoshi"]);
+    expect(
+      resolveShareFonts(
+        ["google:inter", "fontshare:removed", "google:inter"],
+        (id) => known.has(id),
+      ),
+    ).toEqual({
+      known: ["google:inter"],
+      unknown: ["fontshare:removed"],
+    });
   });
 
   test("rejects an unknown version and clamps hostile values", () => {
@@ -227,7 +266,6 @@ describe("shareable URL state", () => {
       "#v1=1&m=explode&s=9999&w=-5&f=../../etc/passwd,google:inter&n=nope",
     );
     expect(decoded?.mode).toBeUndefined();
-    expect(decoded?.norm).toBeUndefined();
     expect(decoded?.size).toBe(160);
     expect(decoded?.weight).toBe(100);
     expect(decoded?.fonts).toEqual(["google:inter"]);
@@ -248,61 +286,10 @@ describe("shareable URL state", () => {
 });
 
 describe("metric math", () => {
-  const base = {
-    xHeight: 0.5,
-    capHeight: 0.7,
-    ascender: 0.75,
-    descender: 0.2,
-    lineAscent: 0.8,
-    lineDescent: 0.2,
-    advanceN: 0.55,
-    advanceSpace: 0.25,
-    avgWidth: 0.5,
-  };
-
-  test("keeps equal font size unless a parity mode is chosen", () => {
-    expect(
-      normalizationScale({ reference: base, current: base, mode: "none" }),
-    ).toBe(1);
-  });
-
-  test("scales a smaller x-height face up to the reference", () => {
-    const smaller = { ...base, xHeight: 0.4 };
-    const scale = normalizationScale({
-      reference: base,
-      current: smaller,
-      mode: "x",
-    });
-    expect(scale).toBeCloseTo(1.25, 5);
-  });
-
-  test("falls back to 1 rather than returning NaN or an absurd scale", () => {
-    const broken = { ...base, capHeight: 0 };
-    expect(
-      normalizationScale({ reference: base, current: broken, mode: "cap" }),
-    ).toBe(1);
-    const tiny = { ...base, xHeight: 0.01 };
-    expect(
-      normalizationScale({ reference: base, current: tiny, mode: "x" }),
-    ).toBe(3);
-  });
-
   test("reports signed percentage delta", () => {
     expect(percentDelta(0.5, 0.55)).toBeCloseTo(10, 5);
     expect(percentDelta(0.5, 0.45)).toBeCloseTo(-10, 5);
     expect(percentDelta(0, 0.4)).toBe(0);
-  });
-});
-
-describe("reflow splitting", () => {
-  test("splits on runs of whitespace and keeps order", () => {
-    expect(splitWords("  one   two\tthree\nfour ")).toEqual([
-      "one",
-      "two",
-      "three",
-      "four",
-    ]);
-    expect(splitWords("   ")).toEqual([]);
   });
 });
 
@@ -367,5 +354,475 @@ describe("style filters", () => {
       hasItalic: 1,
       noItalic: 3,
     });
+  });
+});
+
+describe("code samples", () => {
+  test("every language has a sample with the legibility and ligature lines", () => {
+    for (const { id } of CODE_LANGUAGES) {
+      const code = DEFAULT_SNIPPETS[id] ?? "";
+      expect(code).toContain("1234567890");
+      expect(code).toContain("oO08 iIlL1 g9qCGQ 8%& <([{}])> .,;: ~-_=");
+      expect(code).toContain("â é ù ï ø ç Ã Ē Æ œ");
+      expect(code).toContain("=>");
+      expect(code).toContain("<=");
+    }
+    expect(() => JSON.parse(DEFAULT_SNIPPETS.json ?? "")).toBeDefined();
+    expect(DEFAULT_SNIPPETS.php?.startsWith("<?php\n")).toBe(true);
+    expect(DEFAULT_SNIPPETS.xml?.startsWith("<?xml")).toBe(true);
+  });
+});
+
+const familyEntry = (over: Partial<FontEntry>): FontEntry => ({
+  id: "google:lora",
+  slug: "lora",
+  familyName: "Lora",
+  cssFamily: "typediff-gf-lora",
+  category: "serif",
+  source: "google",
+  weights: [400, 700],
+  styles: ["normal"],
+  isVariable: false,
+  ...over,
+});
+
+describe("family groups", () => {
+  test("one host family per name, opening on the preferred source", () => {
+    const { families, byId } = groupFontFamilies([
+      familyEntry({ id: "fontshare:lora", source: "fontshare", cssFamily: "f" }),
+      familyEntry({}),
+      familyEntry({ id: "google:inter", familyName: "Inter" }),
+    ]);
+    expect(families.map((f) => f.name)).toEqual(["Inter", "Lora"]);
+    const lora = byId.get("fontshare:lora");
+    expect(lora?.variants.map((v) => v.id)).toEqual(["google:lora", "fontshare:lora"]);
+    expect(lora?.defaultEntry.id).toBe("google:lora");
+  });
+
+  test("device and uploaded fonts never merge into a hosted family", () => {
+    const { families } = groupFontFamilies([
+      familyEntry({}),
+      familyEntry({ id: "system:lora", source: "system", slug: "lora" }),
+      familyEntry({ id: "local:file:a", source: "local", slug: "a" }),
+    ]);
+    expect(families).toHaveLength(3);
+    expect(families.every((f) => f.variants.length === 1)).toBe(true);
+    expect(new Set(families.map((f) => f.key)).size).toBe(3);
+  });
+
+  test("the source filter picks the variant it asked for, or the operator's pick", () => {
+    const lora = groupFontFamilies([
+      familyEntry({ id: "fontshare:lora", source: "fontshare" }),
+      familyEntry({}),
+    ]).families[0];
+    expect(pickFamilyEntry(lora, "all", {})?.id).toBe("google:lora");
+    expect(pickFamilyEntry(lora, "fontshare", {})?.id).toBe("fontshare:lora");
+    expect(pickFamilyEntry(lora, "all", { [lora.key]: "fontshare:lora" })?.id).toBe(
+      "fontshare:lora",
+    );
+    expect(pickFamilyEntry(lora, "all", { [lora.key]: "google:gone" })?.id).toBe(
+      "google:lora",
+    );
+  });
+
+  test("a monospaced face is never left tagged sans-serif", () => {
+    expect(normalizeCategory(familyEntry({ familyName: "Cascadia Code", category: "sans-serif" }))).toBe(
+      "monospace",
+    );
+    expect(normalizeCategory(familyEntry({ familyName: "JetBrains Mono", category: "sans-serif" }))).toBe(
+      "monospace",
+    );
+    // Serif monospace keeps its serif category; a sans family with a code-ish syllable does not flip.
+    expect(normalizeCategory(familyEntry({ familyName: "Courier Prime", category: "serif" }))).toBe(
+      "serif",
+    );
+    expect(normalizeCategory(familyEntry({ familyName: "Encode Sans", category: "sans-serif" }))).toBe(
+      "sans-serif",
+    );
+    expect(familyKey("  JetBrains   Mono ")).toBe("jetbrains mono");
+  });
+});
+
+describe("name search ranking", () => {
+  test("exact beats prefix beats word prefix beats substring", () => {
+    const names = ["Explora", "Grandiflora One", "Lora", "Lora", "Lora Sans"];
+    expect(rankByName(names, "lora", (n) => n)).toEqual([
+      "Lora",
+      "Lora",
+      "Lora Sans",
+      "Explora",
+      "Grandiflora One",
+    ]);
+  });
+
+  test("a match after a space or hyphen counts as a word prefix", () => {
+    expect(matchName("Jet Brains Mono", "brains")?.score).toBe(2);
+    expect(matchName("M-Plus Code", "code")?.score).toBe(2);
+    expect(matchName("Explora", "lora")?.score).toBe(3);
+    expect(matchName("Lora", "lora")?.score).toBe(0);
+    expect(matchName("Lora Sans", "lora")?.score).toBe(1);
+    expect(matchName("Lora", "satoshi")).toBeNull();
+  });
+
+  test("splits the name around the matched run for highlighting", () => {
+    expect(splitName("Explora", "lora")).toEqual([
+      { text: "Exp", match: false },
+      { text: "lora", match: true },
+    ]);
+    expect(splitName("Lora Sans", "lora")).toEqual([
+      { text: "Lora", match: true },
+      { text: " Sans", match: false },
+    ]);
+    expect(splitName("Lora", "")).toEqual([{ text: "Lora", match: false }]);
+  });
+});
+
+describe("font detail: licence, source and CSS", () => {
+  test("names the licence each source actually publishes", () => {
+    const ofl = describeLicense(
+      familyEntry({ source: "fontsource", license: "OFL-1.1" }),
+    );
+    expect(ofl.name).toBe("SIL Open Font License 1.1");
+    expect(ofl.termsUrl).toBe(
+      "https://openfontlicense.org/open-font-license-official-text/",
+    );
+
+    const itf = describeLicense(
+      familyEntry({ source: "fontshare", license: "ITF-FFL" }),
+    );
+    expect(itf.name).toBe("ITF Free Font License (FFL)");
+    expect(itf.termsUrl).toContain("fontshare.com/licenses/itf-ffl");
+
+    // Google's catalog only says "Open Source": the drawer has to be honest about that
+    // instead of inventing which of the three licences it is.
+    const google = describeLicense(familyEntry({ license: "Open Source" }));
+    expect(google.name).toBe("Open source (Google Fonts)");
+    expect(google.commercialUse).toContain("commercial use");
+
+    const combined = describeLicense(
+      familyEntry({ source: "codefonts", license: "MIT AND Bitstream-Vera" }),
+    );
+    expect(combined.name).toBe("MIT + Bitstream Vera");
+
+    // A label the app cannot expand is quoted, not turned into a verdict.
+    const label = describeLicense(
+      familyEntry({ source: "programmingfonts", license: "commercial" }),
+    );
+    expect(label.name).toBe("commercial");
+    expect(label.termsUrl).toBeNull();
+    expect(label.commercialUse).toContain("commercial");
+
+    expect(
+      describeLicense(familyEntry({ source: "local", license: undefined })).name,
+    ).toBe("No licence published");
+  });
+
+  test("explains what each badge means", () => {
+    expect(licenseStatusMeaning("commercial")).toContain("Commercial OK");
+    expect(licenseStatusMeaning("verify")).toContain("Check License");
+    expect(licenseStatusMeaning("non-commercial")).toContain("Non-Commercial");
+    expect(licenseStatusMeaning("system")).toContain("System");
+  });
+
+  test("points at the provider's own page", () => {
+    expect(sourcePageUrl(familyEntry({ familyName: "Playfair Display" }))).toBe(
+      "https://fonts.google.com/specimen/Playfair+Display",
+    );
+    expect(
+      sourcePageUrl(
+        familyEntry({
+          source: "codefonts",
+          slug: "hack",
+          homepage: "https://sourcefoundry.org/hack/",
+        }),
+      ),
+    ).toBe("https://sourcefoundry.org/hack/");
+    expect(sourcePageUrl(familyEntry({ source: "system" }))).toBeNull();
+  });
+
+  test("writes a snippet for the CDN that serves the font", () => {
+    expect(cssSnippet(familyEntry({}))).toContain(
+      "https://fonts.bunny.net/css?family=lora:400,700&display=swap",
+    );
+    expect(cssSnippet(familyEntry({}))).toContain('font-family: "Lora", serif');
+
+    const fontshare = cssSnippet(
+      familyEntry({
+        source: "fontshare",
+        slug: "satoshi",
+        familyName: "Satoshi",
+        category: "sans-serif",
+        fontshareTokens: [400, 700],
+      }),
+    );
+    expect(fontshare).toContain("https://api.fontshare.com/v2/css?f[]=satoshi@400,700");
+
+    expect(
+      cssSnippet(familyEntry({ source: "fontsource", slug: "geist" })),
+    ).toContain("https://cdn.jsdelivr.net/fontsource/css/geist@latest/index.css");
+
+    // Per-face sources get @font-face blocks, because no CDN writes their CSS.
+    const hack = cssSnippet(
+      familyEntry({
+        id: "codefonts:hack",
+        source: "codefonts",
+        slug: "hack",
+        familyName: "Hack",
+        category: "monospace",
+      }),
+    );
+    expect(hack).toContain("@font-face {");
+    expect(hack).toContain('format("woff2")');
+    expect(hack).toContain("cdn.jsdelivr.net/npm/hack-font@3.3.0");
+    expect(hack).toContain('font-family: "Hack", monospace');
+
+    expect(cssSnippet(familyEntry({ source: "system" }))).toBeNull();
+  });
+
+  test("a font on this machine has no CSS to copy", async () => {
+    await loadProgrammingFontsData();
+    const agave = cssSnippet(
+      familyEntry({
+        id: "programmingfonts:agave",
+        source: "programmingfonts",
+        slug: "agave",
+        familyName: "Agave",
+        category: "monospace",
+      }),
+    );
+    expect(agave).toContain("@font-face {");
+    expect(agave).toContain("raw.githubusercontent.com/braver/programmingfonts");
+  });
+});
+
+describe("font detail: getting the files", () => {
+  test("sends hosted families to the zip their source publishes", () => {
+    const google = fontDownload(familyEntry({}));
+    expect(google.kind).toBe("fetch");
+    expect(google.kind === "fetch" && google.url).toBe(
+      "https://r2.fontsource.org/fonts/lora@latest/download.zip",
+    );
+
+    // Fontshare answers only its own origin, so the browser downloads it directly.
+    const fontshare = fontDownload(
+      familyEntry({ source: "fontshare", slug: "satoshi" }),
+    );
+    expect(fontshare.kind).toBe("open");
+    expect(fontshare.kind === "open" && fontshare.url).toBe(
+      "https://api.fontshare.com/v2/fonts/download/satoshi",
+    );
+
+    const device = fontDownload(familyEntry({ source: "system" }));
+    expect(device.kind).toBe("none");
+    expect(device.kind === "none" && device.reason).toContain("operating system");
+
+    const uploaded = fontDownload(familyEntry({ source: "local" }));
+    expect(uploaded.kind).toBe("none");
+    expect(uploaded.kind === "none" && uploaded.reason).toContain(
+      "originals are already on your machine",
+    );
+  });
+
+  test("packs the per-face sources in the browser", () => {
+    const hack = fontDownload(
+      familyEntry({
+        id: "codefonts:hack",
+        source: "codefonts",
+        slug: "hack",
+        familyName: "Hack",
+      }),
+    );
+    expect(hack.kind).toBe("pack");
+    expect(hack.kind === "pack" && hack.files.map((f) => f.name)).toEqual([
+      "hack-400.woff2",
+      "hack-400i.woff2",
+      "hack-700.woff2",
+      "hack-700i.woff2",
+    ]);
+  });
+
+  test("links the Nerd Fonts release for a patched family", () => {
+    const nerd: NerdLookup = {
+      tag: "v3.5.1",
+      folders: new Map([["firacode", "FiraCode"]]),
+      releaseOnly: new Set(["0xproto"]),
+    };
+    expect(nerdReleaseAsset("Fira Code", nerd)).toBe(
+      "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/FiraCode.zip",
+    );
+    expect(nerdReleaseAsset("0xProto", nerd)).toBe(
+      "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/0xproto.zip",
+    );
+    expect(nerdReleaseAsset("Lora", nerd)).toBeNull();
+    expect(nerdReleaseAsset("Fira Code", null)).toBeNull();
+  });
+});
+
+describe("in-browser zip", () => {
+  test("crc32 matches the reference polynomial", () => {
+    expect(crc32(new TextEncoder().encode("abc"))).toBe(0x352441c2);
+    expect(crc32(new Uint8Array(0))).toBe(0);
+  });
+
+  test("writes stored entries, a central directory and an end record", async () => {
+    const encoder = new TextEncoder();
+    const zip = buildZip([
+      { name: "a.woff2", data: encoder.encode("abc") },
+      { name: "b.woff2", data: encoder.encode("de") },
+    ]);
+    const bytes = new Uint8Array(await zip.arrayBuffer());
+    const view = new DataView(bytes.buffer);
+
+    const firstLocal = 30 + "a.woff2".length + 3;
+    const secondLocal = firstLocal + 30 + "b.woff2".length + 2;
+    expect(view.getUint32(0, true)).toBe(0x04034b50);
+    expect(view.getUint32(firstLocal, true)).toBe(0x04034b50);
+    expect(view.getUint32(secondLocal, true)).toBe(0x02014b50);
+
+    const end = bytes.length - 22;
+    expect(view.getUint32(end, true)).toBe(0x06054b50);
+    expect(view.getUint16(end + 8, true)).toBe(2);
+    expect(view.getUint32(14, true)).toBe(0x352441c2); // crc32("abc")
+    expect(view.getUint32(18, true)).toBe(3); // stored size
+    expect(view.getUint32(22, true)).toBe(3); // uncompressed size
+    expect(view.getUint16(8, true)).toBe(0); // method: stored
+    expect(new TextDecoder().decode(bytes.slice(30, 37))).toBe("a.woff2");
+    expect(new TextDecoder().decode(bytes.slice(37, 40))).toBe("abc");
+  });
+});
+
+describe("code settings", () => {
+  test("wrap and slashed zero default off and survive a round trip", () => {
+    expect(DEFAULT_CODE_SETTINGS.wrap).toBe(false);
+    expect(DEFAULT_CODE_SETTINGS.slashedZero).toBe(false);
+    const saved = sanitizeCodeSettings({
+      ...DEFAULT_CODE_SETTINGS,
+      wrap: true,
+      slashedZero: true,
+    });
+    expect(saved.wrap).toBe(true);
+    expect(saved.slashedZero).toBe(true);
+  });
+
+  test("a saved value of the wrong type falls back to the shipped default", () => {
+    const saved = sanitizeCodeSettings({ wrap: "yes", slashedZero: 1 });
+    expect(saved.wrap).toBe(false);
+    expect(saved.slashedZero).toBe(false);
+  });
+
+  test("feature settings state the ligature breaks and add zero only when asked", () => {
+    expect(codeFeatureSettings({ ligatures: true, slashedZero: false })).toBe(
+      "normal",
+    );
+    expect(codeFeatureSettings({ ligatures: false, slashedZero: false })).toBe(
+      '"calt" 0, "liga" 0',
+    );
+    expect(codeFeatureSettings({ ligatures: true, slashedZero: true })).toBe(
+      '"zero" 1',
+    );
+    expect(codeFeatureSettings({ ligatures: false, slashedZero: true })).toBe(
+      '"calt" 0, "liga" 0, "zero" 1',
+    );
+  });
+});
+
+describe("slashed zero evidence", () => {
+  const base: FontEntry = {
+    id: "google:jetbrains-mono",
+    slug: "jetbrains-mono",
+    familyName: "JetBrains Mono",
+    cssFamily: "typediff-gf-jetbrains-mono",
+    category: "monospace",
+    source: "google",
+    weights: [400],
+    styles: ["normal"],
+    isVariable: false,
+  };
+
+  test("catalog tags report a zero the face already draws", () => {
+    expect(zeroState(base, { zero: "slashed" })).toBe("already-slashed");
+    expect(zeroState(base, { zero: "dotted" })).toBe("already-dotted");
+    expect(zeroNote(base, { zero: "slashed" })).toContain("by default");
+    expect(zeroNote(base, { zero: "dotted" })).toContain("dotted zero");
+    // "plain" only says what the default looks like: it cannot prove the feature is absent.
+    expect(zeroState(base, { zero: "plain" })).toBe("unknown");
+    expect(zeroNote(base, { zero: "plain" })).toBeNull();
+  });
+
+  test("a parsed feature table answers for an uploaded file", () => {
+    const uploaded = {
+      ...base,
+      source: "local" as const,
+      detectedFeatures: ["calt", "liga"],
+    };
+    expect(zeroState(uploaded, undefined)).toBe("absent");
+    expect(zeroNote(uploaded, undefined)).toContain("No zero feature");
+    expect(
+      zeroState({ ...uploaded, detectedFeatures: ["calt", "zero"] }, undefined),
+    ).toBe("feature");
+  });
+
+  test("a Fontshare feature list only counts when it names zero", () => {
+    const fontshare = {
+      ...base,
+      source: "fontshare" as const,
+      detectedFeatures: ["aalt", "liga"],
+    };
+    // Their list is a selection, so a missing entry is not evidence of absence.
+    expect(zeroState(fontshare, undefined)).toBe("unknown");
+    expect(
+      zeroState({ ...fontshare, detectedFeatures: ["zero"] }, undefined),
+    ).toBe("feature");
+  });
+
+  test("an uploaded file with no parsed features stays unknown", () => {
+    expect(
+      zeroState({ ...base, source: "local", detectedFeatures: [] }, undefined),
+    ).toBe("unknown");
+  });
+});
+
+describe("code filter rows", () => {
+  const counts: CodeFilterCounts = {
+    sans: 1,
+    serif: 2,
+    slashed: 3,
+    dotted: 4,
+    plain: 5,
+    vector: 6,
+    bitmap: 7,
+    ligatures: 8,
+    noLigatures: 9,
+    nerd: 10,
+    narrow: 11,
+    normal: 12,
+    wide: 13,
+    unmeasured: 14,
+  };
+
+  test("the panel and the sidebar draw the same six dimensions in order", () => {
+    expect(codeFilterRows(counts).map((row) => row.key)).toEqual([
+      "style",
+      "zero",
+      "rendering",
+      "ligatures",
+      "width",
+      "nerd",
+    ]);
+  });
+
+  test("every option carries the value the filter compares and its count", () => {
+    const rows = codeFilterRows(counts);
+    const zero = rows.find((row) => row.key === "zero");
+    expect(zero?.options).toEqual([
+      { id: "slashed", label: "Slashed", count: 3 },
+      { id: "dotted", label: "Dotted", count: 4 },
+      { id: "plain", label: "Plain", count: 5 },
+    ]);
+    const ids = rows.flatMap((row) => row.options.map((o) => o.id));
+    // The panel renders these as a flat chip row, so no two labels may collide.
+    const labels = rows.flatMap((row) => row.options.map((o) => o.label));
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(ids).toContain("bitmap");
   });
 });

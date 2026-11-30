@@ -1,0 +1,603 @@
+import type { JSX } from "preact";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { pickClosestWeight } from "../lib/bunny";
+import { formatSourceLabel } from "../lib/fontLoader";
+import { ensureFontReady, knownFontState } from "../lib/fontReady";
+import { MOTION } from "../lib/motion";
+import { useFlipList } from "../lib/useFlip";
+import type { AnimatedItem } from "../lib/usePresence";
+import { useAnimatedList, useHeightPresence } from "../lib/usePresence";
+import { useSortableList } from "../lib/useSortable";
+import type { CompareColumnOverride, FontEntry, ScaleSlot } from "../types";
+import { CheckIcon, CloseIcon, DropIcon, GripIcon, PinIcon } from "./Icons";
+import { SampleField } from "./SampleField";
+import { pickSampleWeights, slotTextStyle } from "./ScalePreview";
+import { SlotLabel } from "./SlotSettings";
+import { SpecimenSkeleton } from "./SpecimenSkeleton";
+
+/**
+ * One row per font, its chosen specimens stacked inside it: heading over paragraph over
+ * numerals, like a column of the side-by-side view turned on its side. Built for
+ * narrowing a long list (10-30 fonts) down to a few. Every specimen shares one left edge
+ * and one measure across rows, so reading DOWN the list compares a role across fonts,
+ * and where a heading or paragraph wraps is the width comparison itself.
+ */
+
+const COLUMNS_KEY = "typediff:table-columns-v1";
+const SHORTLIST_KEY = "typediff:table-shortlist-v1";
+
+type CellKind = "line" | "para" | "ramp";
+
+interface TableRole {
+  id: string;
+  label: string;
+  cell: CellKind;
+  slot: ScaleSlot;
+}
+
+/* Module scope on purpose: useAnimatedList re-runs its layout effect whenever the key
+   function's identity changes, so a fresh closure per render would loop forever. */
+const roleKey = (role: TableRole): string => role.id;
+
+function buildRoles(slots: ScaleSlot[]): TableRole[] {
+  return slots.map((slot) => ({
+    id: `slot:${slot.id}`,
+    label: slot.label,
+    cell: slot.kind === "body" ? "para" : slot.kind === "ramp" ? "ramp" : "line",
+    slot,
+  }));
+}
+
+function defaultColumns(roles: TableRole[]): string[] {
+  const heading =
+    roles.find((r) => r.id === "slot:h1") ??
+    roles.find((r) => r.cell === "line");
+  const body = roles.find((r) => r.cell === "para");
+  const numerals = roles.find((r) => r.id === "slot:numerals");
+  return [heading?.id, body?.id, numerals?.id].filter(
+    (id): id is string => Boolean(id),
+  );
+}
+
+/* The numeral and glyph roles used to live outside the scale; saved column choices
+   name them with the old prefix. */
+const LEGACY_ROLE_IDS: Record<string, string> = {
+  "extra:numerals": "slot:numerals",
+  "extra:glyphs": "slot:glyphs",
+};
+
+function readColumns(): string[] | null {
+  try {
+    const raw = localStorage.getItem(COLUMNS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(parsed) && parsed.every((v) => typeof v === "string")) {
+      return parsed.map((id) => LEGACY_ROLE_IDS[id] ?? id);
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+type Mark = "keep" | "drop";
+
+interface Shortlist {
+  pinned: string | null;
+  marks: Record<string, Mark>;
+}
+
+function readShortlist(): Shortlist {
+  try {
+    const raw = localStorage.getItem(SHORTLIST_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Partial<Shortlist>) : null;
+    if (parsed && typeof parsed === "object") {
+      return {
+        pinned: typeof parsed.pinned === "string" ? parsed.pinned : null,
+        marks:
+          parsed.marks && typeof parsed.marks === "object" ? parsed.marks : {},
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { pinned: null, marks: {} };
+}
+
+interface FontTableProps {
+  fonts: FontEntry[];
+  rows: AnimatedItem<FontEntry>[];
+  /** The row in `rows` the panel is only previewing: in none of the saved state. */
+  ghostId?: string;
+  scaleSlots: ScaleSlot[];
+  overrides: Record<string, CompareColumnOverride>;
+  onSlotChange: (slotId: string, patch: Partial<ScaleSlot>) => void;
+  onReorderOrder: (ids: string[]) => void;
+  onRemoveFont: (fontId: string) => void;
+  /** Opens the font detail drawer: licence, CSS and download. */
+  onOpenFontDetail: (fontId: string) => void;
+}
+
+export function FontTable({
+  fonts,
+  rows,
+  ghostId,
+  scaleSlots,
+  overrides,
+  onSlotChange,
+  onReorderOrder,
+  onRemoveFont,
+  onOpenFontDetail,
+}: FontTableProps): JSX.Element {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLOListElement>(null);
+  const droppedRef = useRef<HTMLOListElement>(null);
+
+  const roles = useMemo(() => buildRoles(scaleSlots), [scaleSlots]);
+  const [savedColumns, setSavedColumns] = useState<string[] | null>(readColumns);
+  // Saved ids can name a slot that was since removed from the scale; fall back to the
+  // default rather than an empty table.
+  const visibleRoles = useMemo(() => {
+    const wanted = new Set(savedColumns ?? defaultColumns(roles));
+    const picked = roles.filter((r) => wanted.has(r.id));
+    if (picked.length > 0) return picked;
+    const fallback = new Set(defaultColumns(roles));
+    return roles.filter((r) => fallback.has(r.id));
+  }, [roles, savedColumns]);
+  const toggleColumn = (id: string): void => {
+    const current = visibleRoles.map((r) => r.id);
+    const next = current.includes(id)
+      ? current.filter((c) => c !== id)
+      : roles.map((r) => r.id).filter((r) => r === id || current.includes(r));
+    if (next.length === 0) return;
+    setSavedColumns(next);
+    try {
+      localStorage.setItem(COLUMNS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+
+  // A specimen leaves as well as arrives: the animated list keeps it mounted for one
+  // exit, so the cell can shrink and fade instead of vanishing in a frame.
+  const animatedRoles = useAnimatedList(visibleRoles, roleKey, MOTION.exitUnmount);
+  // Cells grow and shrink; the rows below follow the animated height.
+  useHeightPresence(gridRef, ".font-stack__item", animatedRoles, {
+    exitMs: MOTION.exit,
+  });
+
+  const [shortlist, setShortlist] = useState<Shortlist>(readShortlist);
+  const updateShortlist = (fn: (prev: Shortlist) => Shortlist): void => {
+    setShortlist((prev) => {
+      const next = fn(prev);
+      try {
+        localStorage.setItem(SHORTLIST_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+  const setMark = (id: string, mark: Mark): void =>
+    updateShortlist((prev) => {
+      const marks = { ...prev.marks };
+      if (marks[id] === mark) delete marks[id];
+      else marks[id] = mark;
+      // The reference is what everything else is judged against; dropping it unpins.
+      const pinned = marks[id] === "drop" && prev.pinned === id ? null : prev.pinned;
+      return { pinned, marks };
+    });
+  const togglePin = (id: string): void =>
+    updateShortlist((prev) => {
+      if (prev.pinned === id) return { ...prev, pinned: null };
+      const marks = { ...prev.marks };
+      if (marks[id] === "drop") delete marks[id];
+      return { pinned: id, marks };
+    });
+
+  const inComparison = useMemo(() => new Set(fonts.map((f) => f.id)), [fonts]);
+
+  // A preview turned into a real row must stay where it was shown. A pin or mark left
+  // from an earlier time in the comparison would send it to another group, so it is
+  // ignored from the first frame and then forgotten. Nothing is written for a preview.
+  const previewedRef = useRef<string | undefined>(undefined);
+  if (ghostId) previewedRef.current = ghostId;
+  const previewed = previewedRef.current;
+  const adoptedId =
+    previewed && previewed !== ghostId && inComparison.has(previewed)
+      ? previewed
+      : undefined;
+  useLayoutEffect(() => {
+    if (!adoptedId) return;
+    previewedRef.current = undefined;
+    if (shortlist.pinned !== adoptedId && !shortlist.marks[adoptedId]) return;
+    updateShortlist((prev) => {
+      const marks = { ...prev.marks };
+      delete marks[adoptedId];
+      return { pinned: prev.pinned === adoptedId ? null : prev.pinned, marks };
+    });
+  });
+
+  const pinnedId =
+    shortlist.pinned &&
+    shortlist.pinned !== adoptedId &&
+    inComparison.has(shortlist.pinned)
+      ? shortlist.pinned
+      : null;
+  const markOf = (id: string): Mark | undefined =>
+    id === ghostId || id === adoptedId ? undefined : shortlist.marks[id];
+
+  // Display order is the comparison order, partitioned: reference first, then the
+  // live candidates, then the dropped group. Stable within each part.
+  const { mainRows, droppedRows } = useMemo(() => {
+    const pinned: AnimatedItem<FontEntry>[] = [];
+    const main: AnimatedItem<FontEntry>[] = [];
+    const dropped: AnimatedItem<FontEntry>[] = [];
+    for (const row of rows) {
+      if (row.key === pinnedId) pinned.push(row);
+      else if (
+        row.key !== ghostId &&
+        row.key !== adoptedId &&
+        shortlist.marks[row.key] === "drop"
+      ) {
+        dropped.push(row);
+      } else main.push(row);
+    }
+    return { mainRows: [...pinned, ...main], droppedRows: dropped };
+  }, [rows, pinnedId, shortlist.marks, ghostId, adoptedId]);
+  const displayRows = useMemo(
+    () => [...mainRows, ...droppedRows],
+    [mainRows, droppedRows],
+  );
+
+  const keptCount = fonts.filter((f) => markOf(f.id) === "keep").length;
+  const droppedCount = fonts.filter((f) => markOf(f.id) === "drop").length;
+  const hasMarks = keptCount > 0 || droppedCount > 0 || pinnedId !== null;
+
+  // A group's new order goes back into the slots that group occupies in the full
+  // comparison order, so the other group and the reference keep their places.
+  const reorderSubset = (ids: string[]): void => {
+    const subset = new Set(ids);
+    let i = 0;
+    onReorderOrder(fonts.map((f) => (subset.has(f.id) ? ids[i++] : f.id)));
+  };
+  const sortableIds = (group: AnimatedItem<FontEntry>[]): string[] =>
+    group
+      .filter((r) => !r.exiting && r.key !== pinnedId && r.key !== ghostId)
+      .map((r) => r.key);
+  const mainSortable = sortableIds(mainRows);
+  const droppedSortable = sortableIds(droppedRows);
+
+  useSortableList(
+    mainRef,
+    mainSortable.length > 1,
+    { handle: ".font-table__name", item: ".font-table__row.is-sortable" },
+    reorderSubset,
+  );
+  useSortableList(
+    droppedRef,
+    droppedSortable.length > 1,
+    { handle: ".font-table__name", item: ".font-table__row.is-sortable" },
+    reorderSubset,
+  );
+
+  // Alt+Up/Down: the keyboard path for the same reorder, within the row's group.
+  const moveInGroup = (id: string, dir: -1 | 1): void => {
+    const group = mainSortable.includes(id) ? mainSortable : droppedSortable;
+    const from = group.indexOf(id);
+    const to = from + dir;
+    if (from < 0 || to < 0 || to >= group.length) return;
+    const next = [...group];
+    [next[from], next[to]] = [next[to], next[from]];
+    reorderSubset(next);
+  };
+
+  // Delegated from the list: focus sits on a row's buttons, and the row itself is not
+  // an interactive element that could take the handler.
+  const moveInGroupRef = useRef(moveInGroup);
+  useLayoutEffect(() => {
+    moveInGroupRef.current = moveInGroup;
+  });
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return undefined;
+    const onKey = (e: KeyboardEvent): void => {
+      if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+      const row = (e.target as HTMLElement).closest<HTMLElement>(".font-table__row");
+      const id = row?.dataset.fontId;
+      if (!id) return;
+      e.preventDefault();
+      moveInGroupRef.current(id, e.key === "ArrowUp" ? -1 : 1);
+    };
+    grid.addEventListener("keydown", onKey);
+    return () => grid.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Pin, keep/drop and drags all change the display order; the rows glide either way.
+  useFlipList(gridRef, ".font-table__row", displayRows);
+
+  // Faces load as their row nears the viewport, not all 30 up front.
+  const [readyIds, setReadyIds] = useState<Set<string>>(
+    () =>
+      new Set(fonts.filter((f) => knownFontState(f) !== "loading").map((f) => f.id)),
+  );
+  const probe = visibleRoles[0]?.slot ?? scaleSlots[0];
+  const probeWeight = probe?.weight ?? 400;
+  // From the rows, not `fonts`: a preview row loads its face like any other.
+  const fontsById = useMemo(
+    () => new Map(rows.map((r) => [r.key, r.item])),
+    [rows],
+  );
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return undefined;
+    let alive = true;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          observer.unobserve(entry.target);
+          const id = (entry.target as HTMLElement).dataset.fontId;
+          const font = id ? fontsById.get(id) : undefined;
+          if (!font) continue;
+          const weight = pickClosestWeight(font.weights, probeWeight);
+          void ensureFontReady(font, weight, false, probe?.text ?? "Aa").then(() => {
+            if (!alive) return;
+            setReadyIds((prev) => (prev.has(font.id) ? prev : new Set(prev).add(font.id)));
+          });
+        }
+      },
+      { rootMargin: "600px 0px" },
+    );
+    for (const el of grid.querySelectorAll<HTMLElement>(".font-table__row")) {
+      if (el.dataset.fontId && !readyIds.has(el.dataset.fontId)) observer.observe(el);
+    }
+    return () => {
+      alive = false;
+      observer.disconnect();
+    };
+    // readyIds is read once per (re)subscribe; a font turning ready must not rebuild it.
+    // displayRows: a row moving between groups is a new node and needs observing again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fontsById, probe, probeWeight, displayRows]);
+
+  const renderSpecimen = (
+    font: FontEntry,
+    role: TableRole,
+    exiting: boolean,
+    readOnly: boolean,
+    ready: boolean,
+  ): JSX.Element => {
+    const override = overrides[font.id] ?? {};
+    const slot = role.slot;
+    const base = slotTextStyle(font, slot, override.italic);
+    const weight = pickClosestWeight(font.weights, slot.weight);
+    const substituted = role.cell !== "ramp" && weight !== slot.weight;
+    return (
+      <div
+        key={role.id}
+        data-presence-key={`${font.id}:${role.id}`}
+        className={`font-stack__item font-stack__item--${role.cell} ${exiting ? "is-exiting" : ""}`}
+        inert={exiting || readOnly}
+      >
+        <SlotLabel
+          slot={slot}
+          className="font-stack__label"
+          meta={
+            substituted
+              ? `${slot.sizePx}px · ${weight}*`
+              : `${slot.sizePx}px · ${slot.kind === "ramp" ? "all" : slot.weight}`
+          }
+          onChange={
+            readOnly ? () => undefined : (patch) => onSlotChange(slot.id, patch)
+          }
+        />
+        <div
+          className={`font-stack__body ${ready ? "" : "is-loading"}`}
+          aria-busy={ready ? undefined : true}
+        >
+          {role.cell === "ramp" ? (
+            <span className="font-stack__ramp" style={base} dir="auto">
+              {pickSampleWeights(font.weights, 9).map((w) => (
+                <span key={w} style={{ fontWeight: w }} title={String(w)}>
+                  Ag
+                </span>
+              ))}
+            </span>
+          ) : (
+            // The sample's own direction, not the page's: Latin text in an RTL UI otherwise
+            // starts at the far edge.
+            <SampleField
+              className={role.cell === "para" ? "font-stack__para" : "font-stack__line"}
+              value={slot.text}
+              onInput={(text) => onSlotChange(slot.id, { text })}
+              label={`${slot.label} sample text, shown in ${font.familyName}`}
+              placeholder="Type to set the sample…"
+              readOnly={readOnly}
+              style={{ ...base, fontWeight: weight }}
+            />
+          )}
+          {!ready && (
+            <SpecimenSkeleton
+              sizePx={slot.sizePx}
+              lines={role.cell === "para" ? 2 : 1}
+            />
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderRow = ({ item: font, exiting }: AnimatedItem<FontEntry>): JSX.Element => {
+    const mark = markOf(font.id);
+    const pinned = font.id === pinnedId;
+    const isGhost = font.id === ghostId;
+    const sortable = !exiting && !pinned && !isGhost;
+    const weightCount = font.weights.length;
+    const ready = readyIds.has(font.id) || knownFontState(font) === "ready";
+    return (
+      <li
+        key={font.id}
+        data-font-id={font.id}
+        data-ghost={isGhost || undefined}
+        className={[
+          "font-table__row",
+          sortable ? "is-sortable" : "",
+          pinned ? "is-pinned" : "",
+          mark === "keep" ? "is-kept" : "",
+          mark === "drop" ? "is-dropped" : "",
+          // The panel waits for a preview's face before showing it.
+          ready ? "is-ready" : "",
+          isGhost ? "is-ghost" : "",
+          exiting ? "is-exiting" : "",
+        ].join(" ")}
+      >
+        <div className="font-table__name">
+          <div className="font-table__name-row">
+            {/* Hidden, not absent, in a preview: adding it must not shift the name. */}
+            {(sortable || isGhost || (exiting && !pinned)) && (
+              <GripIcon size={12} className="font-table__grip" />
+            )}
+            <h3 className="font-table__family" title={font.familyName}>
+              <button
+                type="button"
+                className="name-link"
+                title={`Details, licence and download for ${font.familyName}`}
+                onClick={() => onOpenFontDetail(font.id)}
+              >
+                {font.familyName}
+              </button>
+            </h3>
+          </div>
+          <span className="font-table__meta tabular">
+            {pinned && <strong>Reference · </strong>}
+            {formatSourceLabel(font)} · {weightCount}{" "}
+            {weightCount === 1 ? "weight" : "weights"}
+          </span>
+          {isGhost ? (
+            <div className="font-table__actions">
+              <span className="preview-tag preview-tag--inline">Preview</span>
+            </div>
+          ) : (
+            <div className="font-table__actions">
+              <button
+                type="button"
+                className={`icon-btn font-table__act ${pinned ? "is-active" : ""}`}
+                aria-pressed={pinned}
+                aria-label={
+                  pinned
+                    ? `Unpin ${font.familyName}`
+                    : `Pin ${font.familyName} as reference`
+                }
+                title={pinned ? "Unpin reference" : "Pin as reference"}
+                onClick={() => togglePin(font.id)}
+              >
+                <PinIcon size={14} filled={pinned} />
+              </button>
+              <button
+                type="button"
+                className={`icon-btn font-table__act ${mark === "keep" ? "is-active" : ""}`}
+                aria-pressed={mark === "keep"}
+                aria-label={`Keep ${font.familyName}`}
+                title="Keep"
+                onClick={() => setMark(font.id, "keep")}
+              >
+                <CheckIcon size={14} strokeWidth={mark === "keep" ? 2.25 : 1.5} />
+              </button>
+              <button
+                type="button"
+                className={`icon-btn font-table__act ${mark === "drop" ? "is-active" : ""}`}
+                aria-pressed={mark === "drop"}
+                aria-label={`Drop ${font.familyName}`}
+                title={mark === "drop" ? "Restore" : "Drop"}
+                onClick={() => setMark(font.id, "drop")}
+              >
+                <DropIcon size={14} />
+              </button>
+              <button
+                type="button"
+                className="icon-btn font-table__act"
+                aria-label={`Remove ${font.familyName} from comparison`}
+                title="Remove from comparison"
+                onClick={() => onRemoveFont(font.id)}
+              >
+                <CloseIcon size={14} />
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="font-stack">
+          {animatedRoles.map(({ item: role, exiting: roleExiting }) =>
+            renderSpecimen(font, role, roleExiting, isGhost || exiting, ready),
+          )}
+        </div>
+      </li>
+    );
+  };
+
+  return (
+    <div className="font-table-wrap">
+      <div className="font-table-bar">
+        <fieldset className="font-table-bar__columns">
+          <legend className="font-table-bar__legend">Show</legend>
+          {roles.map((role) => {
+            const on = visibleRoles.some((r) => r.id === role.id);
+            return (
+              <button
+                key={role.id}
+                type="button"
+                className={`mini-toggle ${on ? "is-active" : ""}`}
+                aria-pressed={on}
+                disabled={on && visibleRoles.length === 1}
+                onClick={() => toggleColumn(role.id)}
+              >
+                {role.label}
+              </button>
+            );
+          })}
+        </fieldset>
+        <div className="font-table-bar__summary">
+          <span className="tabular">
+            {fonts.length} {fonts.length === 1 ? "font" : "fonts"} · {keptCount} kept ·{" "}
+            {droppedCount} dropped
+          </span>
+          {hasMarks && (
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => updateShortlist(() => ({ pinned: null, marks: {} }))}
+            >
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
+
+      <span id="font-table-hint" className="sr-only">
+        Drag the grip beside a font name, or press Alt with the up or down arrow on a row,
+        to reorder. A font's name opens its details, licence and download. Type in a
+        specimen to change the shared text for that style.
+      </span>
+      <div
+        ref={gridRef}
+        className="font-table"
+        aria-label="Fonts compared by text role"
+        aria-describedby="font-table-hint"
+      >
+        <ol ref={mainRef} className="font-table__group">
+          {mainRows.map(renderRow)}
+        </ol>
+
+        {droppedRows.length > 0 && (
+          <div className="font-table__group font-table__group--dropped">
+            <h3 className="font-table__group-label">
+              Dropped <span className="tabular">· {droppedRows.length}</span>
+            </h3>
+            <ol ref={droppedRef} className="font-table__list">
+              {droppedRows.map(renderRow)}
+            </ol>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

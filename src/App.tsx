@@ -14,26 +14,45 @@ import {
   ColumnsIcon,
   MenuIcon,
   MoonIcon,
+  SearchIcon,
+  SlidersIcon,
   SunIcon,
   UploadIcon,
 } from "./components/Icons";
-import { FitChecker } from "./components/FitChecker";
-import { OpenTypeEditor } from "./components/OpenTypeEditor";
 import { MetricsDialog } from "./components/MetricsDialog";
-import { ReflowDiff } from "./components/ReflowDiff";
-import { ScaleConfigurator } from "./components/ScaleConfigurator";
+import { FontDetailDrawer, type DetailSection } from "./components/FontDetailDrawer";
 import { Sidebar } from "./components/Sidebar";
+import { LazyCodeCompare, LazyCodeControls } from "./components/code/LazyCode";
 import { fetchBunnyCatalog } from "./lib/bunny";
+import { DEFAULT_CODE_SETTINGS, sanitizeCodeSettings } from "./lib/code/catalog";
+import { getCodeFontsCatalog } from "./lib/codefonts";
+import {
+  DEFAULT_CODE_FILTERS,
+  buildCodeTags,
+  countCodeOptions,
+  hasCodeFilters,
+  matchesCodeFilters,
+  type CodeFilters,
+} from "./lib/codeTags";
 import {
   CATEGORY_OPTIONS,
-  DEFAULT_COMPARE_IDS,
-  DEFAULT_OPENTYPE_STATE,
   DEFAULT_SAMPLE_TEXT,
   DEFAULT_SCALE_SLOTS,
   DEFAULT_SPECIMEN_SETTINGS,
+  defaultSlotText,
 } from "./lib/defaults";
 import { countStyleOptions, matchesStyleFilters } from "./lib/filters";
+import {
+  groupFontFamilies,
+  normalizeFontCategory,
+  pickFamilyEntry,
+  type FontFamily,
+} from "./lib/families";
 import { getFontshareCatalog } from "./lib/fontshare";
+import { copyText } from "./lib/clipboard";
+import { useBackdropClose } from "./lib/useBackdropClose";
+import { useModalDialog } from "./lib/useModalDialog";
+import { matchName, rankByName } from "./lib/search";
 import { getCommercialBadge } from "./lib/fontLoader";
 import { buildLanguageIndex, countScripts, scriptLabel } from "./lib/languages";
 import { fetchFontsourceCommunityCatalog } from "./lib/fontsource";
@@ -41,26 +60,35 @@ import {
   collectDroppedFontFiles,
   importSystemFonts,
   ingestLocalFontFiles,
-  inspectSystemFontFeatures,
   isLocalFontAccessSupported,
+  releaseLocalFont,
+  restoreLocalFonts,
 } from "./lib/localFonts";
+import {
+  deleteStoredFont,
+  saveFontFiles,
+  saveSystemFonts,
+  type StoredSystemFont,
+} from "./lib/localFontStore";
 import {
   applyThemeWithSuppression,
   getInitialTheme,
   type Theme,
 } from "./lib/theme";
-import type { MetricNormalization } from "./lib/metrics";
 import {
   useAnimatedList,
   usePresence,
   useWidthPresence,
 } from "./lib/usePresence";
-import { decodeShareState, encodeShareState } from "./lib/urlState";
+import type { NerdLookup } from "./lib/nerdfonts";
+import type { ProgrammingFontsData } from "./lib/programmingfonts";
+import { decodeShareState, encodeShareState, resolveShareFonts } from "./lib/urlState";
 import { MOTION } from "./lib/motion";
 import { useFlipList } from "./lib/useFlip";
 import { runViewTransition, supportsViewTransitions } from "./lib/viewTransition";
 import type {
   CategoryFilter,
+  CodeSettings,
   CollectionFilter,
   CompareColumnOverride,
   ComparisonMode,
@@ -69,7 +97,7 @@ import type {
   WeightFilter,
   ItalicFilter,
   LicenseFilter,
-  OpenTypeFeatureState,
+  ScaleLayout,
   ScaleSlot,
   SourceFilter,
   ViewMode,
@@ -84,26 +112,46 @@ const SAMPLE_KEY = "typediff:sample-text-v2";
 const SPECIMEN_KEY = "typediff:specimen-v1";
 const SIDEBAR_KEY = "typediff:sidebar-collapsed-v1";
 const GROUP_LANGUAGES_KEY = "typediff:group-languages-v1";
+const CODE_KEY = "typediff:code-v1";
+const SCALE_LAYOUT_KEY = "typediff:scale-layout-v1";
+/* A link waits for the catalogs it names; this cap keeps a hung fetch from freezing
+   hydration (and the address bar) for good. */
+const SHARE_WAIT_MS = 10000;
 const PAGE_SIZE = 40;
 const SOURCE_LABELS: Record<Exclude<SourceFilter, "all">, string> = {
   google: "Google Fonts",
   fontshare: "Fontshare",
   fontsource: "Fontsource",
+  programmingfonts: "Programming Fonts",
+  codefonts: "Code fonts",
+  system: "On this device",
   local: "Local",
 };
 const LICENSE_LABELS: Record<Exclude<LicenseFilter, "all">, string> = {
   commercial: "Commercial OK",
   "non-commercial": "Non-Commercial",
   verify: "Check License",
+  system: "System",
 };
 const WEIGHT_LABELS: Record<Exclude<WeightFilter, "all">, string> = {
   single: "Single weight",
   multiple: "2+ weights",
   variable: "Variable",
 };
+const CODE_FILTER_LABELS: {
+  [K in keyof CodeFilters]: Record<Exclude<CodeFilters[K], "all">, string>;
+} = {
+  style: { sans: "Sans mono", serif: "Serif mono" },
+  zero: { slashed: "Slashed zero", dotted: "Dotted zero", plain: "Plain zero" },
+  rendering: { vector: "Vector", bitmap: "Bitmap" },
+  ligatures: { yes: "Ligatures", no: "No ligatures" },
+  nerd: { yes: "Nerd Font version" },
+  width: { narrow: "Narrow", normal: "Normal width", wide: "Wide" },
+};
+const EMPTY_FONTS: FontEntry[] = [];
 const MOBILE_QUERY = "(max-width: 60em)";
-const SCALE_BODY_DEFAULT =
-  DEFAULT_SCALE_SLOTS.find((slot) => slot.id === "body")?.text ?? "";
+/* Storage that never answers must not hold the comparison back for good. */
+const RESTORE_TIMEOUT_MS = 4000;
 
 interface Toast {
   id: number;
@@ -124,39 +172,52 @@ function readSavedStringList(key: string, fallback: string[]): string[] {
   }
 }
 
+const freshScaleSlots = (): ScaleSlot[] => DEFAULT_SCALE_SLOTS.map((s) => ({ ...s }));
+
+function readSavedScaleLayout(): ScaleLayout {
+  try {
+    const saved = localStorage.getItem(SCALE_LAYOUT_KEY);
+    if (saved === "columns" || saved === "styles" || saved === "table") {
+      return saved;
+    }
+    // Without a saved choice, a long comparison opens in List: past about four fonts
+    // Columns is too narrow to judge a display size.
+    const raw = localStorage.getItem(COMPARE_KEY);
+    const savedIds: unknown = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(savedIds) && savedIds.length > 4) return "table";
+  } catch {
+    // Storage blocked: the default layout is still usable.
+  }
+  return "columns";
+}
+
+/** Edited copy only: pinning the shipped copy in a link would outlive default changes. */
+function shareSlotTexts(slots: ScaleSlot[]): Record<string, string> | undefined {
+  const edited = slots.filter((slot) => slot.text !== defaultSlotText(slot.id));
+  if (edited.length === 0) return undefined;
+  return Object.fromEntries(edited.map((slot) => [slot.id, slot.text]));
+}
+
 function readSavedScaleSlots(): ScaleSlot[] {
   try {
     const raw = localStorage.getItem(SCALE_KEY);
-    if (!raw) return DEFAULT_SCALE_SLOTS;
+    if (!raw) return freshScaleSlots();
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0
-      ? (parsed as ScaleSlot[])
-      : DEFAULT_SCALE_SLOTS;
+    if (!Array.isArray(parsed) || parsed.length === 0) return freshScaleSlots();
+    const saved = parsed as ScaleSlot[];
+    const byId = new Map(saved.map((slot) => [slot.id, slot]));
+    // Roles added since the scale was saved (numerals, glyph pairs) still have to exist.
+    const merged = DEFAULT_SCALE_SLOTS.map((slot) => ({
+      ...slot,
+      ...byId.get(slot.id),
+    }));
+    for (const slot of saved) {
+      if (!merged.some((entry) => entry.id === slot.id)) merged.push(slot);
+    }
+    return merged;
   } catch {
-    return DEFAULT_SCALE_SLOTS;
+    return freshScaleSlots();
   }
-}
-
-function countActiveOpenType(state: OpenTypeFeatureState): number {
-  let count = 0;
-  if (!state.liga) count++;
-  if (state.dlig) count++;
-  if (!state.calt) count++;
-  if (!state.kern) count++;
-  if (state.tnum) count++;
-  if (state.pnum) count++;
-  if (state.onum) count++;
-  if (state.lnum) count++;
-  if (state.zero) count++;
-  if (state.frac) count++;
-  if (state.smcp) count++;
-  if (state.c2sc) count++;
-  if (state.swsh) count++;
-  count +=
-    state.stylisticSets.length +
-    state.characterVariants.length +
-    state.customTags.length;
-  return count;
 }
 
 export function App(): JSX.Element {
@@ -164,12 +225,53 @@ export function App(): JSX.Element {
   const [googleFonts, setGoogleFonts] = useState<FontEntry[]>([]);
   const fontshareFonts = useMemo(() => getFontshareCatalog(), []);
   const [fontsourceFonts, setFontsourceFonts] = useState<FontEntry[]>([]);
+  // Bundled data in their own chunks: the Programming Fonts source with its tags and
+  // widths, and the Nerd Fonts index the "Nerd Font version" filter reads.
+  const [programmingData, setProgrammingData] =
+    useState<ProgrammingFontsData | null>(null);
+  const [nerdLookup, setNerdLookup] = useState<NerdLookup | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void import("./lib/programmingfonts")
+      .then((m) => m.loadProgrammingFontsData())
+      .then((data) => {
+        if (!cancelled) setProgrammingData(data);
+      });
+    void import("./lib/nerdfonts")
+      .then((m) => m.loadNerdLookup())
+      .then((lookup) => {
+        if (!cancelled) setNerdLookup(lookup);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const programmingFonts = programmingData?.fonts ?? EMPTY_FONTS;
+  const codeFonts = useMemo(() => getCodeFontsCatalog(), []);
+  // Probed once: canvas widths, no permission prompt (unlike "Import system fonts").
+  const [systemFonts, setSystemFonts] = useState<FontEntry[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void import("./lib/systemfonts").then((m) => {
+      if (!cancelled) setSystemFonts(m.detectSystemFonts());
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [localFonts, setLocalFonts] = useState<FontEntry[]>([]);
+  // Fonts kept from earlier visits are still being read back from this browser.
+  const [restoringLocal, setRestoringLocal] = useState(true);
+  const [systemRecords, setSystemRecords] = useState<StoredSystemFont[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
   const [viewMode, setViewMode] = useState<ViewMode>("browse");
-  const [comparisonMode, setComparisonMode] = useState<ComparisonMode>("rows");
+  const [comparisonMode, setComparisonMode] = useState<ComparisonMode>("sample");
+  const [scaleLayout, setScaleLayout] = useState<ScaleLayout>(readSavedScaleLayout);
+  // The source a family's card was switched to. Display state: the link carries the
+  // variant that was compared, not this preference.
+  const [sourceChoices, setSourceChoices] = useState<Record<string, string>>({});
   const [collectionFilter, setCollectionFilter] =
     useState<CollectionFilter>("all");
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
@@ -177,6 +279,7 @@ export function App(): JSX.Element {
   const [licenseFilter, setLicenseFilter] = useState<LicenseFilter>("all");
   const [weightFilter, setWeightFilter] = useState<WeightFilter>("all");
   const [italicFilter, setItalicFilter] = useState<ItalicFilter>("all");
+  const [codeFilters, setCodeFilters] = useState<CodeFilters>(DEFAULT_CODE_FILTERS);
   const [searchQuery, setSearchQuery] = useState("");
   const [scriptFilter, setScriptFilter] = useState("all");
   // A grouped family the operator expanded via "+N languages"; only its variants unfold.
@@ -193,8 +296,9 @@ export function App(): JSX.Element {
   const [favorites, setFavorites] = useState<Set<string>>(
     () => new Set(readSavedStringList(FAVORITES_KEY, [])),
   );
+  // Empty on a first visit: a comparison someone did not choose is a demo, not a start.
   const [compareIds, setCompareIds] = useState<string[]>(() =>
-    readSavedStringList(COMPARE_KEY, DEFAULT_COMPARE_IDS),
+    readSavedStringList(COMPARE_KEY, []),
   );
   const [columnOverrides, setColumnOverrides] = useState<
     Record<string, CompareColumnOverride>
@@ -237,22 +341,22 @@ export function App(): JSX.Element {
   }, []);
   const [scaleSlots, setScaleSlots] =
     useState<ScaleSlot[]>(readSavedScaleSlots);
-  const [globalOpenType, setGlobalOpenType] = useState<OpenTypeFeatureState>(
-    DEFAULT_OPENTYPE_STATE,
-  );
-
-  const [openTypeTargetFontId, setOpenTypeTargetFontId] = useState<
-    string | null
-  >(null);
-  const [openTypeTargetColumnId, setOpenTypeTargetColumnId] = useState<
-    string | null
-  >(null);
-  const [openTypeOpen, setOpenTypeOpen] = useState(false);
-  const [scaleConfigOpen, setScaleConfigOpen] = useState(false);
-  const [fitOpen, setFitOpen] = useState(false);
-  const [reflowOpen, setReflowOpen] = useState(false);
-  const [normalization, setNormalization] =
-    useState<MetricNormalization>("none");
+  const [codeSettings, setCodeSettings] = useState<CodeSettings>(() => {
+    try {
+      const raw = localStorage.getItem(CODE_KEY);
+      return raw ? sanitizeCodeSettings(JSON.parse(raw)) : DEFAULT_CODE_SETTINGS;
+    } catch {
+      return DEFAULT_CODE_SETTINGS;
+    }
+  });
+  // The picker's preview and, in Code, the font it just added (which becomes B). Both
+  // are display state: neither is saved, and neither reaches a share link.
+  const [ghostFont, setGhostFont] = useState<FontEntry | null>(null);
+  const [codePickedId, setCodePickedId] = useState<string | null>(null);
+  const clearCodePicked = useCallback((): void => setCodePickedId(null), []);
+  const updateCodeSettings = useCallback((patch: Partial<CodeSettings>): void => {
+    setCodeSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
   const [toast, setToast] = useState<Toast | null>(null);
   const toastTimerRef = useRef<number | undefined>(undefined);
   const showToast = useCallback(
@@ -266,15 +370,33 @@ export function App(): JSX.Element {
     [],
   );
   const [metricsOpen, setMetricsOpen] = useState(false);
-  const pendingShareRef = useRef<Partial<
-    ReturnType<typeof decodeShareState>
-  > | null>(null);
+  // The font whose detail drawer is open, and the section a licence badge asked for.
+  const [fontDetail, setFontDetail] = useState<{
+    id: string;
+    section: DetailSection;
+  } | null>(null);
+  // Read once, on the first load: a bare decode of the hash the page was opened with.
+  // Nothing writes the URL while this is set, so a copied link is not overwritten by
+  // the defaults a cold profile mounts with.
+  const [pendingShare, setPendingShare] = useState<
+    Partial<ReturnType<typeof decodeShareState>> | null
+  >(() =>
+    typeof window === "undefined" ? null : decodeShareState(window.location.hash),
+  );
+  const shareAppliedRef = useRef(false);
+  const shareDeadlineRef = useRef(false);
+  const migratedCompareRef = useRef(false);
+  // The URL shown when neither clipboard route worked: a field the operator can copy by hand.
+  const [linkFallback, setLinkFallback] = useState<string | null>(null);
 
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
     typeof window === "undefined"
       ? false
       : window.matchMedia(MOBILE_QUERY).matches,
   );
+  // The dock is a bottom overlay on a phone; scrolling down tucks it away so it never
+  // covers the card being read, and scrolling back up (or reaching the end) brings it back.
+  const [dockTucked, setDockTucked] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
@@ -289,6 +411,10 @@ export function App(): JSX.Element {
   const [importingSystem, setImportingSystem] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  // Read inside effects and handlers that must see the current view without re-binding.
+  const viewModeRef = useRef(viewMode);
+  // The Add panel's field, in Compare's sidebar. Filled in by the panel itself.
+  const addSearchRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const topbarRef = useRef<HTMLElement>(null);
@@ -296,7 +422,10 @@ export function App(): JSX.Element {
   const sidebarCloseBtnRef = useRef<HTMLButtonElement>(null);
   const prevMobileOpenRef = useRef(false);
   const openedForSearchRef = useRef(false);
-  const failedProvidersRef = useRef<{ google: boolean; fontsource: boolean }>({
+  const failedProvidersRef = useRef<{
+    google: boolean;
+    fontsource: boolean;
+  }>({
     google: false,
     fontsource: false,
   });
@@ -307,6 +436,65 @@ export function App(): JSX.Element {
     mql.addEventListener("change", onChange);
     return () => mql.removeEventListener("change", onChange);
   }, []);
+
+  useEffect(() => {
+    if (!isMobileViewport) {
+      setDockTucked(false);
+      return undefined;
+    }
+    let lastY = window.scrollY;
+    let frame = 0;
+    // Content that grows or shrinks (skeletons filling in, cards arriving) also moves the
+    // offset the browser keeps, which fires a scroll event the reader did not cause. Only
+    // a real input may untuck the dock, or a restored deep page settles and drops the dock
+    // over the card the reader came back to.
+    let userScrolled = false;
+    const markIntent = (): void => {
+      userScrolled = true;
+    };
+    const read = (): void => {
+      frame = 0;
+      const y = window.scrollY;
+      const delta = y - lastY;
+      if (Math.abs(delta) < 6) return;
+      lastY = y;
+      const atEnd =
+        y + window.innerHeight >= document.documentElement.scrollHeight - 24;
+      if (delta > 0) {
+        setDockTucked(y > 80 && !atEnd);
+        return;
+      }
+      if (userScrolled) setDockTucked(false);
+    };
+    const onScroll = (): void => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(read);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", markIntent, { passive: true });
+    window.addEventListener("touchmove", markIntent, { passive: true });
+    window.addEventListener("keydown", markIntent);
+    // A restored deep scroll position fires no scroll event: without this the dock starts
+    // shown and covers the card the reader came back to until they scroll.
+    const syncPosition = (): void => {
+      const y = window.scrollY;
+      lastY = y;
+      setDockTucked(
+        y > 80 && y + window.innerHeight < document.documentElement.scrollHeight - 24,
+      );
+    };
+    syncPosition();
+    // The browser restores the offset after load, and bfcache restores fire only pageshow.
+    window.addEventListener("pageshow", syncPosition);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", markIntent);
+      window.removeEventListener("touchmove", markIntent);
+      window.removeEventListener("keydown", markIntent);
+      window.removeEventListener("pageshow", syncPosition);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [isMobileViewport]);
 
   useEffect(() => {
     const el = topbarRef.current;
@@ -331,7 +519,9 @@ export function App(): JSX.Element {
     if (mobileSidebarOpen && !prevMobileOpenRef.current) {
       if (openedForSearchRef.current) {
         openedForSearchRef.current = false;
-        window.setTimeout(() => searchInputRef.current?.focus(), 0);
+        const target =
+          viewModeRef.current === "compare" ? addSearchRef : searchInputRef;
+        window.setTimeout(() => target.current?.focus(), 0);
       } else {
         window.setTimeout(() => sidebarCloseBtnRef.current?.focus(), 0);
       }
@@ -340,6 +530,17 @@ export function App(): JSX.Element {
     }
     prevMobileOpenRef.current = mobileSidebarOpen;
   }, [mobileSidebarOpen, isMobileViewport]);
+
+  // Entering Compare with nothing selected puts the caret where the next step is.
+  const enteredViewRef = useRef(viewMode);
+  useEffect(() => {
+    const entered = enteredViewRef.current !== viewMode;
+    enteredViewRef.current = viewMode;
+    if (!entered || viewMode !== "compare") return;
+    if (isMobileViewport || sidebarCollapsed) return;
+    if (compareIds.length > 0) return;
+    window.setTimeout(() => addSearchRef.current?.focus(), 0);
+  }, [viewMode, isMobileViewport, sidebarCollapsed, compareIds.length]);
 
   const loadRemoteCatalogs = (retryFailedOnly = false): Promise<void> => {
     setCatalogError(null);
@@ -424,12 +625,7 @@ export function App(): JSX.Element {
 
   useEffect(() => {
     try {
-      localStorage.setItem(
-        FAVORITES_KEY,
-        JSON.stringify(
-          Array.from(favorites).filter((id) => !id.startsWith("local:")),
-        ),
-      );
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(Array.from(favorites)));
     } catch {
       // ignore
     }
@@ -437,9 +633,8 @@ export function App(): JSX.Element {
 
   useEffect(() => {
     try {
-      // Persist remote font comparison picks across reloads (local files are session-only).
-      const persistable = compareIds.filter((id) => !id.startsWith("local:"));
-      localStorage.setItem(COMPARE_KEY, JSON.stringify(persistable));
+      // Local ids too: their fonts are restored from this browser's storage.
+      localStorage.setItem(COMPARE_KEY, JSON.stringify(compareIds));
     } catch {
       // ignore
     }
@@ -471,6 +666,14 @@ export function App(): JSX.Element {
 
   useEffect(() => {
     try {
+      localStorage.setItem(CODE_KEY, JSON.stringify(codeSettings));
+    } catch {
+      // ignore
+    }
+  }, [codeSettings]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(SPECIMEN_KEY, JSON.stringify(specimen));
     } catch {
       // ignore
@@ -493,7 +696,7 @@ export function App(): JSX.Element {
         target?.tagName === "INPUT" ||
         target?.tagName === "TEXTAREA" ||
         target?.tagName === "SELECT";
-      if (e.key === "/" && !isInput && !openTypeOpen && !scaleConfigOpen) {
+      if (e.key === "/" && !isInput) {
         e.preventDefault();
         if (isMobileViewport && !mobileSidebarOpen) {
           openedForSearchRef.current = true;
@@ -502,22 +705,18 @@ export function App(): JSX.Element {
           if (!isMobileViewport && sidebarCollapsed) {
             setSidebarCollapsed(false);
           }
-          window.setTimeout(() => searchInputRef.current?.focus(), 0);
+          window.setTimeout(
+            () =>
+              (viewModeRef.current === "compare"
+                ? addSearchRef
+                : searchInputRef
+              ).current?.focus(),
+            0,
+          );
         }
-      } else if (
-        e.key === "Escape" &&
-        mobileSidebarOpen &&
-        !openTypeOpen &&
-        !scaleConfigOpen
-      ) {
+      } else if (e.key === "Escape" && mobileSidebarOpen) {
         setMobileSidebarOpen(false);
-      } else if (
-        e.key === "Tab" &&
-        isMobileViewport &&
-        mobileSidebarOpen &&
-        !openTypeOpen &&
-        !scaleConfigOpen
-      ) {
+      } else if (e.key === "Tab" && isMobileViewport && mobileSidebarOpen) {
         const sidebarEl = document.getElementById("controls-sidebar");
         if (!sidebarEl) return undefined;
         const focusables = Array.from(
@@ -539,22 +738,29 @@ export function App(): JSX.Element {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    openTypeOpen,
-    scaleConfigOpen,
-    mobileSidebarOpen,
-    isMobileViewport,
-    sidebarCollapsed,
-  ]);
+  }, [mobileSidebarOpen, isMobileViewport, sidebarCollapsed]);
 
   const allFonts = useMemo(() => {
     const remote = [
       ...googleFonts,
       ...fontshareFonts,
       ...fontsourceFonts,
+      ...programmingFonts,
+      ...codeFonts,
+      ...systemFonts,
     ].toSorted((a, b) => a.familyName.localeCompare(b.familyName));
-    return [...localFonts, ...remote];
-  }, [localFonts, googleFonts, fontshareFonts, fontsourceFonts]);
+    // One classification pass over every catalog: providers disagree on category, and a
+    // monospaced face must never be listed as sans-serif.
+    return [...localFonts, ...remote].map(normalizeFontCategory);
+  }, [
+    localFonts,
+    googleFonts,
+    fontshareFonts,
+    fontsourceFonts,
+    programmingFonts,
+    codeFonts,
+    systemFonts,
+  ]);
 
   const fontById = useMemo(() => {
     const map = new Map<string, FontEntry>();
@@ -562,18 +768,89 @@ export function App(): JSX.Element {
     return map;
   }, [allFonts]);
 
+  // One card per family: hosted duplicates folded together, device/local fonts kept
+  // apart. The URL keeps carrying a font id, so existing links and saved ids still work.
+  const { families, byId: familyByFontId } = useMemo(
+    () => groupFontFamilies(allFonts),
+    [allFonts],
+  );
+
+  /** The entry a family's card shows right now: source filter, operator's pick, default. */
+  const activeEntryByFamily = useMemo(() => {
+    const map = new Map<string, FontEntry>();
+    for (const family of families) {
+      map.set(family.key, pickFamilyEntry(family, sourceFilter, sourceChoices));
+    }
+    return map;
+  }, [families, sourceFilter, sourceChoices]);
+
+  // A saved comparison can name either variant of a family. Canonicalising to the
+  // family's preferred source keeps one card per family and keeps every saved id valid.
+  const canonicalCompareIds = useCallback(
+    (ids: string[]): string[] => {
+      const next: string[] = [];
+      for (const id of ids) {
+        const canonical = familyByFontId.get(id)?.defaultEntry.id ?? id;
+        if (!next.includes(canonical)) next.push(canonical);
+      }
+      const unchanged =
+        next.length === ids.length && next.every((id, i) => id === ids[i]);
+      return unchanged ? ids : next;
+    },
+    [familyByFontId],
+  );
+
+  // A link waits for the catalogs it names (a Google id looks unknown until Bunny
+  // answers), but never longer than the deadline.
   useEffect(() => {
-    const shared = pendingShareRef.current;
-    if (!shared || allFonts.length === 0) return undefined;
-    pendingShareRef.current = null;
+    if (!pendingShare) return undefined;
+    const timer = window.setTimeout(() => {
+      shareDeadlineRef.current = true;
+      setPendingShare((current) => (current ? { ...current } : current));
+    }, SHARE_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [pendingShare]);
+
+  // Hydration runs before the address bar is written: a cold profile opening a copied
+  // link sees the shared comparison, not the empty one it mounted with.
+  useEffect(() => {
+    if (!pendingShare || shareAppliedRef.current) return undefined;
+    const shared = pendingShare;
+    const { known, unknown } = resolveShareFonts(shared.fonts, (id) =>
+      fontById.has(id),
+    );
+    if (unknown.length > 0 && loadingCatalog && !shareDeadlineRef.current) {
+      return undefined;
+    }
+    shareAppliedRef.current = true;
+    setPendingShare(null);
 
     if (shared.view) setViewMode(shared.view);
-    if (shared.mode) setComparisonMode(shared.mode);
-    if (shared.norm) setNormalization(shared.norm);
-    if (shared.fonts && shared.fonts.length > 0) {
-      const known = shared.fonts.filter((id) => fontById.has(id));
-      if (known.length > 0) setCompareIds(known);
+    setComparisonMode((mode) => {
+      const next = shared.mode ?? mode;
+      // Compare has no plain sample line, exactly as when the view is switched by hand.
+      const view = shared.view ?? viewModeRef.current;
+      return view === "compare" && next === "sample" ? "scale" : next;
+    });
+    if (shared.layout) {
+      setScaleLayout(shared.layout);
+      try {
+        localStorage.setItem(SCALE_LAYOUT_KEY, shared.layout);
+      } catch {
+        // Storage blocked: the link still selects the layout for this visit.
+      }
     }
+    if (shared.fonts && shared.fonts.length > 0) {
+      setCompareIds(canonicalCompareIds(known));
+    }
+    // The link is the whole comparison: roles it does not carry go back to the shipped
+    // copy instead of keeping whatever this browser last typed.
+    setScaleSlots((prev) =>
+      prev.map((slot) => ({
+        ...slot,
+        text: shared.slotTexts?.[slot.id] ?? defaultSlotText(slot.id),
+      })),
+    );
     setSpecimen((prev) => ({
       ...prev,
       fontSizePx: shared.size ?? prev.fontSizePx,
@@ -582,22 +859,45 @@ export function App(): JSX.Element {
       italic: shared.italic ?? prev.italic,
     }));
     if (shared.sample) updateSampleText(shared.sample);
-  }, [allFonts, fontById, updateSampleText]);
+    if (unknown.length > 0) {
+      showToast(
+        `Skipped ${unknown.length} ${unknown.length === 1 ? "font" : "fonts"} from this link that ${unknown.length === 1 ? "isn’t" : "aren’t"} available here.`,
+        undefined,
+        6000,
+      );
+    }
+    return undefined;
+  }, [
+    pendingShare,
+    fontById,
+    loadingCatalog,
+    canonicalCompareIds,
+    updateSampleText,
+    showToast,
+  ]);
+
+  // Saved ids written before families were grouped may name the non-default variant.
+  useEffect(() => {
+    if (migratedCompareRef.current || pendingShare || loadingCatalog) return;
+    migratedCompareRef.current = true;
+    setCompareIds((prev) => canonicalCompareIds(prev));
+  }, [pendingShare, loadingCatalog, canonicalCompareIds]);
 
   // Keep the address bar shareable without adding history entries per keystroke.
   useEffect(() => {
-    if (pendingShareRef.current) return undefined;
+    if (pendingShare) return undefined;
     const timer = window.setTimeout(() => {
       const hash = encodeShareState({
         view: viewMode,
         mode: comparisonMode,
+        layout: scaleLayout,
         fonts: compareIds,
         size: specimen.fontSizePx,
         weight: specimen.weight,
         tracking: specimen.letterSpacingEm,
         italic: specimen.italic,
-        norm: normalization,
         sample: sampleText.trim(),
+        slotTexts: shareSlotTexts(scaleSlots),
       });
       window.history.replaceState(null, "", `#${hash}`);
     }, 400);
@@ -605,43 +905,73 @@ export function App(): JSX.Element {
       window.clearTimeout(timer);
     };
   }, [
+    pendingShare,
     viewMode,
     comparisonMode,
+    scaleLayout,
     compareIds,
-    normalization,
     specimen.fontSizePx,
     specimen.weight,
     specimen.letterSpacingEm,
     specimen.italic,
     sampleText,
+    scaleSlots,
   ]);
 
   const licenseCounts = useMemo(() => {
     let commercial = 0;
     let nonCommercial = 0;
     let verify = 0;
+    let system = 0;
     for (const font of allFonts) {
       const status = getCommercialBadge(font).status;
       if (status === "commercial") commercial += 1;
       else if (status === "non-commercial") nonCommercial += 1;
+      else if (status === "system") system += 1;
       else verify += 1;
     }
-    return { commercial, nonCommercial, verify };
+    return { commercial, nonCommercial, verify, system };
   }, [allFonts]);
 
   const styleCounts = useMemo(() => countStyleOptions(allFonts), [allFonts]);
+  // Tags per font id, built once per catalog change: filtering is a map read per font.
+  const codeTagsById = useMemo(
+    () =>
+      buildCodeTags(
+        allFonts,
+        programmingData?.tags ?? null,
+        programmingData?.widths ?? null,
+        nerdLookup,
+      ),
+    [allFonts, programmingData, nerdLookup],
+  );
+  const codeCounts = useMemo(
+    () => countCodeOptions(allFonts, codeTagsById),
+    [allFonts, codeTagsById],
+  );
+  const codeFiltersActive = hasCodeFilters(codeFilters);
   const languageIndex = useMemo(() => buildLanguageIndex(allFonts), [allFonts]);
   const scriptOptions = useMemo(
     () => countScripts(allFonts, languageIndex),
     [allFonts, languageIndex],
   );
 
-  const filteredFonts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return allFonts.filter((font) => {
-      if (collectionFilter === "favorites" && !favorites.has(font.id))
+  const filteredFamilies = useMemo(() => {
+    const q = searchQuery.trim();
+    const found = families.filter((family) => {
+      if (
+        collectionFilter === "favorites" &&
+        !family.variants.some((variant) => favorites.has(variant.id))
+      ) {
         return false;
-      if (sourceFilter !== "all" && font.source !== sourceFilter) return false;
+      }
+      const font = activeEntryByFamily.get(family.key) ?? family.defaultEntry;
+      if (
+        sourceFilter !== "all" &&
+        !family.variants.some((variant) => variant.source === sourceFilter)
+      ) {
+        return false;
+      }
       if (categoryFilter !== "all" && font.category !== categoryFilter)
         return false;
       if (
@@ -650,12 +980,18 @@ export function App(): JSX.Element {
       )
         return false;
       if (!matchesStyleFilters(font, weightFilter, italicFilter)) return false;
-      if (q && !font.familyName.toLowerCase().includes(q)) return false;
+      if (
+        codeFiltersActive &&
+        !matchesCodeFilters(codeTagsById.get(font.id), codeFilters)
+      )
+        return false;
+      if (q && !matchName(family.name, q)) return false;
       if (
         scriptFilter !== "all" &&
         !languageIndex.scripts.get(font.id)?.has(scriptFilter)
-      )
+      ) {
         return false;
+      }
       // A language filter is a request for those variants, so they are not folded
       // away; neither is a search typed past the parent's name ("noto sans jp").
       if (groupLanguages && scriptFilter === "all") {
@@ -667,13 +1003,16 @@ export function App(): JSX.Element {
       }
       return true;
     });
+    // Exact name, then prefix, then word prefix, then anywhere in the name.
+    return q ? rankByName(found, q, (family) => family.name) : found;
   }, [
     languageIndex,
     fontById,
     expandedFamilyId,
     scriptFilter,
     groupLanguages,
-    allFonts,
+    families,
+    activeEntryByFamily,
     collectionFilter,
     favorites,
     sourceFilter,
@@ -681,12 +1020,34 @@ export function App(): JSX.Element {
     licenseFilter,
     weightFilter,
     italicFilter,
+    codeFiltersActive,
+    codeFilters,
+    codeTagsById,
     searchQuery,
   ]);
 
-  const visibleFonts = useMemo(
-    () => filteredFonts.slice(0, visibleLimit),
-    [filteredFonts, visibleLimit],
+  const favoriteFamilies = useMemo(
+    () =>
+      families.filter((family) =>
+        family.variants.some((variant) => favorites.has(variant.id)),
+      ),
+    [families, favorites],
+  );
+  const filteredFamilyKeys = useMemo(
+    () => new Set(filteredFamilies.map((family) => family.key)),
+    [filteredFamilies],
+  );
+  // Says what a Favorites view is hiding instead of leaving the operator to find the
+  // leftover query in the chips.
+  const hiddenFavoriteCount =
+    collectionFilter === "favorites"
+      ? favoriteFamilies.filter((family) => !filteredFamilyKeys.has(family.key))
+          .length
+      : 0;
+
+  const visibleFamilies = useMemo(
+    () => filteredFamilies.slice(0, visibleLimit),
+    [filteredFamilies, visibleLimit],
   );
 
   const compareFonts = useMemo(
@@ -698,39 +1059,81 @@ export function App(): JSX.Element {
   );
 
   const compareSet = useMemo(() => new Set(compareIds), [compareIds]);
-
-  const otSelectableFonts = useMemo(() => {
-    const merged = new Map<string, FontEntry>();
-    for (const f of compareFonts) merged.set(f.id, f);
-    for (const f of localFonts) merged.set(f.id, f);
-    for (const f of fontshareFonts) {
-      if (f.detectedFeatures && f.detectedFeatures.length > 0) {
-        merged.set(f.id, f);
-      }
+  // A family is in the comparison if any of its sources is: one card, one entry.
+  const comparedFamilyKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const id of compareIds) {
+      const family = familyByFontId.get(id);
+      if (family) keys.add(family.key);
     }
-    for (const f of visibleFonts) merged.set(f.id, f);
-    return Array.from(merged.values());
-  }, [compareFonts, localFonts, fontshareFonts, visibleFonts]);
+    return keys;
+  }, [compareIds, familyByFontId]);
+  const favoriteFamilyKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const family of favoriteFamilies) keys.add(family.key);
+    return keys;
+  }, [favoriteFamilies]);
+  // Every source of a favourited family, so a Compare card's star agrees with the card
+  // it came from whichever variant it is showing.
+  const favoriteVariantIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const family of favoriteFamilies) {
+      for (const variant of family.variants) ids.add(variant.id);
+    }
+    return ids;
+  }, [favoriteFamilies]);
+  const ghost = ghostFont && !compareSet.has(ghostFont.id) ? ghostFont : null;
+  const compareSystemFonts = useMemo(
+    () => compareFonts.filter((f) => f.source === "system"),
+    [compareFonts],
+  );
+
+  /** The detail drawer: a card's name, a column header or a licence badge. */
+  const openFontDetail = useCallback(
+    (fontId: string, section: DetailSection = "details"): void => {
+      setFontDetail({ id: fontId, section });
+    },
+    [],
+  );
+  const detailFont = fontDetail ? (fontById.get(fontDetail.id) ?? null) : null;
+  const detailVariants = useMemo(
+    () =>
+      detailFont
+        ? (familyByFontId.get(detailFont.id)?.variants ?? [detailFont])
+        : EMPTY_FONTS,
+    [detailFont, familyByFontId],
+  );
 
   const copyShareLink = async (): Promise<void> => {
     const hash = encodeShareState({
       view: viewMode,
       mode: comparisonMode,
+      layout: scaleLayout,
       fonts: compareIds,
       size: specimen.fontSizePx,
       weight: specimen.weight,
       tracking: specimen.letterSpacingEm,
       italic: specimen.italic,
-      norm: normalization,
       sample: sampleText.trim(),
+      slotTexts: shareSlotTexts(scaleSlots),
     });
+    // The address bar becomes the link that is about to be copied.
+    window.history.replaceState(null, "", `#${hash}`);
     const url = `${window.location.origin}${window.location.pathname}#${hash}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast("Link copied", undefined, 1600);
-    } catch {
-      window.history.replaceState(null, "", `#${hash}`);
+    const result = await copyText(url);
+    if (result === "copied") {
+      setLinkFallback(null);
+      showToast(
+        compareSystemFonts.length > 0
+          ? "Link copied. System fonts in it show only where they are installed."
+          : "Link copied",
+        undefined,
+        compareSystemFonts.length > 0 ? 4000 : 1600,
+      );
+      return;
     }
+    // No clipboard API and the selection command was refused: show the URL itself.
+    setLinkFallback(url);
   };
 
   // Browser chrome follows the page background, and the tab title follows the view.
@@ -755,11 +1158,14 @@ export function App(): JSX.Element {
     if (next === viewMode) return undefined;
     runViewTransition(() => {
       setViewMode(next);
+      // Compare has no plain sample line: it compares the type scale or code.
+      if (next === "compare") {
+        setComparisonMode((mode) => (mode === "sample" ? "scale" : mode));
+      }
       setVisibleLimit(PAGE_SIZE);
     });
   };
   // Toast actions run after the render that created them.
-  const viewModeRef = useRef(viewMode);
   const switchViewModeRef = useRef(switchViewMode);
   useEffect(() => {
     viewModeRef.current = viewMode;
@@ -794,22 +1200,85 @@ export function App(): JSX.Element {
 
   // Stable identities: cards are memoised, and a fresh handler per render would
   // re-render every mounted card on every keystroke or slider tick.
-  const toggleFavorite = useCallback((fontId: string): void => {
-    setFavorites((prev) => {
-      const next = new Set(prev);
-      if (next.has(fontId)) next.delete(fontId);
-      else next.add(fontId);
-      return next;
-    });
+  const familyVariantIds = useCallback(
+    (fontId: string): string[] => {
+      const family = familyByFontId.get(fontId);
+      return family ? family.variants.map((variant) => variant.id) : [fontId];
+    },
+    [familyByFontId],
+  );
+
+  // Favourites and comparisons are per family: starring or comparing one source must
+  // not leave the other source of the same face behind as a second entry.
+  const toggleFavorite = useCallback(
+    (fontId: string): void => {
+      setFavorites((prev) => {
+        const ids = familyVariantIds(fontId);
+        const next = new Set(prev);
+        if (ids.some((id) => next.has(id))) {
+          for (const id of ids) next.delete(id);
+        } else {
+          next.add(fontId);
+        }
+        return next;
+      });
+    },
+    [familyVariantIds],
+  );
+
+  const toggleCompare = useCallback(
+    (fontId: string): void => {
+      setCompareIds((prev) => {
+        const ids = familyVariantIds(fontId);
+        if (prev.some((id) => ids.includes(id))) {
+          return prev.filter((id) => !ids.includes(id));
+        }
+        return [...prev, fontId];
+      });
+    },
+    [familyVariantIds],
+  );
+
+  const chooseSource = useCallback((familyKey: string, fontId: string): void => {
+    setSourceChoices((prev) => ({ ...prev, [familyKey]: fontId }));
   }, []);
 
-  const toggleCompare = useCallback((fontId: string): void => {
+  // Switching the text layout from the toolbar; the choice is remembered and shared.
+  const chooseScaleLayout = (next: ScaleLayout): void => {
+    try {
+      localStorage.setItem(SCALE_LAYOUT_KEY, next);
+    } catch {
+      // Storage blocked: the layout still switches for this visit.
+    }
+    if (comparisonMode !== "scale") {
+      switchComparisonMode("scale");
+      setScaleLayout(next);
+      return;
+    }
+    if (next === scaleLayout) return;
+    // Cross-fade the swap instead of a hard cut between the two surfaces.
+    runViewTransition(() => setScaleLayout(next));
+  };
+
+  // Adding from the Add panel. In Code the new font becomes B, which is what the pane
+  // comparison is for; the panel stays open so several can be added in a row.
+  const addFromPanel = (fontId: string): void => {
+    const ids = familyVariantIds(fontId);
     setCompareIds((prev) =>
-      prev.includes(fontId)
-        ? prev.filter((id) => id !== fontId)
-        : [...prev, fontId],
+      prev.some((id) => ids.includes(id)) ? prev : [...prev, fontId],
     );
-  }, []);
+    if (comparisonMode === "code") setCodePickedId(fontId);
+  };
+
+  /** Reveals the Add panel: the drawer on a phone, the sidebar track on a desktop. */
+  const openAddPanel = useCallback((): void => {
+    if (isMobileViewport) {
+      setMobileSidebarOpen(true);
+      return;
+    }
+    if (sidebarCollapsed) setSidebarCollapsed(false);
+    window.setTimeout(() => addSearchRef.current?.focus(), 0);
+  }, [isMobileViewport, sidebarCollapsed]);
 
   // The sortable list hands back its own DOM order, which is the order the operator
   // already sees, so the state only has to agree with it.
@@ -869,7 +1338,7 @@ export function App(): JSX.Element {
             styles,
             isVariable: existing.isVariable || f.isVariable,
             detectedFeatures: features.length > 0 ? features : undefined,
-            fileCount: (existing.fileCount ?? 0) + (f.fileCount ?? 0),
+            fileCount: f.fileCount,
           });
         }
       }
@@ -891,10 +1360,11 @@ export function App(): JSX.Element {
     }
     setLocalStatus("Loading local fonts…");
     showToast("Loading local fonts…", undefined, 0);
-    const { entries, failed } = await ingestLocalFontFiles(files);
+    const { entries, failed, files: kept } = await ingestLocalFontFiles(files);
     if (entries.length > 0) {
       mergeLocalEntries(entries);
     }
+    const { unsaved, quotaExceeded } = await saveFontFiles(kept);
     let message: string;
     if (entries.length === 0 && failed.length === 0) {
       message = "No .ttf, .otf, .woff, or .woff2 files found.";
@@ -904,6 +1374,12 @@ export function App(): JSX.Element {
       message = `Loaded ${entries.length} local ${entries.length === 1 ? "family" : "families"} (${failed.length} ${failed.length === 1 ? "file" : "files"} failed).`;
     } else {
       message = `Loaded ${entries.length} local ${entries.length === 1 ? "family" : "families"}.`;
+    }
+    if (unsaved.length > 0) {
+      const reason = quotaExceeded
+        ? "this browser’s storage is full"
+        : "this browser’s storage is unavailable";
+      message += ` ${unsaved.length} ${unsaved.length === 1 ? "file" : "files"} couldn’t be saved (${reason}) and will be gone after a reload.`;
     }
     setLocalStatus(message);
     showToast(
@@ -920,6 +1396,7 @@ export function App(): JSX.Element {
             },
           }
         : undefined,
+      unsaved.length > 0 ? 10000 : undefined,
     );
   };
 
@@ -933,9 +1410,20 @@ export function App(): JSX.Element {
     setImportingSystem(true);
     setLocalStatus("Requesting system fonts…");
     try {
-      const entries = await importSystemFonts();
+      const { entries, records } = await importSystemFonts();
       mergeLocalEntries(entries);
-      setLocalStatus(`Imported ${entries.length} system font families.`);
+      setSystemRecords((prev) => {
+        const byId = new Map([...prev, ...records].map((r) => [r.fontId, r]));
+        return Array.from(byId.values());
+      });
+      let status = `Imported ${entries.length} system font families.`;
+      try {
+        await saveSystemFonts(records);
+      } catch {
+        status += " They couldn’t be saved and will be gone after a reload.";
+        showToast(status, undefined, 10000);
+      }
+      setLocalStatus(status);
     } catch (err: unknown) {
       setLocalStatus(
         err instanceof Error ? err.message : "Could not access system fonts.",
@@ -945,38 +1433,112 @@ export function App(): JSX.Element {
     }
   };
 
-  const openOpenTypeModal = async (
-    fontId: string | null,
-    columnFontId: string | null,
-  ): Promise<void> => {
-    const resolvedId =
-      fontId ?? compareFonts[0]?.id ?? visibleFonts[0]?.id ?? null;
-    setOpenTypeTargetFontId(resolvedId);
-    setOpenTypeTargetColumnId(columnFontId);
-    setOpenTypeOpen(true);
-
-    if (resolvedId && resolvedId.startsWith("local:sys:")) {
-      const target = fontById.get(resolvedId);
-      if (target && !target.detectedFeatures) {
-        const feats = await inspectSystemFontFeatures(resolvedId);
-        if (feats) {
-          setLocalFonts((prev) =>
-            prev.map((f) =>
-              f.id === resolvedId ? { ...f, detectedFeatures: feats } : f,
-            ),
-          );
-        }
-      }
+  /** The one-click re-grant for system fonts imported on an earlier visit. */
+  const reconnectSystemFonts = async (): Promise<void> => {
+    setImportingSystem(true);
+    try {
+      const { entries } = await importSystemFonts(
+        new Set(systemRecords.map((r) => r.fontId)),
+      );
+      mergeLocalEntries(entries);
+      const message =
+        entries.length > 0
+          ? `Reconnected ${entries.length} system font ${entries.length === 1 ? "family" : "families"}.`
+          : "No access to those system fonts. Allow font access and try again.";
+      setLocalStatus(message);
+      showToast(message);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Could not access system fonts.";
+      setLocalStatus(message);
+      showToast(message);
+    } finally {
+      setImportingSystem(false);
     }
   };
-
-  const openOpenTypeRef = useRef(openOpenTypeModal);
+  const reconnectRef = useRef(reconnectSystemFonts);
   useEffect(() => {
-    openOpenTypeRef.current = openOpenTypeModal;
+    reconnectRef.current = reconnectSystemFonts;
   });
-  const openCardOpenType = useCallback((id: string): void => {
-    void openOpenTypeRef.current(id, id);
-  }, []);
+
+  /** Takes a local font out of the app and out of this browser's storage. */
+  const removeStoredFont = async (fontId: string): Promise<void> => {
+    const name =
+      fontById.get(fontId)?.familyName ??
+      systemRecords.find((r) => r.fontId === fontId)?.familyName ??
+      "Font";
+    try {
+      await deleteStoredFont(fontId);
+    } catch {
+      showToast(`Couldn’t delete ${name} from this browser’s storage. Try again.`);
+      return;
+    }
+    // The faces go after the font's exit has played, so it leaves in its own shapes.
+    window.setTimeout(releaseLocalFont(fontId), MOTION.slow);
+    setLocalFonts((prev) => prev.filter((f) => f.id !== fontId));
+    setSystemRecords((prev) => prev.filter((r) => r.fontId !== fontId));
+    setCompareIds((prev) => prev.filter((id) => id !== fontId));
+    setFavorites((prev) => {
+      if (!prev.has(fontId)) return prev;
+      const next = new Set(prev);
+      next.delete(fontId);
+      return next;
+    });
+    setColumnOverrides((prev) => {
+      const next = { ...prev };
+      delete next[fontId];
+      return next;
+    });
+    showToast(`Removed ${name} from this browser.`);
+  };
+
+  const mergeLocalRef = useRef(mergeLocalEntries);
+  useEffect(() => {
+    let alive = true;
+    const timeout = window.setTimeout(() => setRestoringLocal(false), RESTORE_TIMEOUT_MS);
+    void restoreLocalFonts()
+      .then(({ entries, system, failed }) => {
+        if (!alive) return;
+        if (entries.length > 0) mergeLocalRef.current(entries);
+        setSystemRecords(system);
+        if (failed.length > 0) {
+          showToast(
+            `Couldn’t reload ${failed.length} saved font ${failed.length === 1 ? "file" : "files"}.`,
+          );
+        }
+        // Only worth interrupting for when the comparison is missing one of them.
+        const connected = new Set(entries.map((f) => f.id));
+        const saved = new Set(readSavedStringList(COMPARE_KEY, []));
+        if (system.some((r) => saved.has(r.fontId) && !connected.has(r.fontId))) {
+          showToast(
+            "System fonts in your comparison need reconnecting.",
+            { label: "Reconnect", run: () => void reconnectRef.current() },
+            10000,
+          );
+        }
+      })
+      .catch(() => {
+        // No storage here (blocked or private browsing): local fonts last one visit.
+      })
+      .finally(() => {
+        window.clearTimeout(timeout);
+        if (alive) setRestoringLocal(false);
+      });
+    return () => {
+      alive = false;
+      window.clearTimeout(timeout);
+    };
+  }, [showToast]);
+
+  /** Edits a text role: its copy, or its size and weight, in every font at once. */
+  const handleSlotChange = useCallback(
+    (slotId: string, patch: Partial<ScaleSlot>): void => {
+      setScaleSlots((prev) =>
+        prev.map((slot) => (slot.id === slotId ? { ...slot, ...patch } : slot)),
+      );
+    },
+    [],
+  );
 
   // Expands a grouped family: lists it with all its language versions.
   const showVariants = useCallback(
@@ -992,45 +1554,30 @@ export function App(): JSX.Element {
     [fontById],
   );
 
-  const activeOpenTypeCount = countActiveOpenType(globalOpenType);
-  const activePreviewFont =
-    (openTypeTargetFontId ? fontById.get(openTypeTargetFontId) : undefined) ??
-    compareFonts[0] ??
-    visibleFonts[0] ??
-    null;
-
-  const activeOpenTypeValue = openTypeTargetColumnId
-    ? (columnOverrides[openTypeTargetColumnId]?.openType ?? globalOpenType)
-    : globalOpenType;
-
-  const clearOpenTypeOverride = (fontId: string): void => {
-    setColumnOverrides((prev) => {
-      if (!prev[fontId]) return prev;
-      const next = { ...prev };
-      const entry = { ...next[fontId] };
-      delete entry.openType;
-      if (entry.weight === undefined && entry.italic === undefined) {
-        delete next[fontId];
-      } else {
-        next[fontId] = entry;
-      }
-      return next;
-    });
-  };
-
-  const handleOpenTypeChange = (next: OpenTypeFeatureState): void => {
-    if (openTypeTargetColumnId) {
-      setColumnOverrides((prev) => ({
-        ...prev,
-        [openTypeTargetColumnId]: {
-          ...prev[openTypeTargetColumnId],
-          openType: next,
-        },
-      }));
-    } else {
-      setGlobalOpenType(next);
-    }
-  };
+  const connectedIds = new Set(localFonts.map((f) => f.id));
+  const localFontList = [
+    ...localFonts.map((f) => ({
+      id: f.id,
+      name: f.familyName,
+      detail:
+        f.localOrigin === "system"
+          ? "System"
+          : `${f.fileCount ?? 1} ${(f.fileCount ?? 1) === 1 ? "file" : "files"}`,
+      disconnected: false,
+    })),
+    ...systemRecords
+      .filter((r) => !connectedIds.has(r.fontId))
+      .map((r) => ({
+        id: r.fontId,
+        name: r.familyName,
+        detail: "Reconnect",
+        disconnected: true,
+      })),
+  ];
+  // A saved comparison with local fonts waits for them, or it would show without them
+  // first and then reshuffle.
+  const awaitingLocal =
+    restoringLocal && compareIds.some((id) => id.startsWith("local:"));
 
   const isSidebarExpanded = isMobileViewport
     ? mobileSidebarOpen
@@ -1051,6 +1598,36 @@ export function App(): JSX.Element {
     if (toast) setShownToast(toast);
   }, [toast]);
 
+  // The manual link field: a real modal, so the field is reachable with Tab, the page
+  // behind it is inert, Escape closes it and focus goes back to Copy link.
+  const linkFallbackRef = useRef<HTMLInputElement>(null);
+  const closeLinkFallback = useCallback((): void => setLinkFallback(null), []);
+  const linkFallbackDialogRef = useModalDialog(
+    linkFallback !== null,
+    closeLinkFallback,
+  );
+  useBackdropClose(linkFallbackDialogRef, closeLinkFallback);
+  useEffect(() => {
+    if (!linkFallback) return;
+    linkFallbackRef.current?.focus();
+    linkFallbackRef.current?.select();
+    // Selecting moves the field's own scroll to the end; show the start of the link.
+    linkFallbackRef.current?.scrollTo(0, 0);
+  }, [linkFallback]);
+
+  const retryCopyFallback = async (): Promise<void> => {
+    if (!linkFallback) return;
+    const result = await copyText(linkFallback);
+    if (result === "copied") {
+      setLinkFallback(null);
+      showToast("Link copied", undefined, 1600);
+      return;
+    }
+    showToast("Couldn’t copy automatically — select the link and copy it.");
+    linkFallbackRef.current?.focus();
+    linkFallbackRef.current?.select();
+  };
+
   const dockActive = viewMode === "browse" && compareFonts.length > 0;
   const dockPresence = usePresence(dockActive, MOTION.exitUnmount);
   const getFontKey = useCallback((f: FontEntry) => f.id, []);
@@ -1067,14 +1644,19 @@ export function App(): JSX.Element {
     exitMs: MOTION.slowExit,
   });
   // Filtering used to drop dozens of cards in a single frame, so nothing faded out.
-  const animatedFonts = useAnimatedList(visibleFonts, getFontKey, MOTION.exitUnmount);
+  const getFamilyKey = useCallback((family: FontFamily) => family.key, []);
+  const animatedFamilies = useAnimatedList(
+    visibleFamilies,
+    getFamilyKey,
+    MOTION.exitUnmount,
+  );
   // Cards below a removed one slide up into its gap instead of jumping.
   const fontListRef = useRef<HTMLDivElement>(null);
   const activeFiltersRef = useRef<HTMLUListElement>(null);
   const activeFiltersLatestRef = useRef<
     Array<{ key: string; label: string; clear: () => void }>
   >([]);
-  useFlipList(fontListRef, ".font-card", animatedFonts);
+  useFlipList(fontListRef, ".font-card", animatedFamilies);
   // State, not a ref: the dock label reads it during render, and refs must not be
   // read there. It holds the last non-zero count so the closing dock keeps its number.
   const [dockCount, setDockCount] = useState(0);
@@ -1152,6 +1734,21 @@ export function App(): JSX.Element {
     setWeightFilter("all");
     setItalicFilter("all");
     setScriptFilter("all");
+    setCodeFilters(DEFAULT_CODE_FILTERS);
+    resetPaging();
+  };
+
+  // Keeps the Favorites view: clears what hides it, not the collection itself.
+  const showAllFavorites = (): void => {
+    setSearchQuery("");
+    setExpandedFamilyId(null);
+    setSourceFilter("all");
+    setCategoryFilter("all");
+    setLicenseFilter("all");
+    setWeightFilter("all");
+    setItalicFilter("all");
+    setScriptFilter("all");
+    setCodeFilters(DEFAULT_CODE_FILTERS);
     resetPaging();
   };
 
@@ -1241,6 +1838,19 @@ export function App(): JSX.Element {
     });
   }
 
+  for (const key of Object.keys(CODE_FILTER_LABELS) as Array<keyof CodeFilters>) {
+    const value = codeFilters[key];
+    if (value === "all") continue;
+    activeFilters.push({
+      key: `code-${key}`,
+      label: (CODE_FILTER_LABELS[key] as Record<string, string>)[value],
+      clear: () => {
+        setCodeFilters((prev) => ({ ...prev, [key]: "all" }));
+        resetPaging();
+      },
+    });
+  }
+
   // Chips leave as well as arrive. The list is rebuilt every render, so it is keyed by
   // its visible content; clicks go through the ref so they always run the current clear.
   useLayoutEffect(() => {
@@ -1274,14 +1884,37 @@ export function App(): JSX.Element {
     activeFiltersLatestRef.current.find((f) => f.key === key)?.clear();
   };
 
+  const hiddenFavoritesNote: JSX.Element | null =
+    collectionFilter === "favorites" && hiddenFavoriteCount > 0 ? (
+      <p className="hidden-note">
+        <span>
+          {hiddenFavoriteCount}{" "}
+          {hiddenFavoriteCount === 1 ? "favorite is" : "favorites are"} hidden by
+          your search or filters.
+        </span>
+        <button type="button" className="link-btn" onClick={showAllFavorites}>
+          Show all {favoriteFamilies.length}
+        </button>
+      </p>
+    ) : null;
+
   const renderBrowseBody = (): JSX.Element => {
     // Wait for the exiting cards to finish fading before replacing the grid with the
     // empty state, otherwise the whole list unmounts in one frame.
     if (
       !loadingCatalog &&
-      filteredFonts.length === 0 &&
-      animatedFonts.length === 0
+      filteredFamilies.length === 0 &&
+      animatedFamilies.length === 0
     ) {
+      // Every favourite filtered out: the note (and its way back) is the whole story.
+      if (hiddenFavoritesNote) {
+        return (
+          <div className="empty-state">
+            <h2>Your favorites are hidden</h2>
+            {hiddenFavoritesNote}
+          </div>
+        );
+      }
       return (
         <div className="empty-state">
           <h2>No matching fonts</h2>
@@ -1304,47 +1937,57 @@ export function App(): JSX.Element {
 
     return (
       <>
+        {hiddenFavoritesNote}
+
         <div ref={fontListRef} className="font-list">
-          {animatedFonts.map(({ item: font, exiting }) => (
-            <BrowseCard
-              key={font.id}
-              exiting={exiting}
-              font={font}
-              mode={comparisonMode}
-              sampleText={sampleText}
-              onSampleChange={updateSampleText}
-              specimen={specimen}
-              scaleSlots={scaleSlots}
-              openType={columnOverrides[font.id]?.openType ?? globalOpenType}
-              hasCustomOpenType={Boolean(columnOverrides[font.id]?.openType)}
-              isFavorite={favorites.has(font.id)}
-              isCompared={compareSet.has(font.id)}
-              onToggleFavorite={toggleFavorite}
-              onToggleCompare={toggleCompare}
-              onOpenOpenType={openCardOpenType}
-              script={
-                scriptFilter !== "all" && scriptFilter !== "latin"
-                  ? scriptFilter
-                  : languageIndex.primaryScript.get(font.id)
-              }
-              variantCount={
-                groupLanguages && scriptFilter === "all" && font.id !== expandedFamilyId
-                  ? (languageIndex.variantCount.get(font.id) ?? 0)
-                  : 0
-              }
-              onShowVariants={showVariants}
-            />
-          ))}
+          {animatedFamilies.map(({ item: family, exiting }) => {
+            const font = activeEntryByFamily.get(family.key) ?? family.defaultEntry;
+            return (
+              <BrowseCard
+                key={`${family.key}:${font.id}`}
+                exiting={exiting}
+                family={family}
+                font={font}
+                mode={comparisonMode}
+                sampleText={sampleText}
+                onSampleChange={updateSampleText}
+                specimen={specimen}
+                scaleSlots={scaleSlots}
+                codeSettings={codeSettings}
+                codeTags={codeTagsById.get(font.id)}
+                searchQuery={searchQuery}
+                isFavorite={favoriteFamilyKeys.has(family.key)}
+                isCompared={comparedFamilyKeys.has(family.key)}
+                onToggleFavorite={toggleFavorite}
+                onToggleCompare={toggleCompare}
+                onChooseSource={chooseSource}
+                onOpenFontDetail={openFontDetail}
+                script={
+                  scriptFilter !== "all" && scriptFilter !== "latin"
+                    ? scriptFilter
+                    : languageIndex.primaryScript.get(font.id)
+                }
+                variantCount={
+                  groupLanguages &&
+                  scriptFilter === "all" &&
+                  font.id !== expandedFamilyId
+                    ? (languageIndex.variantCount.get(font.id) ?? 0)
+                    : 0
+                }
+                onShowVariants={showVariants}
+              />
+            );
+          })}
         </div>
 
-        {visibleLimit < filteredFonts.length && (
+        {visibleLimit < filteredFamilies.length && (
           <div className="load-more-wrap">
             <button
               type="button"
               className="btn btn--secondary tabular"
               onClick={() => setVisibleLimit((n) => n + PAGE_SIZE)}
             >
-              Show more ({filteredFonts.length - visibleLimit} remaining)
+              Show more ({filteredFamilies.length - visibleLimit} remaining)
             </button>
           </div>
         )}
@@ -1376,53 +2019,97 @@ export function App(): JSX.Element {
           <div className="brand">
             <h1 className="brand__name">typediff</h1>
             <span className="brand__tag">
-              Bunny · Fontshare · Fontsource · Local
+              Bunny · Fontshare · Fontsource · Programming Fonts · Local
             </span>
           </div>
         </div>
 
         <nav className="topbar__center" aria-label="Primary workspace views">
-          <fieldset className="segmented">
-            <legend className="sr-only">Workspace view</legend>
-            <button
-              type="button"
-              className={`segmented__btn ${viewMode === "browse" ? "is-active" : ""}`}
-              aria-pressed={viewMode === "browse"}
-              onClick={() => switchViewMode("browse")}
-            >
-              Browse
-            </button>
-            <button
-              type="button"
-              className={`segmented__btn ${viewMode === "compare" ? "is-active" : ""}`}
-              aria-pressed={viewMode === "compare"}
-              onClick={() => switchViewMode("compare")}
-            >
-              <ColumnsIcon size={14} />
-              <span>Compare</span>
-              <span className="count-pill tabular">{compareFonts.length}</span>
-            </button>
-          </fieldset>
+          <div className="topbar-switches">
+            <fieldset className="segmented">
+              <legend className="sr-only">Workspace view</legend>
+              <button
+                type="button"
+                className={`segmented__btn ${viewMode === "browse" ? "is-active" : ""}`}
+                aria-pressed={viewMode === "browse"}
+                onClick={() => switchViewMode("browse")}
+              >
+                Browse
+              </button>
+              <button
+                type="button"
+                className={`segmented__btn ${viewMode === "compare" ? "is-active" : ""}`}
+                aria-pressed={viewMode === "compare"}
+                onClick={() => switchViewMode("compare")}
+              >
+                <ColumnsIcon size={14} />
+                <span>Compare</span>
+                <span className="count-pill tabular">{compareFonts.length}</span>
+              </button>
+            </fieldset>
 
-          <fieldset className="segmented">
-            <legend className="sr-only">Specimen mode</legend>
-            <button
-              type="button"
-              className={`segmented__btn ${comparisonMode === "rows" ? "is-active" : ""}`}
-              aria-pressed={comparisonMode === "rows"}
-              onClick={() => switchComparisonMode("rows")}
-            >
-              Rows
-            </button>
-            <button
-              type="button"
-              className={`segmented__btn ${comparisonMode === "scale" ? "is-active" : ""}`}
-              aria-pressed={comparisonMode === "scale"}
-              onClick={() => switchComparisonMode("scale")}
-            >
-              Scale &amp; Paragraphs
-            </button>
-          </fieldset>
+            {viewMode === "browse" && (
+              <fieldset className="segmented">
+                <legend className="sr-only">Preview style</legend>
+                <button
+                  type="button"
+                  className={`segmented__btn ${comparisonMode === "sample" ? "is-active" : ""}`}
+                  aria-pressed={comparisonMode === "sample"}
+                  onClick={() => switchComparisonMode("sample")}
+                >
+                  Sample
+                </button>
+                <button
+                  type="button"
+                  className={`segmented__btn ${comparisonMode === "scale" ? "is-active" : ""}`}
+                  aria-pressed={comparisonMode === "scale"}
+                  onClick={() => switchComparisonMode("scale")}
+                >
+                  Scale &amp; Paragraphs
+                </button>
+                <button
+                  type="button"
+                  className={`segmented__btn ${comparisonMode === "code" ? "is-active" : ""}`}
+                  aria-pressed={comparisonMode === "code"}
+                  onClick={() => switchComparisonMode("code")}
+                >
+                  Code
+                </button>
+              </fieldset>
+            )}
+          </div>
+
+          {/* A phone cannot show two button rows without clipping the second: both
+              switchers collapse into native selects under 40em. */}
+          <div className="topbar-compact">
+            <label className="compact-select">
+              <span className="sr-only">Workspace view</span>
+              <select
+                value={viewMode}
+                onChange={(e) =>
+                  switchViewMode(
+                    e.currentTarget.value === "compare" ? "compare" : "browse",
+                  )
+                }
+              >
+                <option value="browse">Browse</option>
+                <option value="compare">Compare ({compareFonts.length})</option>
+              </select>
+            </label>
+            {viewMode === "browse" && (
+              <label className="compact-select">
+                <span className="sr-only">Preview style</span>
+                <select
+                  value={comparisonMode}
+                  onChange={(e) => switchComparisonMode(e.currentTarget.value as ComparisonMode)}
+                >
+                  <option value="sample">Sample</option>
+                  <option value="scale">Scale &amp; Paragraphs</option>
+                  <option value="code">Code</option>
+                </select>
+              </label>
+            )}
+          </div>
         </nav>
 
         <div className="topbar__right">
@@ -1469,7 +2156,7 @@ export function App(): JSX.Element {
             setCollectionFilter(val);
             setVisibleLimit(PAGE_SIZE);
           }}
-          favoritesCount={favorites.size}
+          favoritesCount={favoriteFamilies.length}
           sourceFilter={sourceFilter}
           onSourceChange={(val) => {
             setSourceFilter(val);
@@ -1478,6 +2165,9 @@ export function App(): JSX.Element {
           googleCount={googleFonts.length}
           fontshareCount={fontshareFonts.length}
           fontsourceCount={fontsourceFonts.length}
+          programmingfontsCount={programmingFonts.length}
+          codefontsCount={codeFonts.length}
+          systemCount={systemFonts.length}
           localCount={localFonts.length}
           categoryFilter={categoryFilter}
           onCategoryChange={(val) => {
@@ -1514,8 +2204,15 @@ export function App(): JSX.Element {
             setLicenseFilter("all");
             setWeightFilter("all");
             setItalicFilter("all");
+            setCodeFilters(DEFAULT_CODE_FILTERS);
             setVisibleLimit(PAGE_SIZE);
           }}
+          codeFilters={codeFilters}
+          onCodeFiltersChange={(patch) => {
+            setCodeFilters((prev) => ({ ...prev, ...patch }));
+            resetPaging();
+          }}
+          codeCounts={codeCounts}
           styleCounts={styleCounts}
           onLicenseChange={(val) => {
             setLicenseFilter(val);
@@ -1524,20 +2221,36 @@ export function App(): JSX.Element {
           commercialCount={licenseCounts.commercial}
           nonCommercialCount={licenseCounts.nonCommercial}
           verifyCount={licenseCounts.verify}
+          systemLicenseCount={licenseCounts.system}
           fileInputRef={fileInputRef}
           folderInputRef={folderInputRef}
           onFilesSelected={(files) => void handleFiles(files)}
           importingSystem={importingSystem}
           onSystemImport={() => void handleSystemImport()}
           localStatus={localStatus}
+          localFontList={localFontList}
+          onRemoveLocalFont={(id) => void removeStoredFont(id)}
+          onReconnectSystemFonts={() => void reconnectSystemFonts()}
           comparisonMode={comparisonMode}
           specimen={specimen}
           onSpecimenChange={setSpecimen}
           scaleSlots={scaleSlots}
-          onScaleSlotsReset={setScaleSlots}
-          onOpenScaleConfig={() => setScaleConfigOpen(true)}
-          activeOpenTypeCount={activeOpenTypeCount}
-          onOpenOpenType={() => void openOpenTypeModal(null, null)}
+          onScaleSlotsReset={(next) => setScaleSlots(next.map((s) => ({ ...s })))}
+          addPanel={
+            viewMode === "compare"
+              ? {
+                  families,
+                  comparedFamilies: comparedFamilyKeys,
+                  sampleText,
+                  sampleWeight: specimen.weight,
+                  codeTags: codeTagsById,
+                  searchRef: addSearchRef,
+                  onAdd: addFromPanel,
+                  onRemove: toggleCompare,
+                  onPreview: setGhostFont,
+                }
+              : undefined
+          }
         />
 
         <main
@@ -1574,11 +2287,43 @@ export function App(): JSX.Element {
           <div className="view-panel" key={viewMode}>
             {viewMode === "browse" ? (
               <>
+                {/* Under 60em the sidebar is a drawer, so the search rides at the top of
+                    the list: finding a font never starts with discovering a hamburger. */}
+                <div className="browse-search-bar">
+                  <div className="search-field">
+                    <SearchIcon size={15} className="search-field__icon" />
+                    <input
+                      type="search"
+                      className="text-input search-field__input"
+                      placeholder={`Search ${allFonts.length} fonts…`}
+                      aria-label="Search fonts by name"
+                      autocomplete="off"
+                      spellcheck={false}
+                      value={searchQuery}
+                      onInput={(e) => {
+                        setSearchQuery((e.target as HTMLInputElement).value);
+                        setExpandedFamilyId(null);
+                        setVisibleLimit(PAGE_SIZE);
+                      }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--icon-left"
+                    onClick={() => setMobileSidebarOpen(true)}
+                    aria-controls="controls-sidebar"
+                    aria-expanded={isSidebarExpanded}
+                  >
+                    <SlidersIcon size={14} />
+                    <span>Filters</span>
+                  </button>
+                </div>
+
                 <div className="workspace-bar">
                   <output className="result-count tabular">
                     {loadingCatalog
                       ? `Loading catalogs… (${allFonts.length} ready)`
-                      : `${filteredFonts.length} ${filteredFonts.length === 1 ? "font" : "fonts"}`}
+                      : `${filteredFamilies.length} ${filteredFamilies.length === 1 ? "family" : "families"}`}
                   </output>
 
                   {animatedFilterChips.length > 0 && (
@@ -1621,58 +2366,72 @@ export function App(): JSX.Element {
                   )}
 
                   <div className="workspace-bar__right">
-                    {comparisonMode === "scale" && (
-                      <button
-                        type="button"
-                        className="btn btn--secondary btn--sm"
-                        onClick={() => setScaleConfigOpen(true)}
-                      >
-                        Configure scale
-                      </button>
+                    {comparisonMode === "code" && (
+                      <LazyCodeControls
+                        settings={codeSettings}
+                        onChange={updateCodeSettings}
+                        compact
+                      />
                     )}
                   </div>
                 </div>
 
                 {renderBrowseBody()}
               </>
+            ) : awaitingLocal ? (
+              <output className="local-restoring">Loading your saved fonts…</output>
             ) : (
-              <CompareView
-                fonts={compareFonts}
-                allFonts={allFonts}
-                favorites={favorites}
-                mode={comparisonMode}
-                specimen={specimen}
-                sampleText={sampleText}
-                onSampleChange={updateSampleText}
-                scaleSlots={scaleSlots}
-                globalOpenType={globalOpenType}
-                overrides={columnOverrides}
-                onToggleFavorite={toggleFavorite}
-                onAddFont={(fontId) =>
-                  setCompareIds((prev) =>
-                    prev.includes(fontId) ? prev : [...prev, fontId],
-                  )
-                }
-                onRemoveFont={toggleCompare}
-                onMoveFont={moveCompareFont}
-                onReorderOrder={setCompareOrder}
-                onUpdateOverride={(id, patch) =>
-                  setColumnOverrides((prev) => ({
-                    ...prev,
-                    [id]: { ...prev[id], ...patch },
-                  }))
-                }
-                onOpenFontOpenType={(id) => void openOpenTypeModal(id, id)}
-                onClearAll={() => setCompareIds([])}
-                onRestore={(ids) => setCompareIds(ids)}
-                onBackToBrowse={() => switchViewMode("browse")}
-                normalization={normalization}
-                onNormalizationChange={setNormalization}
-                onOpenFit={() => setFitOpen(true)}
-                onOpenReflow={() => setReflowOpen(true)}
-                onOpenMetrics={() => setMetricsOpen(true)}
-                onCopyLink={() => void copyShareLink()}
-              />
+              <>
+                {compareSystemFonts.length > 0 && (
+                  <p className="system-font-note" role="note">
+                    {compareSystemFonts.map((f) => f.familyName).join(", ")}{" "}
+                    {compareSystemFonts.length === 1 ? "is a font" : "are fonts"} on
+                    this device, not hosted: a shared link shows a fallback for
+                    anyone who does not have {compareSystemFonts.length === 1 ? "it" : "them"} installed.
+                  </p>
+                )}
+                <CompareView
+                  fonts={compareFonts}
+                  favorites={favoriteVariantIds}
+                  mode={comparisonMode}
+                  layout={scaleLayout}
+                  onLayoutChange={chooseScaleLayout}
+                  scaleSlots={scaleSlots}
+                  overrides={columnOverrides}
+                  onSlotChange={handleSlotChange}
+                  onToggleFavorite={toggleFavorite}
+                  onRemoveFont={toggleCompare}
+                  onMoveFont={moveCompareFont}
+                  onReorderOrder={setCompareOrder}
+                  onUpdateOverride={(id, patch) =>
+                    setColumnOverrides((prev) => ({
+                      ...prev,
+                      [id]: { ...prev[id], ...patch },
+                    }))
+                  }
+                  onModeChange={switchComparisonMode}
+                  onOpenAddPanel={openAddPanel}
+                  onOpenMetrics={() => setMetricsOpen(true)}
+                  onCopyLink={() => void copyShareLink()}
+                  onOpenFontDetail={openFontDetail}
+                  ghost={ghost}
+                  codeView={
+                    comparisonMode === "code" ? (
+                      <LazyCodeCompare
+                        fonts={compareFonts}
+                        codeTags={codeTagsById}
+                        settings={codeSettings}
+                        onSettingsChange={updateCodeSettings}
+                        ghost={ghost}
+                        pickedId={codePickedId}
+                        onPickedApplied={clearCodePicked}
+                        onRemoveFont={toggleCompare}
+                        onOpenFontDetail={openFontDetail}
+                      />
+                    ) : undefined
+                  }
+                />
+              </>
             )}
           </div>
         </main>
@@ -1680,9 +2439,9 @@ export function App(): JSX.Element {
 
       {dockPresence.mounted && (
         <aside
-          className={`compare-dock ${dockPresence.visible ? "is-open" : "is-closing"} ${!isMobileViewport && !sidebarCollapsed ? "is-offset" : ""}`}
+          className={`compare-dock ${dockPresence.visible ? "is-open" : "is-closing"} ${dockTucked ? "is-tucked" : ""} ${!isMobileViewport && !sidebarCollapsed ? "is-offset" : ""}`}
           aria-label="Selected fonts for comparison"
-          inert={drawerModalActive || !dockActive}
+          inert={drawerModalActive || !dockActive || dockTucked}
         >
           <div ref={dockChipsRef} className="compare-dock__chips">
             {animatedDockFonts.map(({ item: f, exiting }) => (
@@ -1726,40 +2485,6 @@ export function App(): JSX.Element {
         </div>
       </div>
 
-      <OpenTypeEditor
-        open={openTypeOpen}
-        value={activeOpenTypeValue}
-        onChange={handleOpenTypeChange}
-        onClose={() => {
-          setOpenTypeOpen(false);
-          setOpenTypeTargetColumnId(null);
-        }}
-        previewFont={activePreviewFont}
-        availableFonts={otSelectableFonts}
-        onSelectPreviewFont={(id) => setOpenTypeTargetFontId(id)}
-        isCompared={
-          activePreviewFont ? compareSet.has(activePreviewFont.id) : false
-        }
-        onToggleCompare={(id) => toggleCompare(id)}
-        onUseGlobal={
-          openTypeTargetColumnId
-            ? () => clearOpenTypeOverride(openTypeTargetColumnId)
-            : undefined
-        }
-        title={
-          openTypeTargetColumnId && activePreviewFont
-            ? `OpenType — ${activePreviewFont.familyName}`
-            : "Global OpenType Features"
-        }
-      />
-
-      <ScaleConfigurator
-        open={scaleConfigOpen}
-        slots={scaleSlots}
-        onChange={setScaleSlots}
-        onClose={() => setScaleConfigOpen(false)}
-      />
-
       <MetricsDialog
         open={metricsOpen}
         onClose={() => setMetricsOpen(false)}
@@ -1769,25 +2494,19 @@ export function App(): JSX.Element {
         specimenItalic={specimen.italic}
       />
 
-      <FitChecker
-        open={fitOpen}
-        onClose={() => setFitOpen(false)}
-        fonts={compareFonts}
-        weight={specimen.weight}
-        italic={specimen.italic}
-        trackingEm={specimen.letterSpacingEm}
-        initialText={sampleText}
+      <FontDetailDrawer
+        open={fontDetail !== null && detailFont !== null}
+        font={detailFont}
+        variants={detailVariants}
+        section={fontDetail?.section ?? "details"}
+        sampleText={sampleText}
+        onSampleChange={updateSampleText}
+        nerd={nerdLookup}
+        onClose={() => setFontDetail(null)}
+        onToast={showToast}
       />
 
-      <ReflowDiff
-        open={reflowOpen}
-        onClose={() => setReflowOpen(false)}
-        fonts={compareFonts}
-        weight={specimen.weight}
-        italic={specimen.italic}
-        trackingEm={specimen.letterSpacingEm}
-        initialText={sampleText.trim() || SCALE_BODY_DEFAULT}
-      />
+
 
       {/* Always mounted so screen readers announce changes (aria-live). */}
       <div className="toast-region" aria-live="polite">
@@ -1811,6 +2530,46 @@ export function App(): JSX.Element {
           </div>
         )}
       </div>
+
+      <dialog
+        ref={linkFallbackDialogRef}
+        className="link-fallback"
+        aria-modal="true"
+        aria-labelledby="link-fallback-title"
+      >
+        {linkFallback && (
+          <>
+            <p id="link-fallback-title" className="link-fallback__title">
+              This browser blocked the clipboard. The link is selected below — copy it
+              with <kbd>⌘C</kbd> or <kbd>Ctrl C</kbd>.
+            </p>
+            <input
+              ref={linkFallbackRef}
+              className="text-input link-fallback__input"
+              readOnly
+              value={linkFallback}
+              aria-label="Shareable comparison link"
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <div className="link-fallback__actions">
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => void retryCopyFallback()}
+              >
+                Copy
+              </button>
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={closeLinkFallback}
+              >
+                Close
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
     </div>
   );
 }
