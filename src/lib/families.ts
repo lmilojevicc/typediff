@@ -120,6 +120,25 @@ export function groupFontFamilies(fonts: FontEntry[]): FontFamilies {
   return { families, byId };
 }
 
+/**
+ * A comparison holds one font per family. Of two variants the first listed stays, and it
+ * stays as listed: a link to Fontshare's Lora must not turn into Google's. Returns the
+ * same array when there is nothing to drop.
+ */
+export function oneVariantPerFamily(
+  ids: string[],
+  byId: Map<string, FontFamily>,
+): string[] {
+  const seen = new Set<string>();
+  const next = ids.filter((id) => {
+    const key = byId.get(id)?.key ?? id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return next.length === ids.length ? ids : next;
+}
+
 /** The variant a card shows: the active source filter first, then the operator's pick. */
 export function pickFamilyEntry(
   family: FontFamily,

@@ -10,6 +10,7 @@ import { useAnimatedList, useHeightPresence } from "../lib/usePresence";
 import { useSortableList } from "../lib/useSortable";
 import type { CompareColumnOverride, FontEntry, ScaleSlot } from "../types";
 import { CheckIcon, CloseIcon, DropIcon, GripIcon, PinIcon } from "./Icons";
+import { LoadFailedBadge } from "./LoadFailedBadge";
 import { SampleField } from "./SampleField";
 import { pickSampleWeights, slotTextStyle } from "./ScalePreview";
 import { SlotLabel } from "./SlotSettings";
@@ -473,6 +474,7 @@ export function FontTable({
             {formatSourceLabel(font)} · {weightCount}{" "}
             {weightCount === 1 ? "weight" : "weights"}
           </span>
+          {knownFontState(font) === "failed" && <LoadFailedBadge font={font} />}
           {isGhost ? (
             <div className="font-table__actions">
               <span className="preview-tag preview-tag--inline">Preview</span>

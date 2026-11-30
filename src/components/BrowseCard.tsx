@@ -12,6 +12,7 @@ import {
 import {
   ensureFontReady,
   knownFontState,
+  subscribeFontState,
   whenNearViewport,
   type FontReadyState,
 } from "../lib/fontReady";
@@ -26,6 +27,7 @@ import { CheckIcon, PlusIcon, StarIcon } from "./Icons";
 import type { CodeTags } from "../lib/codeTags";
 import { LazyCodeSample } from "./code/LazyCode";
 import { HighlightedName } from "./HighlightedName";
+import { LoadFailedBadge } from "./LoadFailedBadge";
 import { SampleField } from "./SampleField";
 import { ScalePreview } from "./ScalePreview";
 import { SpecimenSkeleton } from "./SpecimenSkeleton";
@@ -129,6 +131,15 @@ export const BrowseCard = memo(function BrowseCard({
     };
   }, [font]);
 
+  // A retry from any badge, or a failure that lands after the load budget.
+  useEffect(
+    () =>
+      subscribeFontState((cssFamily) => {
+        if (cssFamily === font.cssFamily) setFontState(knownFontState(font));
+      }),
+    [font],
+  );
+
   const sourceLabel = formatSourceLabel(font);
   const commercialBadge = getCommercialBadge(font);
   // Curated text, or letters from the face's own range once its CSS has arrived.
@@ -223,14 +234,7 @@ export const BrowseCard = memo(function BrowseCard({
                 +{variantCount} {variantCount === 1 ? "language" : "languages"}
               </button>
             )}
-            {fontState === "failed" && (
-              <span
-                className="badge badge--warning"
-                title="This font file could not be decoded; the sample is shown in a fallback face."
-              >
-                Failed to load
-              </span>
-            )}
+            {fontState === "failed" && <LoadFailedBadge font={font} />}
             <span className="font-card__weights tabular">
               {font.weights.length}{" "}
               {font.weights.length === 1 ? "weight" : "weights"}

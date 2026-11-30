@@ -43,10 +43,12 @@ export function encodeShareState(state: SharedState): string {
   params.set("v", state.view);
   params.set("m", state.mode);
   params.set("l", state.layout);
-  params.set(
-    "f",
-    state.fonts.filter((id) => !id.startsWith("local:")).join(","),
-  );
+  // An empty comparison is written as `f=`, so the link clears the recipient's. A
+  // comparison of local files only is not empty, it just cannot travel: no `f` at all.
+  const shareable = state.fonts.filter((id) => !id.startsWith("local:"));
+  if (shareable.length > 0 || state.fonts.length === 0) {
+    params.set("f", shareable.join(","));
+  }
   params.set("s", String(Math.round(state.size * 10) / 10));
   params.set("w", String(state.weight));
   if (state.tracking !== 0) params.set("ls", String(state.tracking));
@@ -92,13 +94,16 @@ export function decodeShareState(hash: string): Partial<SharedState> | null {
     out.layout = layout as ScaleLayout;
   }
 
+  // `f=` with nothing after it is a real state, an empty comparison; a list in which
+  // nothing is a usable id is hostile or mangled input and leaves the comparison alone.
   const fonts = params.get("f");
-  if (fonts) {
-    out.fonts = fonts
+  if (fonts !== null) {
+    const ids = fonts
       .split(",")
       .map((id) => id.trim())
       .filter((id) => FONT_ID.test(id) && !id.startsWith("local:"))
       .slice(0, MAX_FONTS);
+    if (ids.length > 0 || fonts === "") out.fonts = ids;
   }
 
   const size = params.get("s");
@@ -150,7 +155,7 @@ export function resolveShareFonts(
   for (const id of ids ?? []) {
     if (isKnown(id)) {
       if (!known.includes(id)) known.push(id);
-    } else {
+    } else if (!unknown.includes(id)) {
       unknown.push(id);
     }
   }

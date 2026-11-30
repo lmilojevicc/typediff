@@ -9,6 +9,7 @@ import {
 import { pickClosestWeight } from "../lib/bunny";
 import {
   codeFilterRows,
+  DEFAULT_CODE_FILTERS,
   matchesCodeFilters,
   type CodeFilterCounts,
   type CodeFilters,
@@ -22,7 +23,7 @@ import { ensureFontReady, knownFontState } from "../lib/fontReady";
 import { matchName } from "../lib/search";
 import { MOTION } from "../lib/motion";
 import type { ComparisonMode, FontCategory, FontEntry } from "../types";
-import { CloseIcon, SearchIcon } from "./Icons";
+import { ChevronIcon, CloseIcon, SearchIcon } from "./Icons";
 import { HighlightedName } from "./HighlightedName";
 
 /** Enough to browse, few enough to stay quick with thousands of families. */
@@ -32,6 +33,16 @@ const PREVIEW_SETTLE_MS = MOTION.quick;
 const CODE_SAMPLE = "0O1lI => != {}";
 const SCALE_BODY_SAMPLE = "Body text sets the rhythm of a page.";
 const LIST_ID = "add-fonts-results";
+const FILTERS_ID = "add-fonts-filters";
+const FILTERS_OPEN_KEY = "typediff:add-filters-open-v1";
+
+function readFiltersOpen(): boolean {
+  try {
+    return localStorage.getItem(FILTERS_OPEN_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
 
 const CATEGORY_CHIPS: Array<{ id: FontCategory; label: string }> = [
   { id: "sans-serif", label: "Sans" },
@@ -84,7 +95,8 @@ const fontSpec = (font: FontEntry, weight: number): string =>
  */
 async function loadSample(font: FontEntry, lines: SampleLine[]): Promise<boolean> {
   const [first] = lines;
-  await ensureFontReady(font, first.weight, false, first.text);
+  const state = await ensureFontReady(font, first.weight, false, first.text);
+  if (state === "failed") return false;
   if (font.source === "local" || font.source === "system") return true;
   await loadRemoteFont(font);
   const results = await Promise.all(
@@ -214,7 +226,24 @@ export function AddFontsPanel({
   const [previewing, setPreviewing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  // Only the arrow keys may scroll the list. Wheel-scrolling slides rows under a resting
+  // pointer, which makes a new one active; scrolling to it would fight the wheel.
+  const followActiveRef = useRef(false);
   const isCode = mode === "code";
+  const [filtersOpen, setFiltersOpen] = useState(readFiltersOpen);
+  const activeCodeFilters =
+    Object.values(codeFilters).filter((value) => value !== "all").length +
+    (allCategories ? 1 : 0);
+
+  const toggleFilters = (): void => {
+    const next = !filtersOpen;
+    setFiltersOpen(next);
+    try {
+      localStorage.setItem(FILTERS_OPEN_KEY, String(next));
+    } catch {
+      // Storage blocked: the section still opens for this visit.
+    }
+  };
 
   useEffect(() => {
     if (searchRef) searchRef.current = inputRef.current;
@@ -293,8 +322,10 @@ export function AddFontsPanel({
 
   // Scrolls the list only; scrollIntoView would move the page as well.
   useLayoutEffect(() => {
+    if (!followActiveRef.current) return;
+    followActiveRef.current = false;
     const list = listRef.current;
-    const option = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    const option = list?.querySelector<HTMLElement>(".picker-item.is-active");
     if (!list || !option) return;
     const top = option.offsetTop;
     const bottom = top + option.offsetHeight;
@@ -311,6 +342,7 @@ export function AddFontsPanel({
       if (results.length === 0) return;
       const dir = e.key === "ArrowDown" ? 1 : -1;
       const from = active < 0 && dir < 0 ? 0 : active;
+      followActiveRef.current = true;
       setActiveIndex((from + dir + results.length) % results.length);
       setPreviewing(true);
     } else if (e.key === "Enter") {
@@ -342,6 +374,7 @@ export function AddFontsPanel({
           type="text"
           role="combobox"
           aria-expanded="true"
+          aria-haspopup="grid"
           aria-controls={LIST_ID}
           aria-autocomplete="list"
           aria-activedescendant={
@@ -378,10 +411,48 @@ export function AddFontsPanel({
         )}
       </div>
 
-      <fieldset className="chip-group picker-chips">
-        <legend className="sr-only">Filter these results</legend>
-        {isCode ? (
-          <>
+      {isCode ? (
+        // Six rows of chips: folded away by default, so they never read as results.
+        <div className="add-filters">
+          <div className="add-filters__head">
+            <button
+              type="button"
+              className="add-filters__toggle"
+              aria-expanded={filtersOpen}
+              aria-controls={FILTERS_ID}
+              onClick={toggleFilters}
+            >
+              <ChevronIcon size={12} strokeWidth={2} className="add-filters__chevron" />
+              <span>Filters</span>
+              {activeCodeFilters > 0 && (
+                <span className="count-pill tabular">
+                  {activeCodeFilters}
+                  <span className="sr-only"> active</span>
+                </span>
+              )}
+            </button>
+            {activeCodeFilters > 0 && (
+              <button
+                type="button"
+                className="link-btn add-filters__clear"
+                aria-label="Clear the filters"
+                onClick={() => {
+                  setAllCategories(false);
+                  onCodeFiltersChange(DEFAULT_CODE_FILTERS);
+                  restart();
+                  inputRef.current?.focus();
+                }}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <fieldset
+            id={FILTERS_ID}
+            className="chip-group picker-chips add-filters__body"
+            hidden={!filtersOpen}
+          >
+            <legend className="sr-only">Filter these results</legend>
             <button
               type="button"
               className={`filter-chip ${allCategories ? "is-active" : ""}`}
@@ -424,38 +495,49 @@ export function AddFontsPanel({
                 })}
               </span>
             ))}
-          </>
-        ) : (
-          CATEGORY_CHIPS.map((chip) => {
-            const on = category === chip.id;
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                className={`filter-chip ${on ? "is-active" : ""}`}
-                aria-pressed={on}
-                onMouseDown={keepFocus}
-                onClick={() => {
-                  setCategory(on ? null : chip.id);
-                  restart();
-                }}
-              >
-                {chip.label}
-              </button>
-            );
-          })
-        )}
-      </fieldset>
+          </fieldset>
+        </div>
+      ) : (
+        <fieldset className="chip-group picker-chips">
+          <legend className="sr-only">Filter these results</legend>
+          {CATEGORY_CHIPS.map((chip) => {
+          const on = category === chip.id;
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              className={`filter-chip ${on ? "is-active" : ""}`}
+              aria-pressed={on}
+              onMouseDown={keepFocus}
+              onClick={() => {
+                setCategory(on ? null : chip.id);
+                restart();
+              }}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+        </fieldset>
+      )}
 
+      <div className="add-panel__results">
+        <output className="tabular">
+          {matches.length} {matches.length === 1 ? "font" : "fonts"}
+        </output>
+      </div>
+
+      {/* A grid, not a listbox: a listbox may own only options, and an added row also
+          holds a remove button. aria-selected follows the combobox's active cell; being
+          in the comparison is said in the cell's own text ("Added"). */}
       <ul
         ref={listRef}
         id={LIST_ID}
         className="picker-list"
-        // A native <select> cannot draw each option in its own face.
+        // A native <table> cannot be a scrolling list of specimen cards.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role
-        role="listbox"
+        role="grid"
         aria-label="Fonts"
-        aria-multiselectable="true"
         onPointerLeave={() => {
           setPreviewing(false);
           setActiveIndex(-1);
@@ -465,62 +547,71 @@ export function AddFontsPanel({
           const font = family.defaultEntry;
           const added = comparedFamilies.has(family.key);
           return (
-            // Focus stays in the combobox, which handles the keys for its options.
-            // eslint-disable-next-line jsx-a11y/click-events-have-key-events
             <li
               key={family.key}
-              id={`${LIST_ID}-${font.id}`}
               // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role
-              role="option"
-              aria-selected={added}
+              role="row"
               className={`picker-item ${index === active ? "is-active" : ""} ${added ? "is-added" : ""}`}
-              onMouseDown={keepFocus}
               // pointermove, not pointerenter: a list scrolled by the arrow keys under a
               // resting pointer must not steal the active option.
               onPointerMove={() => {
+                followActiveRef.current = false;
                 if (index === active && previewing) return;
                 setActiveIndex(index);
                 setPreviewing(true);
               }}
-              onClick={() => {
-                if (!added) onAdd(font.id);
-                inputRef.current?.focus();
-              }}
             >
-              <span className="picker-item__head">
-                <span className="picker-item__name" title={font.familyName}>
-                  <HighlightedName name={family.name} query={query} />
+              {/* Focus stays in the combobox, which handles the keys for its cells. */}
+              {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus */}
+              <div
+                id={`${LIST_ID}-${font.id}`}
+                // eslint-disable-next-line jsx-a11y/prefer-tag-over-role
+                role="gridcell"
+                aria-selected={index === active}
+                className="picker-item__option"
+                onMouseDown={keepFocus}
+                onClick={() => {
+                  if (!added) onAdd(font.id);
+                  inputRef.current?.focus();
+                }}
+              >
+                <span className="picker-item__head">
+                  <span className="picker-item__name" title={font.familyName}>
+                    <HighlightedName name={family.name} query={query} />
+                  </span>
+                  <span
+                    className={`picker-item__meta ${added ? "picker-item__meta--added" : ""}`}
+                  >
+                    {added
+                      ? `Added · ${formatSourceLabel(font)}`
+                      : `${familySourceList(family)} · ${font.weights.length} ${
+                          font.weights.length === 1 ? "weight" : "weights"
+                        }`}
+                  </span>
                 </span>
-                <span
-                  className={`picker-item__meta ${added ? "picker-item__meta--added" : ""}`}
-                >
-                  {added
-                    ? `Added · ${formatSourceLabel(font)}`
-                    : `${familySourceList(family)} · ${font.weights.length} ${
-                        font.weights.length === 1 ? "weight" : "weights"
-                      }`}
-                </span>
-                {added && (
+                <PickerSample
+                  font={font}
+                  lines={sampleLines(font, mode, sampleText, sampleWeight)}
+                />
+              </div>
+              {added && (
+                // eslint-disable-next-line jsx-a11y/prefer-tag-over-role
+                <div role="gridcell" className="picker-item__side">
                   <button
                     type="button"
                     className="picker-item__remove"
                     aria-label={`Remove ${font.familyName} from the comparison`}
                     title="Remove from comparison"
                     onMouseDown={keepFocus}
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    onClick={() => {
                       onRemove(font.id);
                       inputRef.current?.focus();
                     }}
                   >
                     <CloseIcon size={12} />
                   </button>
-                )}
-              </span>
-              <PickerSample
-                font={font}
-                lines={sampleLines(font, mode, sampleText, sampleWeight)}
-              />
+                </div>
+              )}
             </li>
           );
         })}
@@ -530,16 +621,14 @@ export function AddFontsPanel({
       )}
 
       <div className="add-panel__foot">
-        <output className="tabular">
-          {matches.length > RESULT_CAP
-            ? `${RESULT_CAP} of ${matches.length} shown. Type to refine.`
-            : `${matches.length} ${matches.length === 1 ? "font" : "fonts"}`}
-        </output>
+        {matches.length > RESULT_CAP && (
+          <span className="tabular">First {RESULT_CAP} shown. Type to refine.</span>
+        )}
         <span className="add-panel__hint keyboard-hint">
           <kbd>↵</kbd> add · <kbd>⇧↵</kbd> remove added
         </span>
         <span className="add-panel__hint touch-hint">
-          Tap a font to add it · tap again to remove
+          Tap a font to add it · ✕ removes it
         </span>
       </div>
     </section>

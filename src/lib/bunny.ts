@@ -175,7 +175,9 @@ export function loadGoogleFont(font: FontEntry): Promise<void> {
   const promise = (async () => {
     try {
       const rawCss = await fetchCssWithCache(url);
-      if (!rawCss) return;
+      // Rejecting is what makes the face show as failed; resolving here would pass off
+      // the fallback as the font. Nothing is remembered, so a retry fetches again.
+      if (!rawCss) throw new Error(`Bunny Fonts CSS request failed for ${font.slug}`);
       recordSubsetRanges(font.cssFamily, rawCss);
       const scopedCss = rewriteFontFamilyCss(rawCss, font.cssFamily);
       await injectFontCss(scopedCss);

@@ -30,11 +30,14 @@ import {
   RowsIcon,
   StarIcon,
   TableIcon,
+  TerminalIcon,
 } from "./Icons";
 import { FontTable } from "./FontTable";
+import { LoadFailedBadge, useFontFailures } from "./LoadFailedBadge";
 import { ScalePreview, ScaleSlotSpecimen } from "./ScalePreview";
 import { SlotLabel } from "./SlotSettings";
 import { MOTION } from "../lib/motion";
+import { hasSpareColumn } from "../lib/columns";
 import { useFlipList } from "../lib/useFlip";
 
 interface CompareViewProps {
@@ -204,6 +207,7 @@ export function CompareView({
   ghost,
   codeView,
 }: CompareViewProps): JSX.Element {
+  useFontFailures();
   const columnsRef = useRef<HTMLDivElement>(null);
   const orderRef = useRef<HTMLOListElement>(null);
   const styleSectionsRef = useRef<HTMLDivElement>(null);
@@ -236,6 +240,40 @@ export function CompareView({
   useEffect(() => {
     if (ghost) setShownGhost(ghost);
   }, [ghost]);
+  const [columnsWidth, setColumnsWidth] = useState(0);
+  const hasColumns = isColumns && realColumns.length > 0;
+  useLayoutEffect(() => {
+    const root = columnsRef.current;
+    if (!root || !hasColumns) return undefined;
+    setColumnsWidth(root.clientWidth);
+    const observer = new ResizeObserver(() => setColumnsWidth(root.clientWidth));
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [hasColumns]);
+  // A preview that has just been added is a real column now: no fading twin of it.
+  const showGhost =
+    isColumns &&
+    ghostTray.mounted &&
+    shownGhost !== null &&
+    !fonts.some((font) => font.id === shownGhost.id);
+  // Its own trailing column while the grid has room; a floating tray only once it is full.
+  const ghostInSlot =
+    hasColumns && hasSpareColumn(columnsWidth, realColumns.length);
+  const ghostCard = showGhost && shownGhost && (
+    <aside
+      className={`compare-ghost ${ghostInSlot ? "is-slot" : ""} ${ghostTray.visible ? "is-open" : "is-closing"}`}
+      aria-label={`Preview of ${shownGhost.familyName}`}
+    >
+      <header className="compare-ghost__head">
+        <span className="preview-tag preview-tag--inline">Preview</span>
+        <h2 className="compare-ghost__name">{shownGhost.familyName}</h2>
+        <span className="badge">{formatSourceLabel(shownGhost)}</span>
+      </header>
+      <div className="compare-ghost__body" inert>
+        <ScalePreview font={shownGhost} slots={traySlots} />
+      </div>
+    </aside>
+  );
 
   // Survivors slide into the gap a removed column leaves, and reorders from the arrow
   // buttons glide like drags do. Same for the By Style chips and rows.
@@ -271,7 +309,8 @@ export function CompareView({
   useEffect(() => {
     if (lazyFaces) return;
     for (const font of fonts) {
-      void loadRemoteFont(font);
+      // A failure is reported by the readiness check below, which shows the badge.
+      loadRemoteFont(font).catch(() => undefined);
     }
   }, [fonts, lazyFaces]);
 
@@ -381,9 +420,6 @@ export function CompareView({
     >
       <div className="compare-toolbar">
         <div className="compare-toolbar__left">
-          <span className="compare-count tabular">
-            {fonts.length} {fonts.length === 1 ? "font" : "fonts"} in comparison
-          </span>
           <fieldset className="segmented segmented--sm compare-layout-switch">
             <legend className="sr-only">Comparison layout</legend>
             {layouts.map((entry) => (
@@ -404,7 +440,8 @@ export function CompareView({
               aria-pressed={mode === "code"}
               onClick={() => onModeChange("code")}
             >
-              Code
+              <TerminalIcon size={13} />
+              <span>Code</span>
             </button>
           </fieldset>
           {/* Below 40em the four-button switcher cannot fit; one select replaces it. */}
@@ -430,12 +467,17 @@ export function CompareView({
               <option value="code">Code</option>
             </select>
           </label>
+          {/* After the switcher, which then stays put as the count changes width. */}
+          <span className="compare-count tabular">
+            {fonts.length} {fonts.length === 1 ? "font" : "fonts"} in comparison
+          </span>
         </div>
 
         <div className="compare-toolbar__right">
+          {/* Narrow screens only: on a desktop the whole sidebar is the Add panel. */}
           <button
             type="button"
-            className="btn btn--secondary btn--sm btn--icon-left"
+            className="btn btn--secondary btn--sm btn--icon-left compare-add-btn"
             onClick={onOpenAddPanel}
           >
             <PlusIcon size={13} strokeWidth={2} />
@@ -517,6 +559,8 @@ export function CompareView({
                 {font.id === ghost?.id && (
                   <span className="preview-tag preview-tag--inline">Preview</span>
                 )}
+                {/* On the chip, once per font, rather than on each of its rows. */}
+                {knownFontState(font) === "failed" && <LoadFailedBadge font={font} />}
                 <button
                   type="button"
                   className="font-order__btn"
@@ -690,6 +734,16 @@ export function CompareView({
                       lower than its neighbours'. */}
                   <MetaRow
                     items={[
+                      // First, so it is the last tag that would ever be folded away.
+                      ...(knownFontState(font) === "failed"
+                        ? [
+                            {
+                              key: "failed",
+                              label: "Failed to load",
+                              node: <LoadFailedBadge font={font} />,
+                            },
+                          ]
+                        : []),
                       {
                         key: "source",
                         label: `Source: ${formatSourceLabel(font)}`,
@@ -778,24 +832,11 @@ export function CompareView({
               </article>
             );
           })}
+          {ghostInSlot && ghostCard}
         </div>
       )}
 
-      {isColumns && ghostTray.mounted && shownGhost && (
-        <aside
-          className={`compare-ghost ${ghostTray.visible ? "is-open" : "is-closing"}`}
-          aria-label={`Preview of ${shownGhost.familyName}`}
-        >
-          <header className="compare-ghost__head">
-            <span className="preview-tag preview-tag--inline">Preview</span>
-            <h2 className="compare-ghost__name">{shownGhost.familyName}</h2>
-            <span className="badge">{formatSourceLabel(shownGhost)}</span>
-          </header>
-          <div className="compare-ghost__body" inert>
-            <ScalePreview font={shownGhost} slots={traySlots} />
-          </div>
-        </aside>
-      )}
+      {!ghostInSlot && ghostCard}
     </section>
   );
 }

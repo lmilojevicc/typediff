@@ -25,8 +25,9 @@ const FONTSOURCE_ZIP = (slug: string): string =>
   `https://r2.fontsource.org/fonts/${encodeURIComponent(slug)}@latest/download.zip`;
 
 /* A stalled CDN must not leave the button spinning forever: the browser aborts the
-   request, which lands in the same error path as a failed one. */
-const NETWORK_TIMEOUT_MS = 60_000;
+   request, which lands in the same error path as a failed one. The drawer's spinner
+   uses the same budget, so it never clears before the failure toast is due. */
+export const NETWORK_TIMEOUT_MS = 60_000;
 
 function timedFetch(url: string): Promise<Response> {
   return fetch(url, { signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS) });

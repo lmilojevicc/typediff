@@ -1,25 +1,31 @@
-:root, [data-theme="light"] {
+:root,
+[data-theme="light"] {
+  /* Motion. One curve for things arriving or moving on screen, a faster accelerating one
+     for things leaving; exits run ~70% of their entrance. JS mirrors these in
+     src/lib/motion.ts. */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.3, 0, 1, 1);
-  --dur-quick: 0.12s;
-  --dur-exit: 0.15s;
-  --dur-enter: 0.2s;
-  --dur-slow: 0.26s;
-  --dur-slow-exit: 0.18s;
-  --gray-1: oklch(99.2% 0 0);
-  --gray-2: oklch(97.5% 0 0);
-  --gray-3: oklch(95.2% 0 0);
-  --gray-4: oklch(92.2% 0 0);
-  --gray-5: oklch(88.5% 0 0);
-  --gray-6: oklch(85.5% 0 0);
-  --gray-7: oklch(58% 0 0);
-  --gray-8: oklch(47% 0 0);
-  --gray-9: oklch(14.5% 0 0);
-  --gray-10: oklch(24% 0 0);
-  --gray-11: oklch(42% 0 0);
-  --gray-12: oklch(14.5% 0 0);
+  --dur-quick: 120ms; /* hover, colour, press */
+  --dur-exit: 150ms; /* anything leaving */
+  --dur-enter: 200ms; /* chips, cards, popovers, banners, toasts */
+  --dur-slow: 260ms; /* dialogs, drawers, dock, panels, layout tracks */
+  --dur-slow-exit: 180ms; /* drawer close */
+
+  --gray-1: oklch(0.992 0 0);
+  --gray-2: oklch(0.975 0 0);
+  --gray-3: oklch(0.952 0 0);
+  --gray-4: oklch(0.922 0 0);
+  --gray-5: oklch(0.885 0 0);
+  --gray-6: oklch(0.855 0 0);
+  --gray-7: oklch(0.58 0 0);
+  --gray-8: oklch(0.47 0 0);
+  --gray-9: oklch(0.145 0 0);
+  --gray-10: oklch(0.24 0 0);
+  --gray-11: oklch(0.42 0 0);
+  --gray-12: oklch(0.145 0 0);
+
   --color-bg-page: var(--gray-1);
-  --color-bg-surface: oklch(100% 0 0);
+  --color-bg-surface: oklch(1 0 0);
   --color-bg-subtle: var(--gray-2);
   --color-bg-control: var(--gray-3);
   --color-bg-hover: var(--gray-4);
@@ -30,27 +36,34 @@
   --color-text-muted: var(--gray-8);
   --color-fill-solid: var(--gray-9);
   --color-fill-solid-hover: var(--gray-10);
-  --color-fill-solid-text: oklch(99% 0 0);
+  --color-fill-solid-text: oklch(0.99 0 0);
   --color-focus-ring: var(--gray-12);
-  --color-backdrop: oklch(0% 0 0/0.36);
-  --shadow-card: 0px 0 0 1px oklch(0% 0 0/0.06), 0 1px 2px -1px oklch(0% 0 0/0.05), 0 2px 6px 0 oklch(0% 0 0/0.03);
-  --shadow-card-hover: 0px 0 0 1px oklch(0% 0 0/0.11), 0 2px 4px -1px oklch(0% 0 0/0.07), 0 4px 12px 0 oklch(0% 0 0/0.05);
-  --shadow-popover: 0px 0 0 1px oklch(0% 0 0/0.08), 0 8px 24px -4px oklch(0% 0 0/0.12);
+  --color-backdrop: oklch(0 0 0 / 0.36);
+
+  --shadow-card:
+    0px 0 0 1px oklch(0 0 0 / 0.06), 0 1px 2px -1px oklch(0 0 0 / 0.05),
+    0 2px 6px 0 oklch(0 0 0 / 0.03);
+  --shadow-card-hover:
+    0px 0 0 1px oklch(0 0 0 / 0.11), 0 2px 4px -1px oklch(0 0 0 / 0.07),
+    0 4px 12px 0 oklch(0 0 0 / 0.05);
+  --shadow-popover:
+    0px 0 0 1px oklch(0 0 0 / 0.08), 0 8px 24px -4px oklch(0 0 0 / 0.12);
 }
 
 [data-theme="dark"] {
-  --gray-1: oklch(13% 0 0);
-  --gray-2: oklch(16.5% 0 0);
-  --gray-3: oklch(20.5% 0 0);
-  --gray-4: oklch(24.5% 0 0);
-  --gray-5: oklch(27.5% 0 0);
-  --gray-6: oklch(31% 0 0);
-  --gray-7: oklch(54% 0 0);
-  --gray-8: oklch(66% 0 0);
-  --gray-9: oklch(96% 0 0);
-  --gray-10: oklch(86% 0 0);
-  --gray-11: oklch(73% 0 0);
-  --gray-12: oklch(96.5% 0 0);
+  --gray-1: oklch(0.13 0 0);
+  --gray-2: oklch(0.165 0 0);
+  --gray-3: oklch(0.205 0 0);
+  --gray-4: oklch(0.245 0 0);
+  --gray-5: oklch(0.275 0 0);
+  --gray-6: oklch(0.31 0 0);
+  --gray-7: oklch(0.54 0 0);
+  --gray-8: oklch(0.66 0 0);
+  --gray-9: oklch(0.96 0 0);
+  --gray-10: oklch(0.86 0 0);
+  --gray-11: oklch(0.73 0 0);
+  --gray-12: oklch(0.965 0 0);
+
   --color-bg-page: var(--gray-1);
   --color-bg-surface: var(--gray-2);
   --color-bg-subtle: var(--gray-3);
@@ -63,12 +76,14 @@
   --color-text-muted: var(--gray-8);
   --color-fill-solid: var(--gray-9);
   --color-fill-solid-hover: var(--gray-10);
-  --color-fill-solid-text: oklch(12% 0 0);
+  --color-fill-solid-text: oklch(0.12 0 0);
   --color-focus-ring: var(--gray-12);
-  --color-backdrop: oklch(0% 0 0/0.6);
-  --shadow-card: 0 0 0 1px oklch(100% 0 0/0.08);
-  --shadow-card-hover: 0 0 0 1px oklch(100% 0 0/0.15);
-  --shadow-popover: 0 0 0 1px oklch(100% 0 0/0.12), 0 12px 32px -4px oklch(0% 0 0/0.5);
+  --color-backdrop: oklch(0 0 0 / 0.6);
+
+  --shadow-card: 0 0 0 1px oklch(1 0 0 / 0.08);
+  --shadow-card-hover: 0 0 0 1px oklch(1 0 0 / 0.15);
+  --shadow-popover:
+    0 0 0 1px oklch(1 0 0 / 0.12), 0 12px 32px -4px oklch(0 0 0 / 0.5);
 }
 
 *, ::before, ::after {
@@ -92,10 +107,16 @@ html {
 }
 
 body {
+  margin: 0;
   background-color: var(--color-bg-page);
   color: var(--color-text-primary);
-  margin: 0;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   font-size: 0.9375rem;
   line-height: 1.5;
 }
@@ -114,14 +135,18 @@ button {
   touch-action: manipulation;
 }
 
+/* Desktop rubber-banding off on fine pointers only; touch keeps native overscroll. */
 @media (pointer: fine) {
   html {
     overscroll-behavior: none;
   }
 }
 
+/* iOS zooms into inputs under 16px. */
 @media (pointer: coarse) {
-  input, select, textarea:not(.sample-field) {
+  input,
+  select,
+  textarea:not(.sample-field) {
     font-size: max(16px, 1em);
   }
 }
@@ -299,20 +324,24 @@ button {
 }
 
 .segmented__btn {
-  min-height: 30px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard), border-color var(--dur-quick) var(--ease-standard), scale var(--dur-quick) var(--ease-standard);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 7px;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 30px;
   padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-secondary);
   font-size: 0.8125rem;
   font-weight: 500;
-  display: inline-flex;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 .segmented__btn:not(:disabled):active {
@@ -350,24 +379,29 @@ button {
   background-color: var(--color-bg-subtle);
 }
 
+/* Buttons */
 .btn {
-  cursor: pointer;
-  white-space: nowrap;
-  min-height: 36px;
-  transition: background-color var(--dur-quick) var(--ease-standard), border-color var(--dur-quick) var(--ease-standard), scale var(--dur-quick) var(--ease-standard);
-  border: 1px solid transparent;
-  border-radius: 8px;
-  justify-content: center;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  min-height: 36px;
   padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
   font-size: 0.8125rem;
   font-weight: 500;
-  display: inline-flex;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 .btn--icon-left {
-  padding-inline: 12px 14px;
+  padding-inline-start: 12px;
+  padding-inline-end: 14px;
 }
 
 .btn--sm {
@@ -414,8 +448,8 @@ button {
 }
 
 .btn--ghost {
-  color: var(--color-text-secondary);
   background-color: transparent;
+  color: var(--color-text-secondary);
 }
 
 @media (hover: hover) {
@@ -426,18 +460,21 @@ button {
 }
 
 .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 32px;
   min-height: 32px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard), scale var(--dur-quick) var(--ease-standard);
-  background-color: transparent;
+  padding: 4px;
   border: 1px solid transparent;
   border-radius: 7px;
-  justify-content: center;
-  align-items: center;
-  padding: 4px;
-  display: inline-flex;
+  background-color: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 .icon-btn:not(:disabled):active {
@@ -493,21 +530,25 @@ button {
     flex-wrap: nowrap;
   }
   .workspace-grid.is-collapsed {
-    grid-template-columns: 0 minmax(0, 1fr);
+    grid-template-columns: 0px minmax(0, 1fr);
   }
   .workspace-grid.is-collapsed .sidebar {
+    padding: 0;
+    border-inline-end-color: transparent;
     opacity: 0;
     visibility: hidden;
+    transform: translateX(-12px);
     pointer-events: none;
-    border-inline-end-color: transparent;
-    padding: 0;
-    transform: translate(-12px);
   }
   [dir="rtl"] .workspace-grid.is-collapsed .sidebar {
-    transform: translate(12px);
+    transform: translateX(12px);
   }
 }
 
+/* The track used to snap 300px → 0 in one frame, so the sidebar's fade ran inside a
+   column that was already gone: opening animated, closing did not. Transitioning the
+   track lets both directions play; off-screen cards are skipped by content-visibility,
+   so the relayout per frame stays small. */
 @media (min-width: 60.0625em) and (prefers-reduced-motion: no-preference) {
   .workspace-grid {
     transition: grid-template-columns var(--dur-slow) var(--ease-standard);
@@ -515,14 +556,15 @@ button {
 }
 
 .sidebar {
+  position: sticky;
+  inset-block-start: var(--topbar-height, 56px);
   height: calc(100dvh - var(--topbar-height, 56px));
   max-height: calc(100dvh - var(--topbar-height, 56px));
+  overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   border-inline-end: 1px solid var(--color-border-subtle);
   background-color: var(--color-bg-page);
-  position: sticky;
-  inset-block-start: var(--topbar-height, 56px);
-  overflow: hidden auto;
 }
 
 .sidebar__inner {
@@ -583,6 +625,8 @@ button {
   transform: rotate(-135deg);
 }
 
+/* ::details-content is the only hook that can animate a <details> both ways; the
+   open/close attribute flips in one frame otherwise. */
 @supports selector(::details-content) {
   html {
     interpolate-size: allow-keywords;
@@ -676,9 +720,10 @@ button {
   margin-inline-start: 4px;
 }
 
-.sidebar-filters__summary .count-pill, .sidebar-disclosure__summary .count-pill {
-  min-width: 18px;
+.sidebar-filters__summary .count-pill,
+.sidebar-disclosure__summary .count-pill {
   height: 18px;
+  min-width: 18px;
   padding-inline: 5px;
   font-size: 0.75rem;
 }
@@ -750,9 +795,15 @@ button {
   color: var(--color-text-secondary);
 }
 
+/* Scrollbars: thin, themed, and inset so they read as part of the surface */
 html {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklch, var(--color-text-primary) 22%, transparent) transparent;
+  scrollbar-color: color-mix(
+      in oklch,
+      var(--color-text-primary) 22%,
+      transparent
+    )
+    transparent;
 }
 
 ::-webkit-scrollbar {
@@ -764,15 +815,24 @@ html {
   background: transparent;
 }
 
+/* Translucent, so the surface reads through it instead of sitting behind a grey bar. */
 ::-webkit-scrollbar-thumb {
-  background-color: color-mix(in oklch, var(--color-text-primary) 22%, transparent);
+  background-color: color-mix(
+    in oklch,
+    var(--color-text-primary) 22%,
+    transparent
+  );
   background-clip: content-box;
   border: 2px solid transparent;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in oklch, var(--color-text-primary) 38%, transparent);
+  background-color: color-mix(
+    in oklch,
+    var(--color-text-primary) 38%,
+    transparent
+  );
 }
 
 ::-webkit-scrollbar-corner {
@@ -835,7 +895,8 @@ html {
 }
 
 @media (min-width: 768px) {
-  .text-input, .select-control {
+  .text-input,
+  .select-control {
     font-size: 0.875rem;
   }
 }
@@ -943,30 +1004,31 @@ html {
   gap: 10px;
 }
 
+/* Coding-font filters: one labelled chip row per tag. */
 .code-filters__row {
-  border: 0;
+  display: grid;
   gap: 6px;
-  min-inline-size: 0;
   margin: 0;
   padding: 0;
-  display: grid;
+  border: 0;
+  min-inline-size: 0;
 }
 
 .code-filters__legend {
   float: inline-start;
-  color: var(--color-text-muted);
-  margin-block-end: 6px;
   padding: 0;
+  margin-block-end: 6px;
   font-size: 0.75rem;
   font-weight: 500;
+  color: var(--color-text-muted);
 }
 
 .code-filters__hint {
-  color: var(--color-text-muted);
-  text-wrap: pretty;
   margin: 0;
   font-size: 0.75rem;
   line-height: 1.45;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
 }
 
 .local-box__hint {
@@ -982,8 +1044,9 @@ html {
   gap: 6px;
 }
 
+/* The system import is a third, full-width step of the same flow. */
 .local-box__actions > .btn:last-child {
-  grid-column: 1/-1;
+  grid-column: 1 / -1;
 }
 
 .local-box__actions .btn {
@@ -992,12 +1055,12 @@ html {
 }
 
 .local-box__reconnect {
-  color: var(--color-text-secondary);
-  justify-content: space-between;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   font-size: 0.8125rem;
-  display: flex;
+  color: var(--color-text-secondary);
 }
 
 .local-list {
@@ -1009,11 +1072,11 @@ html {
 }
 
 .local-list__item {
+  display: flex;
   align-items: center;
   gap: 8px;
   min-height: 28px;
   font-size: 0.8125rem;
-  display: flex;
 }
 
 .local-list__item+.local-list__item {
@@ -1021,11 +1084,11 @@ html {
 }
 
 .local-list__name {
-  text-overflow: ellipsis;
-  white-space: nowrap;
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .local-list__item.is-disconnected .local-list__name {
@@ -1038,16 +1101,16 @@ html {
 }
 
 .local-list__remove {
+  display: inline-grid;
+  place-items: center;
   width: 24px;
   height: 24px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  background: transparent;
+  padding: 0;
   border: 0;
   border-radius: 5px;
-  place-items: center;
-  padding: 0;
-  display: inline-grid;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
 }
 
 @media (hover: hover) {
@@ -1058,10 +1121,10 @@ html {
 }
 
 .local-restoring {
+  display: block;
+  padding: 48px 24px;
   text-align: center;
   color: var(--color-text-secondary);
-  padding: 48px 24px;
-  display: block;
 }
 
 .local-box__status:empty {
@@ -1142,13 +1205,15 @@ html {
   gap: 8px;
 }
 
+/* Main workspace */
 .main-workspace {
-  flex-direction: column;
-  gap: 16px;
   min-width: 0;
+  /* clip, not hidden: no scroll container, so sticky children keep working. */
+  overflow-x: clip;
   padding: 20px 24px 96px;
   display: flex;
-  overflow-x: clip;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .view-panel {
@@ -1263,7 +1328,8 @@ html {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .active-filter, .active-filters__clear {
+  .active-filter,
+  .active-filters__clear {
     animation: chipEnter var(--dur-enter) var(--ease-standard) backwards;
   }
 }
@@ -1298,17 +1364,21 @@ html {
 }
 
 .font-card {
-  background-color: var(--color-bg-surface);
-  box-shadow: var(--shadow-card);
-  transition: box-shadow var(--dur-quick) var(--ease-standard), border-color var(--dur-quick) var(--ease-standard);
-  content-visibility: auto;
-  contain-intrinsic-size: auto 176px;
-  border: 1px solid transparent;
+  padding: 18px 20px;
   border-radius: 14px;
+  background-color: var(--color-bg-surface);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-card);
+  display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 18px 20px;
-  display: flex;
+  transition:
+    box-shadow var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard);
+  /* Off-screen cards skip layout and paint entirely; the remembered size keeps the
+  scrollbar stable. This is what keeps hundreds of mounted cards cheap. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 176px;
 }
 
 /* The sample stays hidden until its own face is ready, and shimmer bars hold its place
@@ -1358,8 +1428,8 @@ html {
 
 .badge--warning {
   border: 1px dashed var(--color-text-secondary);
-  color: var(--color-text-primary);
   background-color: transparent;
+  color: var(--color-text-primary);
 }
 
 .font-card.is-compared {
@@ -1417,32 +1487,34 @@ html {
   gap: 6px;
 }
 
+/* One box for every badge: a fixed height and a border slot on all of them (transparent
+   where unused), so filled, outlined and icon badges line up on a single row. */
 .badge {
-  box-sizing: border-box;
-  background-color: var(--color-bg-control);
-  height: 22px;
-  color: var(--color-text-primary);
-  white-space: nowrap;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
+  box-sizing: border-box;
+  height: 22px;
   padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background-color: var(--color-bg-control);
+  color: var(--color-text-primary);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1;
-  display: inline-flex;
+  white-space: nowrap;
 }
 
 .badge--subtle {
+  background-color: transparent;
   border: 1px solid var(--color-border-subtle);
   color: var(--color-text-secondary);
-  background-color: transparent;
 }
 
 .badge--license {
-  background-color: transparent;
   gap: 4px;
+  background-color: transparent;
 }
 
 .badge--license-commercial {
@@ -1736,30 +1808,36 @@ button.badge--license:hover {
 }
 
 .compare-count {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 60.0625em) {
+  .compare-toolbar .compare-add-btn {
+    display: none;
+  }
 }
 
 .picker-list {
-  overscroll-behavior: contain;
-  flex-direction: column;
-  gap: 2px;
-  max-height: min(420px, 55vh);
+  list-style: none;
   margin: 0;
   padding: 0;
-  list-style: none;
-  display: flex;
+  /* offsetTop of an option is read against the list. */
   position: relative;
+  max-height: min(420px, 55vh);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .picker-empty {
-  color: var(--color-text-muted);
-  text-align: center;
   margin: 0;
   padding: 12px;
   font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  text-align: center;
 }
 
 .picker-list:empty {
@@ -1767,10 +1845,10 @@ button.badge--license:hover {
 }
 
 .picker-chips {
-  border: 0;
-  min-inline-size: 0;
   margin: 0;
   padding: 0;
+  border: 0;
+  min-inline-size: 0;
 }
 
 .picker-chips .filter-chip {
@@ -1782,9 +1860,9 @@ button.badge--license:hover {
 
 /* Code's filters as one row of captioned groups: the panel keeps its results room. */
 .picker-chips__group {
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  display: inline-flex;
 }
 
 .picker-chips__label {
@@ -1796,14 +1874,30 @@ button.badge--license:hover {
 }
 
 .picker-item {
-  cursor: pointer;
-  border-radius: 7px;
-  flex-direction: column;
+  position: relative;
   flex: none;
+  min-width: 0;
+  border-radius: 7px;
+}
+
+.picker-item__option {
+  display: flex;
+  flex-direction: column;
   gap: 4px;
   min-width: 0;
   padding: 7px 9px;
-  display: flex;
+  cursor: pointer;
+}
+
+/* The remove button's cell sits beside the option, laid over the head's trailing end. */
+.picker-item__side {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 5px;
+}
+
+.picker-item.is-added .picker-item__head {
+  padding-inline-end: 22px;
 }
 
 .picker-item.is-active {
@@ -1821,14 +1915,11 @@ button.badge--license:hover {
 }
 
 .picker-item__remove {
-  flex: none;
-  align-self: center;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 22px;
   min-height: 22px;
-  margin-inline-end: -4px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 5px;
@@ -1852,8 +1943,86 @@ button.badge--license:hover {
   min-inline-size: 0;
 }
 
+/* In Compare the panel is the whole sidebar: search and filters hold the top, the key
+   hint the bottom, and the results take every pixel between and scroll inside it. */
+.sidebar__inner--fill {
+  height: 100%;
+  gap: 10px;
+}
+
+.sidebar__inner--fill .add-panel {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The floor is for a short window with the filters open: below it the sidebar scrolls
+   instead of squeezing the results out. */
 .add-panel .picker-list {
-  max-height: min(46vh, 440px);
+  flex: 1 0 9rem;
+  height: 9rem;
+  max-height: none;
+}
+
+.add-panel .picker-empty {
+  flex: 1;
+}
+
+/* Filters, a divider and a count, then the results: chips never read as list rows. */
+.add-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.add-filters__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.add-filters__toggle {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.add-filters__chevron {
+  transition: rotate var(--dur-quick) var(--ease-standard);
+}
+
+.add-filters__toggle[aria-expanded="true"] .add-filters__chevron {
+  rotate: 90deg;
+}
+
+/* Two classes: .link-btn is declared later and sets `font: inherit`. */
+.link-btn.add-filters__clear {
+  min-height: 28px;
+  font-size: 0.75rem;
+}
+
+.add-filters__body[hidden] {
+  display: none;
+}
+
+.add-panel__results {
+  display: flex;
+  padding-block: 8px 0;
+  border-block-start: 1px solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .add-panel__foot {
@@ -1877,20 +2046,20 @@ button.badge--license:hover {
 }
 
 .picker-item__head {
-  justify-content: space-between;
+  display: flex;
   align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
   min-width: 0;
-  display: flex;
 }
 
 .picker-item__name {
   flex: 1 1 auto;
+  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 0.8125rem;
   font-weight: 500;
-  overflow: hidden;
 }
 
 .picker-item__meta {
@@ -1908,19 +2077,21 @@ button.badge--license:hover {
   font-weight: 500;
 }
 
+/* Hidden until the face can be painted, at its final height, so nothing swaps or
+   shifts as faces arrive. */
 .picker-sample {
-  color: var(--color-text-primary);
-  flex-direction: column;
   display: flex;
+  flex-direction: column;
+  color: var(--color-text-primary);
 }
 
 .picker-sample__line {
+  display: block;
+  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   opacity: 0;
   transition: opacity var(--dur-enter) var(--ease-standard);
-  display: block;
-  overflow: hidden;
 }
 
 .picker-sample[data-state="ready"] .picker-sample__line {
@@ -1953,9 +2124,9 @@ button.badge--license:hover {
 
 .picker-sample__failed {
   min-height: 24px;
-  color: var(--color-text-muted);
   font-size: 0.75rem;
   line-height: 24px;
+  color: var(--color-text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1964,6 +2135,8 @@ button.badge--license:hover {
   }
 }
 
+/* A previewed font: dashed and labelled. Outline and an overlaid tag take no space, so
+   adding it for real moves nothing. */
 .compare-column.is-ghost,
 .style-row.is-ghost {
   outline: 2px dashed var(--color-border-strong);
@@ -1977,6 +2150,7 @@ button.badge--license:hover {
   cursor: default;
 }
 
+/* The name sits flush with the section's edge, so the outline stands off from it. */
 .style-row.is-ghost {
   outline-offset: 6px;
 }
@@ -1986,38 +2160,37 @@ button.badge--license:hover {
 }
 
 .preview-tag {
-  z-index: 1;
-  border: 1px dashed var(--color-border-strong);
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-secondary);
-  border-radius: 999px;
-  padding: 1px 7px;
-  font: 600 0.6875rem/1.4 system-ui, sans-serif;
   position: absolute;
   inset-block-start: 4px;
   inset-inline-end: 8px;
+  z-index: 1;
+  padding: 1px 7px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 999px;
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font: 600 0.6875rem/1.4 system-ui, sans-serif;
 }
 
 .preview-tag--inline {
   position: static;
 }
 
-.compare-column.is-ghost :is(.compare-column__actions,
-.compare-column__controls) {
+.compare-column.is-ghost :is(.compare-column__actions, .compare-column__controls) {
   opacity: 0.35;
 }
 
 .compare-column {
-  background-color: var(--color-bg-surface);
   min-width: 0;
-  box-shadow: var(--shadow-card);
-  transition: box-shadow var(--dur-quick) var(--ease-standard);
-  border: 1px solid transparent;
+  padding: 18px;
   border-radius: 14px;
+  background-color: var(--color-bg-surface);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-card);
+  display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 18px;
-  display: flex;
+  transition: box-shadow var(--dur-quick) var(--ease-standard);
 }
 
 @media (hover: hover) {
@@ -2041,7 +2214,6 @@ button.badge--license:hover {
 
 .compare-column__header.is-draggable {
   touch-action: pan-y;
-  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -2190,31 +2362,34 @@ button.badge--license:hover {
   border-color: var(--color-fill-solid);
 }
 
+/* Bottom compare dock: centered via inset-inline + margin-inline so RTL/LTR both center cleanly */
 .compare-dock {
-  z-index: 45;
-  background-color: var(--color-bg-surface);
-  width: fit-content;
-  max-width: calc(100% - 32px);
-  box-shadow: var(--shadow-popover);
-  border: 1px solid transparent;
-  border-radius: 16px;
-  align-items: center;
-  gap: 10px;
-  margin-inline: auto;
-  padding: 8px 10px;
-  display: flex;
   position: fixed;
   inset-block-end: 16px;
   inset-inline: 0;
+  margin-inline: auto;
+  width: fit-content;
+  z-index: 45;
+  max-width: calc(100% - 32px);
+  padding: 8px 10px;
+  border-radius: 16px;
+  background-color: var(--color-bg-surface);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-popover);
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 @media (min-width: 60.0625em) {
+  /* Half the sidebar's width, as a translate: it composites, where moving the inset edge
+     re-laid out the dock on every frame of the sidebar animation. */
   .compare-dock.is-offset {
-    max-width: calc(100% - 332px);
-    translate: 150px;
+    translate: 150px 0;
+    max-width: calc(100% - 300px - 32px);
   }
   [dir="rtl"] .compare-dock.is-offset {
-    translate: -150px;
+    translate: -150px 0;
   }
 }
 
@@ -2266,16 +2441,16 @@ button.badge--license:hover {
 }
 
 .empty-state {
+  padding: 48px 24px;
+  border-radius: 14px;
   background-color: var(--color-bg-surface);
+  border: 1px solid transparent;
   box-shadow: var(--shadow-card);
   text-align: center;
-  border: 1px solid transparent;
-  border-radius: 14px;
+  display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 48px 24px;
-  display: flex;
 }
 
 .empty-state h2 {
@@ -2323,37 +2498,41 @@ button.badge--license:hover {
 }
 
 .drop-overlay__card {
-  background-color: var(--color-bg-surface);
-  box-shadow: var(--shadow-popover);
-  opacity: 0;
-  transition: opacity var(--dur-exit) var(--ease-exit);
-  border: 1px solid transparent;
+  padding: 28px 36px;
   border-radius: 16px;
+  background-color: var(--color-bg-surface);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-popover);
+  display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 28px 36px;
   font-weight: 500;
-  display: flex;
+  opacity: 0;
+  transition: opacity var(--dur-exit) var(--ease-exit);
 }
 
 .drop-overlay.is-active .drop-overlay__card {
   opacity: 1;
 }
 
+/* Native dialogs */
 .modal-dialog {
-  background-color: var(--color-bg-surface);
-  width: min(760px, 100% - 24px);
+  margin: auto;
+  width: min(760px, calc(100% - 24px));
   max-height: calc(100dvh - 32px);
-  color: var(--color-text-primary);
-  box-shadow: var(--shadow-popover);
-  opacity: 0;
-  transition: opacity var(--dur-exit) var(--ease-exit), display var(--dur-exit) allow-discrete, overlay var(--dur-exit) allow-discrete;
+  padding: 0;
   border: 1px solid transparent;
   border-radius: 16px;
-  margin: auto;
-  padding: 0;
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-popover);
   overflow: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--dur-exit) var(--ease-exit),
+    display var(--dur-exit) allow-discrete,
+    overlay var(--dur-exit) allow-discrete;
 }
 
 .modal-dialog[open] {
@@ -2788,6 +2967,7 @@ button.badge--license:hover {
   }
 }
 
+/* Responsive (em breakpoints scale with browser root font size) */
 @media (max-width: 60em) {
   .workspace-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -2796,63 +2976,68 @@ button.badge--license:hover {
     display: none;
   }
   .sidebar {
-    z-index: 60;
-    opacity: 0;
-    visibility: hidden;
-    width: min(320px, 88vw);
-    height: 100dvh;
-    max-height: 100dvh;
-    box-shadow: var(--shadow-popover);
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
-    transform: translate(-100%);
+    z-index: 60;
+    width: min(320px, 88vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-100%);
+    box-shadow: var(--shadow-popover);
   }
   .sidebar__inner {
     width: 100%;
     min-width: 0;
   }
   [dir="rtl"] .sidebar {
-    transform: translate(100%);
+    transform: translateX(100%);
   }
   .sidebar.is-open {
     opacity: 1;
     visibility: visible;
-    transform: translate(0);
+    transform: translateX(0);
   }
   [dir="rtl"] .sidebar.is-open {
-    transform: translate(0);
+    transform: translateX(0);
   }
   .sidebar__mobile-head {
-    justify-content: space-between;
-    align-items: center;
-    font-weight: 600;
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
   }
   .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
     z-index: 55;
     background-color: var(--color-backdrop);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity var(--dur-exit) var(--ease-exit), visibility var(--dur-exit) allow-discrete;
-    display: block;
-    position: fixed;
-    inset: 0;
+    transition:
+      opacity var(--dur-exit) var(--ease-exit),
+      visibility var(--dur-exit) allow-discrete;
   }
   .sidebar-backdrop.is-open {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transition: opacity var(--dur-enter) var(--ease-standard), visibility var(--dur-enter) allow-discrete;
+    transition:
+      opacity var(--dur-enter) var(--ease-standard),
+      visibility var(--dur-enter) allow-discrete;
   }
 }
 
 @media (max-width: 40em) {
   .topbar {
-    flex-wrap: wrap;
     padding-inline: 12px;
+    flex-wrap: wrap;
   }
+  /* The toggle shares the first row with the brand; the view switches take row two. */
   .topbar__left {
     flex: 1;
   }
@@ -2860,12 +3045,12 @@ button.badge--license:hover {
     order: 1;
   }
   .topbar__center {
-    scrollbar-width: none;
-    flex-wrap: nowrap;
-    flex-basis: 100%;
     order: 2;
+    flex-basis: 100%;
     justify-content: flex-start;
     overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
   }
   .topbar-switches {
     display: none;
@@ -2877,7 +3062,7 @@ button.badge--license:hover {
     display: none;
   }
   .topbar__center .segmented {
-    flex: none;
+    flex: 0 0 auto;
   }
   .main-workspace {
     padding: 14px 12px 96px;
@@ -2899,6 +3084,9 @@ button.badge--license:hover {
     opacity var(--dur-enter) var(--ease-standard);
 }
 
+/* The card fades in place; the gap closes when it unmounts, and that jump is covered
+   by the FLIP on the survivors (CompareView), not by a width animation that would move
+   them twice. */
 .compare-column.is-exiting {
   opacity: 0;
   pointer-events: none;
@@ -2920,7 +3108,7 @@ button.badge--license:hover {
 
 @starting-style {
   .font-card,
-    .compare-column {
+  .compare-column {
     opacity: 0;
   }
 }
@@ -2976,6 +3164,8 @@ button.badge--license:hover {
   }
 }
 
+/* Opacity only. Any translate or scale here is a second copy of the incoming text drawn a
+   few pixels off the live panel, which reads as a doubled ghost while the fade completes. */
 @keyframes vtFadeOut {
   to {
     opacity: 0;
@@ -2997,6 +3187,9 @@ button.badge--license:hover {
   }
 }
 
+/* Opacity only, so it also runs under reduced motion: a cross-fade is not movement.
+   Only the swapping panel is captured. With no name on the root, the topbar and
+   sidebar are not snapshotted at all, so they cannot cross-fade or flicker. */
 html {
   view-transition-name: none;
 }
@@ -3005,6 +3198,8 @@ html {
   view-transition-name: workspace-panel;
 }
 
+/* No size morph: the two views differ in height, and animating the group squashes
+   the incoming content. Fade the snapshots only. */
 ::view-transition-group(workspace-panel) {
   animation: none;
 }
@@ -3017,6 +3212,7 @@ html {
   animation: vtFadeIn var(--dur-exit) var(--ease-standard) 40ms both;
 }
 
+/* Same cross-fade where the API is missing (no exit there: the old view is gone). */
 @supports not (view-transition-name: none) {
   .view-panel {
     animation: vtFadeIn var(--dur-enter) var(--ease-standard) backwards;
@@ -3031,24 +3227,39 @@ html {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .is-mode-swap .specimen-surface, .is-mode-swap .specimen-panel {
+  .is-mode-swap .specimen-surface,
+  .is-mode-swap .specimen-panel {
     animation-name: specimenEnter;
   }
   .sidebar {
-    transition: transform var(--dur-slow-exit) var(--ease-exit), opacity var(--dur-exit) var(--ease-exit), visibility var(--dur-slow-exit) allow-discrete, border-color var(--dur-slow-exit) var(--ease-exit);
+    transition:
+      transform var(--dur-slow-exit) var(--ease-exit),
+      opacity var(--dur-exit) var(--ease-exit),
+      visibility var(--dur-slow-exit) allow-discrete,
+      border-color var(--dur-slow-exit) var(--ease-exit);
   }
   .sidebar.is-open {
-    transition: transform var(--dur-slow) var(--ease-standard), opacity var(--dur-slow) var(--ease-standard), visibility var(--dur-slow) allow-discrete, border-color var(--dur-slow) var(--ease-standard);
+    transition:
+      transform var(--dur-slow) var(--ease-standard),
+      opacity var(--dur-slow) var(--ease-standard),
+      visibility var(--dur-slow) allow-discrete,
+      border-color var(--dur-slow) var(--ease-standard);
   }
-  .font-card, .compare-column {
-    transition: box-shadow var(--dur-quick) var(--ease-standard), border-color var(--dur-quick) var(--ease-standard), transform var(--dur-enter) var(--ease-standard), opacity var(--dur-enter) var(--ease-standard);
+  .font-card,
+  .compare-column {
+    transition:
+      box-shadow var(--dur-quick) var(--ease-standard),
+      border-color var(--dur-quick) var(--ease-standard),
+      transform var(--dur-enter) var(--ease-standard),
+      opacity var(--dur-enter) var(--ease-standard);
   }
   .compare-column.is-exiting {
     opacity: 0;
     transform: scale(0.97);
   }
   @starting-style {
-    .font-card, .compare-column {
+    .font-card,
+    .compare-column {
       opacity: 0;
       transform: translateY(6px);
     }
@@ -3072,16 +3283,27 @@ html {
   .slider-field input[type="range"]:active::-webkit-slider-thumb {
     transform: scale(1.25);
   }
+  /* On the base rule, not on .is-open: a transition declared only on the open state
+     animates opening and snaps closed. */
   .compare-dock {
-    transition: opacity var(--dur-exit) var(--ease-exit), transform var(--dur-exit) var(--ease-exit);
-    transform: translateY(14px)scale(0.98);
+    transform: translateY(14px) scale(0.98);
+    transition:
+      opacity var(--dur-exit) var(--ease-exit),
+      transform var(--dur-exit) var(--ease-exit);
   }
   .compare-dock.is-open {
-    transition: opacity var(--dur-slow) var(--ease-standard), transform var(--dur-slow) var(--ease-standard), translate var(--dur-slow) var(--ease-standard);
-    transform: translateY(0)scale(1);
+    transform: translateY(0) scale(1);
+    /* The offset follows the sidebar's track (same duration and curve), so the dock
+       slides with the page instead of jumping 150px when the sidebar toggles. */
+    transition:
+      opacity var(--dur-slow) var(--ease-standard),
+      transform var(--dur-slow) var(--ease-standard),
+      translate var(--dur-slow) var(--ease-standard);
   }
   .dock-chip {
-    transition: opacity var(--dur-enter) var(--ease-standard), transform var(--dur-enter) var(--ease-standard);
+    transition:
+      opacity var(--dur-enter) var(--ease-standard),
+      transform var(--dur-enter) var(--ease-standard);
   }
   .dock-chip.is-exiting {
     transform: scale(0.94);
@@ -3093,33 +3315,49 @@ html {
     }
   }
   .error-banner {
-    transition: opacity var(--dur-exit) var(--ease-exit), transform var(--dur-exit) var(--ease-exit);
     transform: translateY(-6px);
+    transition:
+      opacity var(--dur-exit) var(--ease-exit),
+      transform var(--dur-exit) var(--ease-exit);
   }
   .error-banner.is-open {
-    transition: opacity var(--dur-enter) var(--ease-standard), transform var(--dur-enter) var(--ease-standard);
     transform: translateY(0);
+    transition:
+      opacity var(--dur-enter) var(--ease-standard),
+      transform var(--dur-enter) var(--ease-standard);
   }
   .drop-overlay__card {
-    transition: opacity var(--dur-exit) var(--ease-exit), transform var(--dur-exit) var(--ease-exit);
     transform: scale(0.98);
+    transition:
+      opacity var(--dur-exit) var(--ease-exit),
+      transform var(--dur-exit) var(--ease-exit);
   }
   .drop-overlay.is-active .drop-overlay__card {
-    transition: opacity var(--dur-enter) var(--ease-standard), transform var(--dur-enter) var(--ease-standard);
     transform: scale(1);
+    transition:
+      opacity var(--dur-enter) var(--ease-standard),
+      transform var(--dur-enter) var(--ease-standard);
   }
   .modal-dialog {
-    transition: opacity var(--dur-exit) var(--ease-exit), transform var(--dur-exit) var(--ease-exit), display var(--dur-exit) allow-discrete, overlay var(--dur-exit) allow-discrete;
-    transform: scale(0.985)translateY(8px);
+    transform: scale(0.985) translateY(8px);
+    transition:
+      opacity var(--dur-exit) var(--ease-exit),
+      transform var(--dur-exit) var(--ease-exit),
+      display var(--dur-exit) allow-discrete,
+      overlay var(--dur-exit) allow-discrete;
   }
   .modal-dialog[open] {
-    transition: opacity var(--dur-slow) var(--ease-standard), transform var(--dur-slow) var(--ease-standard), display var(--dur-slow) allow-discrete, overlay var(--dur-slow) allow-discrete;
     transform: none;
+    transition:
+      opacity var(--dur-slow) var(--ease-standard),
+      transform var(--dur-slow) var(--ease-standard),
+      display var(--dur-slow) allow-discrete,
+      overlay var(--dur-slow) allow-discrete;
   }
   @starting-style {
     .modal-dialog[open] {
       opacity: 0;
-      transform: scale(0.985)translateY(8px);
+      transform: scale(0.985) translateY(8px);
     }
   }
 }
@@ -3132,10 +3370,12 @@ html {
     outline: 1px solid highlight;
   }
   .btn--primary {
-    border: 1px solid buttontext;
+    border: 1px solid ButtonText;
   }
-  .badge, .count-pill, .dock-chip {
-    border: 1px solid canvastext;
+  .badge,
+  .count-pill,
+  .dock-chip {
+    border: 1px solid CanvasText;
   }
 }
 
@@ -3170,6 +3410,15 @@ html {
 
 .compare-ghost.is-open {
   opacity: 1;
+}
+
+/* A spare grid track: the preview stands beside the real columns and covers none. */
+.compare-ghost.is-slot {
+  position: static;
+  width: auto;
+  min-width: 0;
+  max-height: none;
+  box-shadow: none;
 }
 
 .compare-ghost__head {
@@ -3231,36 +3480,36 @@ html {
 }
 
 .font-order {
+  position: sticky;
+  inset-block-start: calc(var(--topbar-height, 56px) + 8px);
   z-index: 5;
-  border: 1px solid var(--color-border-subtle);
-  background-color: var(--color-bg-page);
-  border-radius: 12px;
+  display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin: 0;
   padding: 8px;
   list-style: none;
-  display: flex;
-  position: sticky;
-  inset-block-start: calc(var(--topbar-height, 56px) + 8px);
+  border-radius: 12px;
+  border: 1px solid var(--color-border-subtle);
+  /* Solid: a blurred backdrop is re-rendered on every scroll and glide frame behind it. */
+  background-color: var(--color-bg-page);
 }
 
 .font-order__chip {
-  border: 1px solid var(--color-border-strong);
-  background-color: var(--color-bg-surface);
-  cursor: grab;
-  -webkit-user-select: none;
-  user-select: none;
-  touch-action: pan-y;
-  height: 32px;
-  transition: opacity var(--dur-enter) var(--ease-standard);
-  border-radius: 8px;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
+  height: 32px;
   padding-inline: 8px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-surface);
   font-size: 0.8125rem;
   font-weight: 500;
-  display: inline-flex;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+  transition: opacity var(--dur-enter) var(--ease-standard);
 }
 
 .font-order__chip.is-exiting {
@@ -3419,8 +3668,9 @@ html {
   overflow-wrap: break-word;
 }
 
+/* ---------- Metrics dialog ---------- */
 .metrics-dialog {
-  max-width: min(980px, 100vw - 32px);
+  max-width: min(980px, calc(100vw - 32px));
 }
 
 .metrics-dialog__meta {
@@ -3430,34 +3680,36 @@ html {
 }
 
 .metrics-dialog__scroll {
+  overflow-x: auto;
   overscroll-behavior-x: contain;
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
   border: 1px solid var(--color-border-subtle);
   border-radius: 10px;
-  max-height: min(60vh, 520px);
-  overflow: auto;
 }
 
 .metric-table {
-  border-collapse: collapse;
   width: 100%;
+  border-collapse: collapse;
   font-size: 0.8125rem;
 }
 
-.metric-table th, .metric-table td {
+.metric-table th,
+.metric-table td {
+  padding: 5px 8px;
   text-align: start;
   border-block-end: 1px solid var(--color-border-subtle);
   white-space: nowrap;
-  padding: 5px 8px;
 }
 
 .metric-table thead th {
-  color: var(--color-text-secondary);
   font-weight: 600;
+  color: var(--color-text-secondary);
 }
 
 .metric-table tbody th {
-  color: var(--color-text-secondary);
   font-weight: 500;
+  color: var(--color-text-secondary);
 }
 
 .metric-table__empty {
@@ -3545,29 +3797,38 @@ html {
   box-shadow: var(--shadow-popover);
 }
 
+/* SortableJS writes an inline opacity of 0.8 on the clone, which let the columns
+   underneath show through it; the dragged item has to read as solid. */
 .drag-fallback {
+  position: fixed;
   z-index: 90;
+  margin: 0;
   pointer-events: none;
+  border-radius: 14px;
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border-strong);
   box-shadow: var(--shadow-popover);
-  -webkit-user-select: none;
-  user-select: none;
-  border-radius: 14px;
-  margin: 0;
-  position: fixed;
+  opacity: 1 !important;
   overflow: hidden;
-  opacity: 1!important;
+  user-select: none;
 }
 
-.drag-fallback, .drag-fallback * {
-  transition: none!important;
-  animation: none!important;
+/* The clone is a copy of a real card, so it inherited the card's transitions and its
+   fade-in-on-insert. SortableJS moves the clone by reading its current transform each
+   pointer move; with a 180ms transform transition that read happens mid-ease, the error
+   compounds, and the card ends up hundreds of pixels from the cursor. The inherited
+   @starting-style opacity also left it invisible in Safari. The clone must be inert. */
+.drag-fallback,
+.drag-fallback * {
+  transition: none !important;
+  animation: none !important;
 }
 
+/* A class, not body:has(): :has() on <body> is re-evaluated on every DOM mutation. */
+/* Not `html.is-sorting *`: a universal selector under a class toggled on <html> restyled
+   every element in the document at the start and end of each drag. */
 html.is-sorting {
   cursor: grabbing;
-  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -3702,6 +3963,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   transition-timing-function: var(--ease-exit);
 }
 
+/* Movement for the toast; its fade above runs either way. */
 @media (prefers-reduced-motion: no-preference) {
   .copy-toast {
     transition-property: opacity, transform;
@@ -3709,7 +3971,8 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .copy-toast, .copy-toast.is-closing {
+  .copy-toast,
+  .copy-toast.is-closing {
     transform: none;
   }
   @starting-style {
@@ -3717,14 +3980,18 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
       transform: none;
     }
   }
+  /* Panels open and close at once instead of sliding their height. */
   .sidebar-filters::details-content {
     transition: none;
   }
   .sidebar-disclosure::details-content {
     transition: none;
   }
+  /* The mobile drawer: no slide, but still a fade instead of a hard cut. */
   .sidebar {
-    transition: opacity var(--dur-enter) var(--ease-standard), visibility var(--dur-enter) allow-discrete;
+    transition:
+      opacity var(--dur-enter) var(--ease-standard),
+      visibility var(--dur-enter) allow-discrete;
   }
   @media (max-width: 60em) {
     .sidebar {
@@ -3753,9 +4020,13 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
       transform: translateY(6px);
     }
   }
-  .error-banner, .error-banner.is-open {
-    transition-property: opacity, transform, height, padding-block;
+  /* The banner sits in the flow; growing and shrinking its height stops the content
+     below from jumping by its full height on arrival and dismissal. Needs
+     interpolate-size (set on html where supported); elsewhere it still fades. */
+  .error-banner,
+  .error-banner.is-open {
     overflow: clip;
+    transition-property: opacity, transform, height, padding-block;
   }
   .error-banner.is-closing {
     height: 0;
@@ -3769,41 +4040,46 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   }
 }
 
+/* List: one row per font, its chosen specimens stacked inside it. Specimens wrap at a
+   shared measure instead of being clipped, so where a line breaks compares set width
+   and nothing fades away. The page scrolls, not a box, so a pinned row sticks under
+   the topbar. */
 .font-table-wrap {
+  display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
-  display: flex;
   container-type: inline-size;
 }
 
 .font-table-bar {
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px 16px;
   padding-inline: 4px;
-  display: flex;
 }
 
 .font-table-bar__columns {
-  border: 0;
-  flex-wrap: wrap;
+  display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
-  min-inline-size: 0;
   margin: 0;
   padding: 0;
-  display: flex;
+  border: 0;
+  min-inline-size: 0;
 }
 
+/* A legend won't sit inline in a flex fieldset; float makes it a flow child. */
 .font-table-bar__legend {
   float: inline-start;
-  color: var(--color-text-muted);
-  margin-inline-end: 4px;
   padding: 0;
+  margin-inline-end: 4px;
   font-size: 0.8125rem;
   font-weight: 500;
+  color: var(--color-text-muted);
 }
 
 .font-table-bar__columns .mini-toggle {
@@ -3817,22 +4093,23 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .font-table-bar__summary {
-  color: var(--color-text-secondary);
+  display: flex;
   align-items: center;
   gap: 8px;
   font-size: 0.8125rem;
-  display: flex;
+  color: var(--color-text-secondary);
 }
 
 .font-table {
   --font-table-name-w: 220px;
   --font-stack-label-w: 112px;
+  border-radius: 14px;
   background-color: var(--color-bg-surface);
   box-shadow: var(--shadow-card);
-  border-radius: 14px;
 }
 
-.font-table__group, .font-table__list {
+.font-table__group,
+.font-table__list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3845,23 +4122,31 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 .font-table__row {
   --row-bg: var(--color-bg-surface);
+  position: relative;
+  display: grid;
   grid-template-columns: var(--font-table-name-w) minmax(0, 1fr);
   background-color: var(--row-bg);
+  /* Thirty rows of display type: only what is on screen is laid out and painted. */
   content-visibility: auto;
   contain-intrinsic-size: auto 260px;
-  transition: opacity var(--dur-enter) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard);
-  display: grid;
-  position: relative;
+  transition:
+    opacity var(--dur-enter) var(--ease-standard),
+    background-color var(--dur-quick) var(--ease-standard);
 }
 
-.font-table__row+.font-table__row {
+/* The divider is the top edge of the row below, not the bottom edge of the row above.
+   Specimen line heights are fractional (44px × 1.1), so a row can end mid-pixel; the
+   next row's background, painted later and snapped up, then covered a bottom border
+   and the line vanished for some combinations of specimens. A row's own top edge is
+   painted after its own background and can't be covered that way. */
+.font-table__row + .font-table__row {
   border-block-start: 1px solid var(--color-border-subtle);
 }
 
 .font-table__group:last-child > .font-table__row:last-child,
 .font-table__group:last-child > .font-table__list > .font-table__row:last-child {
-  border-end-end-radius: 14px;
   border-end-start-radius: 14px;
+  border-end-end-radius: 14px;
 }
 
 @starting-style {
@@ -3881,36 +4166,40 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 .font-table__row.is-pinned {
   --row-bg: var(--color-bg-subtle);
-  z-index: 3;
-  content-visibility: visible;
-  box-shadow: inset 0 -1px 0 var(--color-border-strong), 0 6px 12px -10px oklch(0% 0 0/0.35);
   position: sticky;
   inset-block-start: var(--topbar-height, 56px);
+  z-index: 3;
+  /* Sticky and content-visibility don't mix: a skipped pinned row would vanish. */
+  content-visibility: visible;
+  box-shadow:
+    inset 0 -1px 0 var(--color-border-strong),
+    0 6px 12px -10px oklch(0 0 0 / 0.35);
 }
 
 .font-table__row.is-dropped {
   opacity: 0.4;
 }
 
+/* Still a working row: actions must be readable once you reach for them. */
 .font-table__row.is-dropped:is(:hover, :focus-within) {
   opacity: 0.8;
 }
 
 .font-table__name {
-  min-inline-size: 0;
-  border-inline-start: 3px solid transparent;
+  display: flex;
   flex-direction: column;
   align-self: start;
   gap: 2px;
+  min-inline-size: 0;
   padding: 18px 12px 16px 18px;
-  display: flex;
+  border-inline-start: 3px solid transparent;
+  /* Stays beside a tall stack while you read down it. */
   position: sticky;
   inset-block-start: calc(var(--topbar-height, 56px) + 8px);
 }
 
 .font-table__row.is-sortable > .font-table__name {
   cursor: grab;
-  -webkit-user-select: none;
   user-select: none;
   touch-action: pan-y;
 }
@@ -3919,94 +4208,66 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   box-shadow: inset 3px 0 0 var(--color-text-primary);
 }
 
-.font-table__row.is-kept:is(:lang(ae),
-:lang(ar),
-:lang(arc),
-:lang(bcc),
-:lang(bqi),
-:lang(ckb),
-:lang(dv),
-:lang(fa),
-:lang(glk),
-:lang(he),
-:lang(ku),
-:lang(mzn),
-:lang(nqo),
-:lang(pnb),
-:lang(ps),
-:lang(sd),
-:lang(ug),
-:lang(ur),
-:lang(yi)) {
+/* The accent bar sits on the reading-start edge. */
+.font-table__row.is-kept:dir(rtl) {
   box-shadow: inset -3px 0 0 var(--color-text-primary);
 }
 
 .font-table__row.is-kept.is-pinned {
-  box-shadow: inset 3px 0 0 var(--color-text-primary), inset 0 -1px 0 var(--color-border-strong), 0 6px 12px -10px oklch(0% 0 0/0.35);
+  box-shadow:
+    inset 3px 0 0 var(--color-text-primary),
+    inset 0 -1px 0 var(--color-border-strong),
+    0 6px 12px -10px oklch(0 0 0 / 0.35);
 }
 
-.font-table__row.is-kept.is-pinned:is(:lang(ae),
-:lang(ar),
-:lang(arc),
-:lang(bcc),
-:lang(bqi),
-:lang(ckb),
-:lang(dv),
-:lang(fa),
-:lang(glk),
-:lang(he),
-:lang(ku),
-:lang(mzn),
-:lang(nqo),
-:lang(pnb),
-:lang(ps),
-:lang(sd),
-:lang(ug),
-:lang(ur),
-:lang(yi)) {
-  box-shadow: inset -3px 0 0 var(--color-text-primary), inset 0 -1px 0 var(--color-border-strong), 0 6px 12px -10px oklch(0% 0 0/0.35);
+/* The accent bar sits on the reading-start edge. */
+.font-table__row.is-kept.is-pinned:dir(rtl) {
+  box-shadow:
+  inset -3px 0 0 var(--color-text-primary),
+  inset 0 -1px 0 var(--color-border-strong),
+  0 6px 12px -10px oklch(0 0 0 / 0.35);
 }
 
 .font-table__name-row {
+  display: flex;
   align-items: center;
   gap: 6px;
   min-inline-size: 0;
-  display: flex;
 }
 
 .font-table__grip {
-  color: var(--color-text-muted);
   flex-shrink: 0;
+  color: var(--color-text-muted);
 }
 
 .font-table__family {
+  margin: 0;
+  min-inline-size: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-inline-size: 0;
-  margin: 0;
   font-size: 0.875rem;
   font-weight: 600;
-  overflow: hidden;
 }
 
 .font-table__meta {
+  font-size: 0.75rem;
   color: var(--color-text-muted);
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.75rem;
-  overflow: hidden;
 }
 
 .font-table__meta strong {
-  color: var(--color-text-primary);
   font-weight: 600;
+  color: var(--color-text-primary);
 }
 
 .font-table__actions {
+  display: flex;
   gap: 2px;
   margin-block-start: 6px;
   margin-inline-start: -6px;
-  display: flex;
 }
 
 .font-table__row.is-ghost {
@@ -4025,9 +4286,9 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .font-table__act {
-  cursor: pointer;
   min-width: 28px;
   min-height: 28px;
+  cursor: pointer;
 }
 
 .font-table__act.is-active {
@@ -4035,20 +4296,22 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   color: var(--color-text-primary);
 }
 
+/* The specimens: a small label gutter, then the sample. Same gutter and measure in
+   every row, so the eye drops straight down from one font's H1 to the next one's. */
 .font-stack {
-  border-inline-start: 1px solid var(--color-border-subtle);
+  display: flex;
   flex-direction: column;
   gap: 14px;
   min-inline-size: 0;
   padding: 18px 24px 20px 20px;
-  display: flex;
+  border-inline-start: 1px solid var(--color-border-subtle);
 }
 
 .font-stack__item {
+  display: grid;
   grid-template-columns: var(--font-stack-label-w) minmax(0, 1fr);
   align-items: baseline;
   gap: 16px;
-  display: grid;
   transition: opacity var(--dur-enter) var(--ease-standard);
 }
 
@@ -4066,9 +4329,9 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .font-stack__label {
+  display: flex;
   align-self: start;
   padding-block-start: 0.2em;
-  display: flex;
 }
 
 /* The label stacks over its meta line in the list's narrow gutter. */
@@ -4100,39 +4363,43 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   visibility: hidden;
 }
 
+/* Headings get the full width and wrap; text-wrap stays greedy (not balance) so the
+   break point is honest about set width. */
 .font-stack__line {
   max-inline-size: 30em;
 }
 
+/* A reading measure, the same for every font: the breaks are the comparison. */
 .font-stack__para {
   max-inline-size: 36em;
 }
 
 .font-stack__ramp {
+  display: flex;
   flex-wrap: wrap;
   gap: 0.15em 0.4em;
-  display: flex;
 }
 
 .font-table__group-label {
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
   margin: 0;
   padding: 16px 18px 8px;
   font-size: 0.75rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .font-table__group--dropped {
   border-block-start: 1px solid var(--color-border-strong);
 }
 
+/* The drag clone is a row parented to <body>; it keeps its own grid but not the box. */
 .drag-fallback.font-table__row {
   --font-table-name-w: 220px;
   --font-stack-label-w: 112px;
-  content-visibility: visible;
   border-radius: 0;
+  content-visibility: visible;
 }
 
 @container (max-width: 760px) {
@@ -4140,8 +4407,8 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
     grid-template-columns: minmax(0, 1fr);
   }
   .font-table__name {
-    padding-block-end: 4px;
     position: static;
+    padding-block-end: 4px;
   }
   .font-stack {
     border-inline-start: 0;
@@ -4154,40 +4421,48 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .font-table__row, .font-stack__line, .font-stack__para, .font-stack__ramp {
+  .font-table__row,
+  .font-stack__line,
+  .font-stack__para,
+  .font-stack__ramp {
     transition: none;
   }
 }
 
+/* Off-screen columns and rows skip layout and paint, as browse cards do. With ten fonts in
+   comparison they were all re-laid out on every frame of the sidebar animation. `auto`
+   keeps the last rendered size, so scrolling and glides don't jump. */
 .compare-column {
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
 
+/* The floating copy during a drag is always on screen. */
 .drag-fallback {
   content-visibility: visible;
 }
 
+/* ---------- Code mode ---------- */
 .badge--license-system {
   border: 1px dotted var(--color-border-strong);
   color: var(--color-text-secondary);
 }
 
 .system-font-note {
-  border: 1px dashed var(--color-border-strong);
-  color: var(--color-text-secondary);
-  text-wrap: pretty;
-  border-radius: 10px;
   margin: 0 0 12px;
   padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--color-border-strong);
+  color: var(--color-text-secondary);
   font-size: 0.8125rem;
+  text-wrap: pretty;
 }
 
 .code-controls {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  display: flex;
 }
 
 .code-controls .mini-toggle.is-active {
@@ -4205,79 +4480,145 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   color: var(--color-text-muted);
 }
 
-.code-card, .code-pane {
-  --code-bg-fallback: oklch(20% 0.01 260);
+.code-controls__more {
+  display: contents;
+}
+
+.code-controls .code-controls__toggle {
+  display: none;
+}
+
+/* A phone: language, theme and "Options" share one row; everything else folds away. */
+@media (max-width: 40em) {
+  .code-controls {
+    width: 100%;
+    gap: 8px;
+  }
+  .code-controls > .mini-control {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  /* The values name themselves ("TypeScript", "Tokyo Night"); the labels stay for AT. */
+  .code-controls > .mini-control > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .code-controls > .mini-control select {
+    width: 100%;
+    min-width: 0;
+  }
+  .code-controls .code-controls__toggle {
+    display: inline-flex;
+    flex: none;
+  }
+  .code-controls__toggle[aria-expanded="true"] {
+    background-color: var(--color-bg-control);
+    color: var(--color-text-primary);
+  }
+  .code-controls__more {
+    display: none;
+  }
+  .code-controls__more.is-open {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 10px;
+  }
+  .code-controls__more .code-controls__range {
+    flex-basis: 100%;
+  }
+  .code-controls__more .code-controls__range input {
+    flex: 1;
+  }
+}
+
+/* Theme colours arrive as --code-* from the highlight result; the fallbacks cover the
+   frame before the first theme chunk has loaded. */
+.code-card,
+.code-pane {
+  --code-bg-fallback: oklch(0.2 0.01 260);
   background-color: var(--code-bg, var(--code-bg-fallback));
-  color: var(--code-fg, oklch(85% 0.01 260));
+  color: var(--code-fg, oklch(0.85 0.01 260));
 }
 
 .code-card {
-  color-scheme: dark;
   border-radius: 10px;
   padding: 12px 14px;
   overflow: hidden;
+  color-scheme: dark;
 }
 
-.code-card[data-scheme="light"], .code-pane[data-scheme="light"] {
+.code-card[data-scheme="light"],
+.code-pane[data-scheme="light"] {
   color-scheme: light;
 }
 
 /* The font shorthand resets every font longhand, features included, so the ones the
    toolbar switches (ligatures, slashed zero) have to be inherited back. */
-.code-block pre, .code-card__plain, .code-nerd__tree {
+.code-block pre,
+.code-card__plain,
+.code-nerd__tree {
+  margin: 0;
   font: inherit;
   font-variant-ligatures: inherit;
   font-feature-settings: inherit;
   font-kerning: inherit;
+  background: transparent !important;
   white-space: pre;
   tab-size: 4;
-  margin: 0;
-  background: 0 0!important;
 }
 
 .code-block code {
   font: inherit;
+  /* Counter on <code>, not <pre>: Shiki puts the lines inside <code>. */
   counter-reset: code-line;
 }
 
 .code-block--numbered .line::before {
   counter-increment: code-line;
   content: counter(code-line);
-  text-align: right;
+  display: inline-block;
   width: 3ch;
+  margin-right: 2ch;
+  text-align: right;
   color: var(--code-muted);
   opacity: 0.7;
   font-variant-numeric: tabular-nums;
-  -webkit-user-select: none;
   user-select: none;
-  margin-right: 2ch;
-  display: inline-block;
 }
 
 .code-card .code-block {
-  max-height: 9lh;
+  max-height: calc(9 * 1lh);
   overflow: hidden;
 }
 
 .code-skeleton {
+  display: grid;
   gap: 0.55em;
   padding: 0.3em 0;
-  display: grid;
 }
 
 .code-skeleton--block {
-  background-color: var(--color-bg-subtle);
-  border-radius: 10px;
   padding: 16px;
+  border-radius: 10px;
+  background-color: var(--color-bg-subtle);
 }
 
 .code-skeleton__bar {
-  opacity: 0.12;
-  background-color: currentColor;
-  border-radius: 4px;
+  display: block;
   height: 0.7em;
   min-height: 8px;
-  display: block;
+  border-radius: 4px;
+  background-color: currentColor;
+  opacity: 0.12;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -4293,9 +4634,9 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .code-nerd {
-  border-top: 1px solid color-mix(in oklch, currentColor 14%, transparent);
   margin-top: 0.8em;
   padding-top: 0.6em;
+  border-top: 1px solid color-mix(in oklch, currentColor 14%, transparent);
 }
 
 .code-nerd__prompt {
@@ -4303,19 +4644,24 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   overflow: hidden;
 }
 
+/* Regular weight on purpose: a 600 here made every Nerd Font fetch a second ~2.5 MB
+   face just for the prompt. */
 .code-nerd__segment {
-  color: var(--code-bg,#111);
+  color: var(--code-bg, #111);
 }
 
-.code-nerd__segment.tone-blue, .code-nerd__arrow.next-blue {
+.code-nerd__segment.tone-blue,
+.code-nerd__arrow.next-blue {
   background-color: var(--code-blue);
 }
 
-.code-nerd__segment.tone-green, .code-nerd__arrow.next-green {
+.code-nerd__segment.tone-green,
+.code-nerd__arrow.next-green {
   background-color: var(--code-green);
 }
 
-.code-nerd__segment.tone-magenta, .code-nerd__arrow.next-magenta {
+.code-nerd__segment.tone-magenta,
+.code-nerd__arrow.next-magenta {
   background-color: var(--code-magenta);
 }
 
@@ -4336,51 +4682,57 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .code-compare {
-  gap: 12px;
   display: grid;
+  gap: 12px;
 }
 
 .code-compare__bar {
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
+/* A and B: one strip of every compared font. A tab makes its font B, its pin makes it
+   A. The strip scrolls sideways instead of wrapping, so the panes never move down. */
 .code-compare__bar .segmented:disabled {
   opacity: 0.5;
 }
 
 .code-ab {
+  display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
-  display: flex;
 }
 
 .code-tabs {
-  min-width: 0;
-  scrollbar-width: thin;
-  border: 0;
+  display: flex;
   flex: 1;
   gap: 6px;
+  scrollbar-width: thin;
+  min-width: 0;
   min-inline-size: 0;
   margin: 0;
   padding: 2px 0;
-  display: flex;
+  border: 0;
   overflow-x: auto;
 }
 
 .code-tab {
-  border: 1px solid var(--color-border-subtle);
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-secondary);
-  transition: border-color var(--dur-quick) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard), opacity var(--dur-enter) var(--ease-standard);
-  border-radius: 8px;
+  display: inline-flex;
   flex: none;
   align-items: stretch;
-  display: inline-flex;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  transition:
+    border-color var(--dur-quick) var(--ease-standard),
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard),
+    opacity var(--dur-enter) var(--ease-standard);
 }
 
 .code-tab[draggable="true"] {
@@ -4391,7 +4743,8 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   color: var(--color-text-primary);
 }
 
-.code-tab.is-a, .code-tab.is-b {
+.code-tab.is-a,
+.code-tab.is-b {
   color: var(--color-text-primary);
   border-color: var(--color-border-strong);
 }
@@ -4400,39 +4753,61 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   background-color: var(--color-bg-control);
 }
 
-.code-tab__pick, .code-tab__pin, .code-tab__remove {
+.code-tab__pick,
+.code-tab__pin,
+.code-tab__remove {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
-  background: transparent;
-  border: 0;
-  align-items: center;
-  display: inline-flex;
 }
 
 .code-tab__pick {
-  white-space: nowrap;
   gap: 6px;
   min-height: 30px;
-  padding: 0 4px 0 10px;
+  padding: 0 4px 0 8px;
   font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* A and B are one box: same outer size and a 1px border on both, filled for A. The
+   border is real, not an inset shadow, so neither badge is optically larger. */
+.code-tab__badge,
+.code-pane__badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font: 600 0.6875rem/1 system-ui, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Trimmed to cap height and baseline, so flex centring centres the letters themselves,
+   and a badge sits on the middle of the capitals in the name beside it. */
+.code-badge__letter,
+.code-tab__name,
+.code-pane__family {
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
 }
 
 .code-tab__badge {
+  border-color: var(--color-text-primary);
   background-color: var(--color-text-primary);
-  width: 1.35em;
-  height: 1.35em;
   color: var(--color-bg-surface);
-  border-radius: 4px;
-  place-items: center;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  display: inline-grid;
 }
 
 .code-tab.is-b .code-tab__badge {
+  border-color: var(--color-border-strong);
   background-color: var(--color-bg-control);
-  box-shadow: inset 0 0 0 1px var(--color-border-strong);
   color: var(--color-text-primary);
 }
 
@@ -4466,10 +4841,10 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .code-tab__pin {
+  padding: 0 4px;
   color: var(--color-text-muted);
   opacity: 0.55;
   transition: opacity var(--dur-quick) var(--ease-standard);
-  padding: 0 4px;
 }
 
 .code-tab:hover .code-tab__pin,
@@ -4483,30 +4858,31 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   cursor: default;
 }
 
-.code-tab__pick:focus-visible, .code-tab__pin:focus-visible {
+.code-tab__pick:focus-visible,
+.code-tab__pin:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: -2px;
   border-radius: 7px;
 }
 
 .code-ab__step {
+  display: flex;
   flex: none;
   align-items: center;
   gap: 2px;
-  display: flex;
 }
 
 .code-ab__pos {
-  text-align: center;
   min-width: 5ch;
-  color: var(--color-text-secondary);
+  text-align: center;
   font-size: 0.8125rem;
+  color: var(--color-text-secondary);
 }
 
 .code-panes {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
   display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .code-panes[data-layout="single"] {
@@ -4520,14 +4896,14 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .code-pane {
-  border: 1px solid color-mix(in oklch, var(--code-fg,#ccc) 14%, transparent);
-  color-scheme: dark;
-  outline-offset: 2px;
-  border-radius: 10px;
+  display: flex;
   flex-direction: column;
   min-width: 0;
-  display: flex;
+  border-radius: 10px;
   overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--code-fg, #ccc) 14%, transparent);
+  color-scheme: dark;
+  outline-offset: 2px;
 }
 
 .code-pane:focus-visible {
@@ -4536,7 +4912,9 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 @media (prefers-reduced-motion: no-preference) {
   .code-pane {
-    transition: border-color var(--dur-quick) var(--ease-standard), opacity var(--dur-enter) var(--ease-standard);
+    transition:
+      border-color var(--dur-quick) var(--ease-standard),
+      opacity var(--dur-enter) var(--ease-standard);
   }
   @starting-style {
     .code-pane {
@@ -4545,6 +4923,8 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   }
 }
 
+/* The flip itself is instant on purpose: a fade between two fonts hides exactly the
+   difference the swap is meant to show. Only the frame marks which side is up. */
 .code-pane.is-b {
   border-color: oklch(55% 0 0);
 }
@@ -4554,20 +4934,6 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   border-width: 2px;
 }
 
-.code-pane.is-ghost .code-pane__name > .code-pane__badge,
-.code-pane__switch .code-pane__badge {
-  width: auto;
-  min-width: 1.4em;
-}
-
-.code-pane.is-ghost .code-pane__name > .code-pane__badge {
-  padding-inline: 5px;
-}
-
-.code-pane__switch .code-pane__badge {
-  padding-inline: 3px;
-}
-
 .code-pane.is-drop-target {
   border-color: var(--code-blue);
   box-shadow: inset 0 0 0 1px var(--code-blue);
@@ -4575,57 +4941,61 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 .code-compare__hint kbd {
   font: inherit;
-  opacity: 0.7;
-  border: 1px solid currentColor;
-  border-radius: 3px;
-  padding: 0 4px;
   font-size: 0.6875rem;
+  padding: 0 4px;
+  border-radius: 3px;
+  border: 1px solid currentColor;
+  opacity: 0.7;
 }
 
 .code-pane__name {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 14px 0;
   font: 600 0.8125rem/1.3 system-ui, sans-serif;
-  display: flex;
 }
 
 .code-pane__badge {
+  /* As on the tabs: A is the neutral inverted badge. */
+  border-color: var(--code-fg);
   background-color: var(--code-fg);
-  width: 1.4em;
-  height: 1.4em;
   color: var(--code-bg);
-  border-radius: 4px;
-  place-items: center;
-  font-size: 0.6875rem;
-  display: inline-grid;
+}
+
+/* "Preview" is a word, not a role letter: the same box, as wide as it needs. */
+.code-pane__badge--text {
+  width: auto;
+  padding-inline: 5px;
 }
 
 .code-pane.is-b .code-pane__name > .code-pane__badge,
 .code-pane__switch.is-b .code-pane__badge {
-  color: oklch(97% 0 0);
+  border-color: oklch(62% 0 0);
   background-color: oklch(34% 0 0);
-  box-shadow: inset 0 0 0 1px oklch(62% 0 0);
+  color: oklch(97% 0 0);
 }
 
+/* Single's title bar names both sides: the shown one is raised, the other muted. */
 .code-pane__switch {
-  min-height: 28px;
-  color: color-mix(in oklab, var(--code-fg,#ccc) 68%, var(--code-bg,#000));
-  font: inherit;
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 7px;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 28px;
   padding: 0 8px;
-  display: inline-flex;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  /* Muted, but it is a control: theme comment colours are too faint to read here. */
+  color: color-mix(in oklab, var(--code-fg, #ccc) 68%, var(--code-bg, #000));
+  font: inherit;
+  cursor: pointer;
 }
 
 .code-pane__switch[aria-pressed="true"] {
-  border-color: color-mix(in oklch, var(--code-fg,#ccc) 22%, transparent);
-  background-color: color-mix(in oklch, var(--code-fg,#ccc) 10%, transparent);
+  border-color: color-mix(in oklch, var(--code-fg, #ccc) 22%, transparent);
+  background-color: color-mix(in oklch, var(--code-fg, #ccc) 10%, transparent);
   color: var(--code-fg);
   cursor: default;
 }
@@ -4647,15 +5017,15 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .code-pane__pin {
-  color: var(--code-muted);
   align-self: center;
+  color: var(--code-muted);
 }
 
 .code-nerd__note {
-  color: var(--code-muted);
   margin: 0;
   padding: 6px 14px 0;
   font: 0.75rem/1.3 system-ui, sans-serif;
+  color: var(--code-muted);
 }
 
 .code-pane__source {
@@ -4664,35 +5034,35 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .code-pane__font {
+  display: flex;
   flex-direction: column;
   min-height: 0;
-  display: flex;
 }
 
 /* One fixed cell per icon, label under the glyph, one scrolling row: labels can no
    longer run into the next icon or wrap off the edge. */
 .glyph-strip {
-  border-bottom: 1px solid color-mix(in oklch, var(--code-fg,#ccc) 10%, transparent);
+  display: flex;
   flex-wrap: nowrap;
   gap: 2px;
   margin: 0;
   padding: 8px 14px 6px;
   list-style: none;
-  display: flex;
+  border-bottom: 1px solid color-mix(in oklch, var(--code-fg, #ccc) 10%, transparent);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklch, var(--code-fg,#ccc) 28%, transparent) transparent;
+  scrollbar-color: color-mix(in oklch, var(--code-fg, #ccc) 28%, transparent) transparent;
 }
 
 .glyph-strip__item {
-  flex: 0 0 auto;
-  inline-size: 4.25em;
-  align-items: center;
-  flex-direction: column;
-  gap: 3px;
   display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  inline-size: 4.25em;
 }
 
 .glyph-strip__char {
@@ -4701,8 +5071,8 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .glyph-strip__code {
-  color: var(--code-muted);
   font: 0.625rem/1 ui-monospace, monospace;
+  color: var(--code-muted);
   white-space: nowrap;
 }
 
@@ -4858,9 +5228,9 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .code-compare__hint {
-  color: var(--color-text-muted);
   margin: 0;
   font-size: 0.75rem;
+  color: var(--color-text-muted);
 }
 
 .font-card__preview .code-card {
@@ -5098,6 +5468,51 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   .compare-column__meta-row .mini-toggle {
     height: auto;
     min-height: 44px;
+  }
+  /* Two classes in the base rule, so the small segmented control needs naming here. */
+  .segmented--sm .segmented__btn,
+  .code-controls .select-control,
+  .code-controls__range input,
+  .code-tab__pick,
+  .code-tab__pin,
+  .code-tab__remove,
+  .code-pane__edit,
+  .code-pane__switch,
+  .add-filters__toggle,
+  .link-btn.add-filters__clear,
+  .picker-chips .filter-chip,
+  .picker-item__remove {
+    min-height: 44px;
+  }
+  /* Inside the 32px reorder chip the failed badge stays compact to look at; the
+     pseudo-element carries the touch target. */
+  .font-order__chip .badge--failed {
+    position: relative;
+    z-index: 1;
+    min-height: 0;
+  }
+  .font-order__chip .badge--failed::after {
+    content: "";
+    position: absolute;
+    inset: -12px 0;
+  }
+  .code-tab__pin,
+  .code-tab__remove {
+    justify-content: center;
+    min-width: 44px;
+  }
+  /* The row's head grows to hold the 44px target without covering the sample. */
+  .picker-item__remove {
+    min-width: 44px;
+  }
+  .picker-item__side {
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+  .picker-item.is-added .picker-item__head {
+    align-items: center;
+    min-height: 30px;
+    padding-inline-end: 38px;
   }
   .icon-btn,
   /* `.icon-btn.theme-toggle` is declared with a narrower size and wins on specificity. */

@@ -2,15 +2,15 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
 import { copyText } from "../lib/clipboard";
-import { saveDownload, fontDownload, type FontDownload } from "../lib/download";
+import {
+  saveDownload,
+  fontDownload,
+  NETWORK_TIMEOUT_MS,
+  type FontDownload,
+} from "../lib/download";
 import { quoteFamily } from "../lib/family";
 import { nerdReleaseAsset } from "../lib/codeTags";
-import {
-  cssSnippet,
-  describeLicense,
-  licenseStatusMeaning,
-  sourcePageUrl,
-} from "../lib/fontInfo";
+import { cssSnippet, licenseBlock, sourcePageUrl } from "../lib/fontInfo";
 import { formatSourceLabel, getCommercialBadge } from "../lib/fontLoader";
 import { ensureFontReady } from "../lib/fontReady";
 import { MOTION } from "../lib/motion";
@@ -88,7 +88,7 @@ export function FontDetailDrawer({
   useEffect(() => {
     if (!downloading) return;
     // A stalled fetch must not leave the button spinning forever.
-    const timer = window.setTimeout(() => setDownloading(false), 45_000);
+    const timer = window.setTimeout(() => setDownloading(false), NETWORK_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
   }, [downloading]);
 
@@ -285,8 +285,7 @@ export function FontDetailDrawer({
                 Licence
               </h3>
               {shownVariants.map((variant) => {
-                const badge = getCommercialBadge(variant);
-                const license = describeLicense(variant);
+                const { badge, license, meaning } = licenseBlock(variant);
                 return (
                   <div key={variant.id} className="license-block">
                     <div className="license-block__head">
@@ -301,6 +300,8 @@ export function FontDetailDrawer({
                     </div>
                     <p className="license-block__name">{license.name}</p>
                     <p className="license-block__use">{license.commercialUse}</p>
+                    {/* Per source: two providers of one family can differ in status. */}
+                    <p className="field-hint detail-license__meaning">{meaning}</p>
                     {license.termsUrl && (
                       <a
                         className="detail-link"
@@ -314,9 +315,6 @@ export function FontDetailDrawer({
                   </div>
                 );
               })}
-              <p className="field-hint detail-license__meaning">
-                {licenseStatusMeaning(getCommercialBadge(current).status)}
-              </p>
             </section>
 
             <section className="detail-section">

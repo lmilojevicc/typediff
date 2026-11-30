@@ -78,9 +78,9 @@ export async function ensureFontReady(
   if (known !== "loading") return known;
 
   const attempt = (async (): Promise<FontReadyState> => {
-    await loadRemoteFont(font);
     const spec = `${italic ? "italic " : ""}${weight} 1em ${quoteFamily(font.cssFamily)}`;
     try {
+      await loadRemoteFont(font);
       const sample = typeof text === "function" ? text() : text;
       const faces = await document.fonts.load(spec, sample.slice(0, 120) || "Aa");
       const failed =
@@ -100,6 +100,39 @@ export async function ensureFontReady(
   void attempt.then((final) => {
     if (final === "failed") failedFamilies.add(font.cssFamily);
     else readyFamilies.add(font.cssFamily);
+    // Ordinary successes stay quiet: every card is a listener.
+    const retried = retrying.delete(font.cssFamily);
+    if (final === "failed" || retried) notify(font.cssFamily);
   });
   return result;
+}
+
+/* A failure can land long after the callers were answered, and a retry clears it from
+   anywhere: whatever shows the badge listens here. */
+const listeners = new Set<(cssFamily: string) => void>();
+const retrying = new Set<string>();
+const notify = (cssFamily: string): void => {
+  for (const listener of listeners) listener(cssFamily);
+};
+
+export function subscribeFontState(
+  listener: (cssFamily: string) => void,
+): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Forgets a failure and loads the family again. */
+export function retryFont(
+  font: FontEntry,
+  weight: number,
+  italic: boolean,
+  text: string | (() => string),
+): Promise<FontReadyState> {
+  failedFamilies.delete(font.cssFamily);
+  retrying.add(font.cssFamily);
+  notify(font.cssFamily);
+  return ensureFontReady(font, weight, italic, text);
 }

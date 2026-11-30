@@ -204,7 +204,7 @@ export function Sidebar({
       }
       inert={isMobileViewport ? !mobileOpen : desktopCollapsed}
     >
-      <div className="sidebar__inner">
+      <div className={`sidebar__inner ${addPanel ? "sidebar__inner--fill" : ""}`}>
         <div className="sidebar__mobile-head">
           <span>{addPanel ? "Add fonts" : "Filters & Controls"}</span>
           <button

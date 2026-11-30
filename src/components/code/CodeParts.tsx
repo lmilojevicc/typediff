@@ -1,5 +1,5 @@
 import type { JSX } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
   codeFeatureSettings,
   CODE_LANGUAGES,
@@ -21,6 +21,7 @@ import {
 import type { CodeTags } from "../../lib/codeTags";
 import { quoteFamily } from "../../lib/family";
 import { ensureNerdFont, nerdCssFamily } from "../../lib/nerdfonts";
+import { SlidersIcon } from "../Icons";
 import type { CodeSettings, FontEntry } from "../../types";
 
 export function useHighlighted(
@@ -288,6 +289,10 @@ export function CodeControls({
   onChange,
   compact = false,
 }: CodeControlsProps): JSX.Element {
+  // Below 40em the secondary controls fold behind "Options"; wider, the button is hidden
+  // and the wrapper dissolves into the row (see .code-controls__more).
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
   return (
     <div className="code-controls">
       <label className="mini-control">
@@ -324,74 +329,86 @@ export function CodeControls({
           ))}
         </select>
       </label>
-      {!compact && (
-        <>
-          <label className="mini-control code-controls__range">
-            <span>Size</span>
-            <input
-              type="range"
-              min={9}
-              max={32}
-              step={1}
-              value={settings.fontSizePx}
-              onInput={(e) =>
-                onChange({ fontSizePx: Number((e.target as HTMLInputElement).value) })
-              }
-            />
-            <output className="tabular">{settings.fontSizePx}px</output>
-          </label>
-          <label className="mini-control code-controls__range">
-            <span>Line height</span>
-            <input
-              type="range"
-              min={1}
-              max={2.4}
-              step={0.05}
-              value={settings.lineHeight}
-              onInput={(e) =>
-                onChange({ lineHeight: Number((e.target as HTMLInputElement).value) })
-              }
-            />
-            <output className="tabular">{settings.lineHeight.toFixed(2)}</output>
-          </label>
-        </>
-      )}
       <button
         type="button"
-        className={`mini-toggle ${settings.ligatures ? "is-active" : ""}`}
-        aria-pressed={settings.ligatures}
-        title="Ligatures (font-variant-ligatures, calt)"
-        onClick={() => onChange({ ligatures: !settings.ligatures })}
+        className="mini-toggle code-controls__toggle"
+        aria-expanded={moreOpen}
+        aria-controls={moreId}
+        onClick={() => setMoreOpen((open) => !open)}
       >
-        Ligatures
+        <SlidersIcon size={13} />
+        <span>Options</span>
       </button>
-      <button
-        type="button"
-        className={`mini-toggle ${settings.wrap ? "is-active" : ""}`}
-        aria-pressed={settings.wrap}
-        title="Soft-wrap long lines; off scrolls the panes sideways instead of clipping them"
-        onClick={() => onChange({ wrap: !settings.wrap })}
-      >
-        Wrap
-      </button>
-      <button
-        type="button"
-        className={`mini-toggle ${settings.slashedZero ? "is-active" : ""}`}
-        aria-pressed={settings.slashedZero}
-        title="Slashed zero: asks for font-feature-settings 'zero' 1. Many hosted files ship without the feature, so a face that does not change may simply not have it."
-        onClick={() => onChange({ slashedZero: !settings.slashedZero })}
-      >
-        Slashed zero
-      </button>
-      <button
-        type="button"
-        className={`mini-toggle ${settings.nerdGlyphs ? "is-active" : ""}`}
-        aria-pressed={settings.nerdGlyphs}
-        title="Icon strip, powerline prompt and file tree, drawn with each font's Nerd Font version"
-        onClick={() => onChange({ nerdGlyphs: !settings.nerdGlyphs })}
-      >
-        Nerd Font glyphs
-      </button>
+      <div id={moreId} className={`code-controls__more ${moreOpen ? "is-open" : ""}`}>
+        {!compact && (
+          <>
+            <label className="mini-control code-controls__range">
+              <span>Size</span>
+              <input
+                type="range"
+                min={9}
+                max={32}
+                step={1}
+                value={settings.fontSizePx}
+                onInput={(e) =>
+                  onChange({ fontSizePx: Number((e.target as HTMLInputElement).value) })
+                }
+              />
+              <output className="tabular">{settings.fontSizePx}px</output>
+            </label>
+            <label className="mini-control code-controls__range">
+              <span>Line height</span>
+              <input
+                type="range"
+                min={1}
+                max={2.4}
+                step={0.05}
+                value={settings.lineHeight}
+                onInput={(e) =>
+                  onChange({ lineHeight: Number((e.target as HTMLInputElement).value) })
+                }
+              />
+              <output className="tabular">{settings.lineHeight.toFixed(2)}</output>
+            </label>
+          </>
+        )}
+        <button
+          type="button"
+          className={`mini-toggle ${settings.ligatures ? "is-active" : ""}`}
+          aria-pressed={settings.ligatures}
+          title="Ligatures (font-variant-ligatures, calt)"
+          onClick={() => onChange({ ligatures: !settings.ligatures })}
+        >
+          Ligatures
+        </button>
+        <button
+          type="button"
+          className={`mini-toggle ${settings.wrap ? "is-active" : ""}`}
+          aria-pressed={settings.wrap}
+          title="Soft-wrap long lines; off scrolls the panes sideways instead of clipping them"
+          onClick={() => onChange({ wrap: !settings.wrap })}
+        >
+          Wrap
+        </button>
+        <button
+          type="button"
+          className={`mini-toggle ${settings.slashedZero ? "is-active" : ""}`}
+          aria-pressed={settings.slashedZero}
+          title="Slashed zero: asks for font-feature-settings 'zero' 1. Many hosted files ship without the feature, so a face that does not change may simply not have it."
+          onClick={() => onChange({ slashedZero: !settings.slashedZero })}
+        >
+          Slashed zero
+        </button>
+        <button
+          type="button"
+          className={`mini-toggle ${settings.nerdGlyphs ? "is-active" : ""}`}
+          aria-pressed={settings.nerdGlyphs}
+          title="Icon strip, powerline prompt and file tree, drawn with each font's Nerd Font version"
+          onClick={() => onChange({ nerdGlyphs: !settings.nerdGlyphs })}
+        >
+          Nerd Font glyphs
+        </button>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
+import { hasSpareColumn } from "./columns";
+import { ensureFontReady, knownFontState, retryFont, subscribeFontState } from "./fontReady";
 import { pickClosestWeight, rewriteFontFamilyCss } from "./bunny";
 import { DEFAULT_SCALE_SLOTS } from "./defaults";
 import { formatSourceLabel, getCommercialBadge } from "./fontLoader";
@@ -19,13 +21,20 @@ import {
   familyKey,
   groupFontFamilies,
   normalizeCategory,
+  oneVariantPerFamily,
   pickFamilyEntry,
 } from "./families";
 import { matchName, rankByName, splitName } from "./search";
 import { classifyLicense } from "./fontsource";
 import { crc32, buildZip } from "./zip";
-import { cssSnippet, describeLicense, licenseStatusMeaning, sourcePageUrl } from "./fontInfo";
-import { fontDownload } from "./download";
+import {
+  cssSnippet,
+  describeLicense,
+  licenseBlock,
+  licenseStatusMeaning,
+  sourcePageUrl,
+} from "./fontInfo";
+import { fontDownload, NETWORK_TIMEOUT_MS, saveDownload } from "./download";
 import {
   codeFilterRows,
   nerdReleaseAsset,
@@ -246,6 +255,39 @@ describe("shareable URL state", () => {
     expect(decodeShareState(`#v1=1&x=${encodeURIComponent("{not json")}`)?.slotTexts).toBeUndefined();
   });
 
+  const emptyState = {
+    view: "compare",
+    mode: "scale",
+    layout: "columns",
+    fonts: [] as string[],
+    size: 32,
+    weight: 400,
+    tracking: 0,
+    italic: false,
+    sample: "",
+  } as const;
+
+  test("an empty comparison travels as an explicit empty list", () => {
+    const encoded = encodeShareState({ ...emptyState, fonts: [] });
+    expect(new URLSearchParams(encoded).get("f")).toBe("");
+    expect(decodeShareState(`#${encoded}`)?.fonts).toEqual([]);
+  });
+
+  test("local-only or unusable lists leave the recipient's comparison alone", () => {
+    const encoded = encodeShareState({ ...emptyState, fonts: ["local:file:a"] });
+    expect(new URLSearchParams(encoded).has("f")).toBe(false);
+    expect(decodeShareState(`#${encoded}`)?.fonts).toBeUndefined();
+    expect(decodeShareState("#v1=1&f=../../etc/passwd")?.fonts).toBeUndefined();
+    expect(decodeShareState("#v1=1&v=compare")?.fonts).toBeUndefined();
+  });
+
+  test("a repeated unknown id is skipped, and counted, once", () => {
+    expect(
+      resolveShareFonts(["google:gone", "google:gone", "google:also"], () => false)
+        .unknown,
+    ).toEqual(["google:gone", "google:also"]);
+  });
+
   test("separates unknown font ids so a restored link can report them", () => {
     const known = new Set(["google:inter", "fontshare:satoshi"]);
     expect(
@@ -425,6 +467,21 @@ describe("family groups", () => {
     );
   });
 
+  test("a comparison keeps the linked variant, one per family", () => {
+    const { byId } = groupFontFamilies([
+      familyEntry({}),
+      familyEntry({ id: "fontshare:lora", source: "fontshare" }),
+      familyEntry({ id: "google:inter", familyName: "Inter" }),
+    ]);
+    const linked = ["fontshare:lora", "google:inter"];
+    // Untouched, and the same array, so no state update follows.
+    expect(oneVariantPerFamily(linked, byId)).toBe(linked);
+    expect(
+      oneVariantPerFamily(["fontshare:lora", "google:lora", "google:inter"], byId),
+    ).toEqual(linked);
+    expect(oneVariantPerFamily(["local:unknown"], byId)).toEqual(["local:unknown"]);
+  });
+
   test("a monospaced face is never left tagged sans-serif", () => {
     expect(normalizeCategory(familyEntry({ familyName: "Cascadia Code", category: "sans-serif" }))).toBe(
       "monospace",
@@ -592,6 +649,95 @@ describe("font detail: licence, source and CSS", () => {
     );
     expect(agave).toContain("@font-face {");
     expect(agave).toContain("raw.githubusercontent.com/braver/programmingfonts");
+  });
+});
+
+describe("font detail: per-source licence meaning", () => {
+  test("each source explains its own status", () => {
+    const open = licenseBlock(familyEntry({ commercialStatus: "commercial" }));
+    const unsure = licenseBlock(
+      familyEntry({ source: "fontsource", commercialStatus: "verify" }),
+    );
+    expect(open.meaning).toBe(licenseStatusMeaning("commercial"));
+    expect(unsure.meaning).toBe(licenseStatusMeaning("verify"));
+    expect(open.meaning).not.toBe(unsure.meaning);
+    expect(unsure.badge.status).toBe("verify");
+  });
+});
+
+describe("download timeout", () => {
+  test("the fetch aborts on the same budget the spinner waits for", async () => {
+    const timeout = spyOn(AbortSignal, "timeout");
+    const fetched = spyOn(globalThis, "fetch").mockImplementation((() =>
+      Promise.reject(new DOMException("late", "TimeoutError"))) as unknown as typeof fetch);
+    try {
+      const result = await saveDownload(fontDownload(familyEntry({})), "Lora");
+      expect(timeout).toHaveBeenCalledWith(NETWORK_TIMEOUT_MS);
+      expect(result.ok).toBe(false);
+      expect(result.message).toContain("took too long");
+    } finally {
+      timeout.mockRestore();
+      fetched.mockRestore();
+    }
+  });
+});
+
+describe("failed Bunny stylesheet", () => {
+  test("shows as failed, not as a ready fallback, and a retry fetches again", async () => {
+    const globals = globalThis as Record<string, unknown>;
+    const saved = ["window", "document", "requestAnimationFrame", "caches"].map(
+      (key) => [key, globals[key]] as const,
+    );
+    globals.window = { setTimeout: () => 0 };
+    globals.document = {
+      createElement: () => ({ dataset: {}, textContent: "" }),
+      head: { appendChild: () => undefined },
+      fonts: { load: async () => [] },
+    };
+    globals.requestAnimationFrame = (run: () => void) => {
+      queueMicrotask(run);
+      return 0;
+    };
+    globals.caches = undefined;
+    let online = false;
+    const fetched = spyOn(globalThis, "fetch").mockImplementation((async () =>
+      new Response("@font-face { font-family: 'X'; }", {
+        status: online ? 200 : 503,
+      })) as unknown as typeof fetch);
+    const heard: string[] = [];
+    const stop = subscribeFontState((family) => heard.push(family));
+    const font = familyEntry({
+      id: "google:flaky",
+      slug: "flaky",
+      cssFamily: "typediff-gf-flaky",
+    });
+    try {
+      expect(await ensureFontReady(font, 400, false, "Aa")).toBe("failed");
+      expect(knownFontState(font)).toBe("failed");
+      expect(heard).toContain(font.cssFamily);
+
+      online = true;
+      expect(await retryFont(font, 400, false, "Aa")).toBe("ready");
+      expect(knownFontState(font)).toBe("ready");
+      expect(fetched).toHaveBeenCalledTimes(2);
+    } finally {
+      stop();
+      fetched.mockRestore();
+      for (const [key, value] of saved) globals[key] = value;
+    }
+  });
+});
+
+describe("preview column", () => {
+  test("takes a spare grid track, and floats only when the grid is full", () => {
+    // 1092px holds three 300px tracks with 16px gaps.
+    expect(hasSpareColumn(1092, 1)).toBe(true);
+    expect(hasSpareColumn(1092, 2)).toBe(true);
+    expect(hasSpareColumn(1092, 3)).toBe(false);
+    expect(hasSpareColumn(931, 2)).toBe(false);
+    expect(hasSpareColumn(932, 2)).toBe(true);
+    expect(hasSpareColumn(366, 1)).toBe(false);
+    expect(hasSpareColumn(1092, 0)).toBe(false);
   });
 });
 

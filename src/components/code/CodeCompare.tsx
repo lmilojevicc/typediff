@@ -10,10 +10,12 @@ import { CODE_LAYOUTS } from "../../lib/code/catalog";
 import { markOverflowX } from "../../lib/code/overflow";
 import type { CodeTags } from "../../lib/codeTags";
 import { formatSourceLabel } from "../../lib/fontLoader";
+import { knownFontState } from "../../lib/fontReady";
 import { MOTION } from "../../lib/motion";
 import { useAnimatedList, useWidthPresence } from "../../lib/usePresence";
 import type { CodeSettings, FontEntry } from "../../types";
 import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, InfoIcon, PinIcon } from "../Icons";
+import { LoadFailedBadge, useFontFailures } from "../LoadFailedBadge";
 import {
   CodeBlock,
   CodeControls,
@@ -97,10 +99,12 @@ function PaneSwitch({
       }
       onClick={onShow}
     >
-      <span className="code-pane__badge">
-        {preview ? "Preview" : side.toUpperCase()}
+      <span className={`code-pane__badge ${preview ? "code-pane__badge--text" : ""}`}>
+        <span className="code-badge__letter">
+          {preview ? "Preview" : side.toUpperCase()}
+        </span>
       </span>
-      <span>{font.familyName}</span>
+      <span className="code-pane__family">{font.familyName}</span>
       {side === "a" && <PinIcon size={12} filled className="code-pane__pin" />}
     </button>
   );
@@ -139,6 +143,8 @@ export function CodeCompare({
   onRemoveFont,
   onOpenFontDetail,
 }: CodeCompareProps): JSX.Element {
+  // This view is handed down as one element, so a parent re-render does not reach it.
+  useFontFailures();
   const code = snippetFor(settings);
   const { result, failed } = useHighlighted(code, settings.language, settings.theme);
 
@@ -542,7 +548,7 @@ export function CodeCompare({
               >
                 {(isA || isB) && (
                   <span className="code-tab__badge" aria-hidden="true">
-                    {isA ? "A" : "B"}
+                    <span className="code-badge__letter">{isA ? "A" : "B"}</span>
                   </span>
                 )}
                 <span className="code-tab__name">{f.familyName}</span>
@@ -656,11 +662,16 @@ export function CodeCompare({
                   </>
                 ) : (
                   <>
-                    <span className="code-pane__badge">{roleName}</span>
-                    <span>{font.familyName}</span>
+                    <span
+                      className={`code-pane__badge ${isGhost ? "code-pane__badge--text" : ""}`}
+                    >
+                      <span className="code-badge__letter">{roleName}</span>
+                    </span>
+                    <span className="code-pane__family">{font.familyName}</span>
                   </>
                 )}
                 <span className="code-pane__source">{formatSourceLabel(font)}</span>
+                {knownFontState(font) === "failed" && <LoadFailedBadge font={font} />}
                 {!single && role === "a" && canCompare && (
                   <PinIcon size={12} filled className="code-pane__pin" />
                 )}

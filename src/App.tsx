@@ -45,6 +45,7 @@ import { countStyleOptions, matchesStyleFilters } from "./lib/filters";
 import {
   groupFontFamilies,
   normalizeFontCategory,
+  oneVariantPerFamily,
   pickFamilyEntry,
   type FontFamily,
 } from "./lib/families";
@@ -784,22 +785,6 @@ export function App(): JSX.Element {
     return map;
   }, [families, sourceFilter, sourceChoices]);
 
-  // A saved comparison can name either variant of a family. Canonicalising to the
-  // family's preferred source keeps one card per family and keeps every saved id valid.
-  const canonicalCompareIds = useCallback(
-    (ids: string[]): string[] => {
-      const next: string[] = [];
-      for (const id of ids) {
-        const canonical = familyByFontId.get(id)?.defaultEntry.id ?? id;
-        if (!next.includes(canonical)) next.push(canonical);
-      }
-      const unchanged =
-        next.length === ids.length && next.every((id, i) => id === ids[i]);
-      return unchanged ? ids : next;
-    },
-    [familyByFontId],
-  );
-
   // A link waits for the catalogs it names (a Google id looks unknown until Bunny
   // answers), but never longer than the deadline.
   useEffect(() => {
@@ -840,8 +825,9 @@ export function App(): JSX.Element {
         // Storage blocked: the link still selects the layout for this visit.
       }
     }
-    if (shared.fonts && shared.fonts.length > 0) {
-      setCompareIds(canonicalCompareIds(known));
+    // An explicit empty list is part of the link too: it empties the comparison.
+    if (shared.fonts) {
+      setCompareIds(oneVariantPerFamily(known, familyByFontId));
     }
     // The link is the whole comparison: roles it does not carry go back to the shipped
     // copy instead of keeping whatever this browser last typed.
@@ -871,17 +857,17 @@ export function App(): JSX.Element {
     pendingShare,
     fontById,
     loadingCatalog,
-    canonicalCompareIds,
+    familyByFontId,
     updateSampleText,
     showToast,
   ]);
 
-  // Saved ids written before families were grouped may name the non-default variant.
+  // Lists saved before families were grouped may hold two variants of one family.
   useEffect(() => {
     if (migratedCompareRef.current || pendingShare || loadingCatalog) return;
     migratedCompareRef.current = true;
-    setCompareIds((prev) => canonicalCompareIds(prev));
-  }, [pendingShare, loadingCatalog, canonicalCompareIds]);
+    setCompareIds((prev) => oneVariantPerFamily(prev, familyByFontId));
+  }, [pendingShare, loadingCatalog, familyByFontId]);
 
   // Keep the address bar shareable without adding history entries per keystroke.
   useEffect(() => {

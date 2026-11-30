@@ -1,5 +1,6 @@
 import type { CommercialStatus, FontEntry } from "../types";
 import { faceFilesFor } from "./faceFiles";
+import { getCommercialBadge, type CommercialBadgeInfo } from "./fontLoader";
 
 /**
  * What the font detail drawer says about licences, sources and CSS.
@@ -251,6 +252,20 @@ export function licenseStatusMeaning(status: CommercialStatus): string {
     default:
       return "Check License: the provider published no licence we can verify, or one with conditions we cannot check. Treat it as unusable for client work until you have read the foundry’s terms.";
   }
+}
+
+/** One source's licence block: its verdict, the licence, and what the verdict means. */
+export function licenseBlock(font: FontEntry): {
+  badge: CommercialBadgeInfo;
+  license: LicenseDetails;
+  meaning: string;
+} {
+  const badge = getCommercialBadge(font);
+  return {
+    badge,
+    license: describeLicense(font),
+    meaning: licenseStatusMeaning(badge.status),
+  };
 }
 
 /** The provider's own page for this family, where it publishes one. */

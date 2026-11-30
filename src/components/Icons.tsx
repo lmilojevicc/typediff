@@ -453,6 +453,60 @@ export function TableIcon({
   );
 }
 
+export function TerminalIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  className,
+}: IconProps): JSX.Element {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect
+        x="3"
+        y="4"
+        width="18"
+        height="16"
+        rx="2"
+        vectorEffect="non-scaling-stroke"
+      />
+      <path d="m7 9 3 3-3 3M13 15h4" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+export function ChevronIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  className,
+}: IconProps): JSX.Element {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="m9 6 6 6-6 6" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
 export function PinIcon({
   size = 16,
   strokeWidth = 1.5,
