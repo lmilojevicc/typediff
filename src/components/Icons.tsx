@@ -608,3 +608,54 @@ export function InfoIcon({
     </svg>
   );
 }
+
+/** A capital T: one line of sample text. */
+export function TypeIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  className,
+}: IconProps): JSX.Element {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M5 6V4h14v2M12 4v16M9 20h6" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+/** Lines shortening down the box: a type scale from heading to paragraph. */
+export function ScaleIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  className,
+}: IconProps): JSX.Element {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M4 5h16M4 10h12M4 15h16M4 19h16"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}

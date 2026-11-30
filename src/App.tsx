@@ -14,9 +14,12 @@ import {
   ColumnsIcon,
   MenuIcon,
   MoonIcon,
+  ScaleIcon,
   SearchIcon,
   SlidersIcon,
   SunIcon,
+  TerminalIcon,
+  TypeIcon,
   UploadIcon,
 } from "./components/Icons";
 import { MetricsDialog } from "./components/MetricsDialog";
@@ -179,6 +182,12 @@ function readSavedStringList(key: string, fallback: string[]): string[] {
 }
 
 const freshScaleSlots = (): ScaleSlot[] => DEFAULT_SCALE_SLOTS.map((s) => ({ ...s }));
+
+const BROWSE_STYLES: Array<{ id: ComparisonMode; label: string; icon: JSX.Element }> = [
+  { id: "sample", label: "Sample", icon: <TypeIcon size={16} /> },
+  { id: "scale", label: "Scale & Paragraphs", icon: <ScaleIcon size={16} /> },
+  { id: "code", label: "Code", icon: <TerminalIcon size={16} /> },
+];
 
 function readSavedScaleLayout(): ScaleLayout {
   try {
@@ -2089,39 +2098,9 @@ export function App(): JSX.Element {
               </button>
             </fieldset>
 
-            {viewMode === "browse" && (
-              <fieldset className="segmented">
-                <legend className="sr-only">Preview style</legend>
-                <button
-                  type="button"
-                  className={`segmented__btn ${comparisonMode === "sample" ? "is-active" : ""}`}
-                  aria-pressed={comparisonMode === "sample"}
-                  onClick={() => switchComparisonMode("sample")}
-                >
-                  Sample
-                </button>
-                <button
-                  type="button"
-                  className={`segmented__btn ${comparisonMode === "scale" ? "is-active" : ""}`}
-                  aria-pressed={comparisonMode === "scale"}
-                  onClick={() => switchComparisonMode("scale")}
-                >
-                  Scale &amp; Paragraphs
-                </button>
-                <button
-                  type="button"
-                  className={`segmented__btn ${comparisonMode === "code" ? "is-active" : ""}`}
-                  aria-pressed={comparisonMode === "code"}
-                  onClick={() => switchComparisonMode("code")}
-                >
-                  Code
-                </button>
-              </fieldset>
-            )}
           </div>
 
-          {/* A phone cannot show two button rows without clipping the second: both
-              switchers collapse into native selects under 40em. */}
+          {/* Under 40em the switcher is a native select, like Compare's layouts. */}
           <div className="topbar-compact">
             <label className="compact-select">
               <span className="sr-only">Workspace view</span>
@@ -2137,19 +2116,6 @@ export function App(): JSX.Element {
                 <option value="compare">Compare ({compareFonts.length})</option>
               </select>
             </label>
-            {viewMode === "browse" && (
-              <label className="compact-select">
-                <span className="sr-only">Preview style</span>
-                <select
-                  value={comparisonMode}
-                  onChange={(e) => switchComparisonMode(e.currentTarget.value as ComparisonMode)}
-                >
-                  <option value="sample">Sample</option>
-                  <option value="scale">Scale &amp; Paragraphs</option>
-                  <option value="code">Code</option>
-                </select>
-              </label>
-            )}
           </div>
         </nav>
 
@@ -2362,6 +2328,38 @@ export function App(): JSX.Element {
                 </div>
 
                 <div className="workspace-bar">
+                  {/* How each card draws its font. In the content, not the top bar, the
+                      same as Compare's layouts: the top bar only switches views. */}
+                  <fieldset className="segmented segmented--sm view-style-switch">
+                    <legend className="sr-only">Preview style</legend>
+                    {BROWSE_STYLES.map((entry) => (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        className={`segmented__btn ${comparisonMode === entry.id ? "is-active" : ""}`}
+                        aria-pressed={comparisonMode === entry.id}
+                        onClick={() => switchComparisonMode(entry.id)}
+                      >
+                        {entry.icon}
+                        <span>{entry.label}</span>
+                      </button>
+                    ))}
+                  </fieldset>
+                  <label className="compact-select view-style-select">
+                    <span className="sr-only">Preview style</span>
+                    <select
+                      value={comparisonMode}
+                      onChange={(e) =>
+                        switchComparisonMode(e.currentTarget.value as ComparisonMode)
+                      }
+                    >
+                      {BROWSE_STYLES.map((entry) => (
+                        <option key={entry.id} value={entry.id}>
+                          {entry.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <output className="result-count tabular">
                     {loadingCatalog
                       ? `Loading catalogs… (${filteredFamilies.length.toLocaleString()} ready)`

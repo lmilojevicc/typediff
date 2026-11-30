@@ -231,15 +231,7 @@ button {
   justify-content: center;
 }
 
-/* Two switches of different rank: Browse/Compare picks the view, Sample/Scale/Code sets
-   how that view is drawn. Giving the second one no track and no border, at 16px, says
-   so; two identical pill groups read as four equal tabs. */
-.topbar-switches > .segmented + .segmented {
-  background-color: transparent;
-  border-color: transparent;
-}
-
-/* Native selects stand in for the button groups on a phone; only one of the two is
+/* A native select stands in for the button group on a phone; only one of the two is
    ever on screen, so the hidden copy is display:none (out of the tab order too). */
 .topbar-compact {
   display: none;
@@ -1261,6 +1253,7 @@ html {
 .workspace-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px 12px;
   min-height: 32px;
 }
@@ -1865,7 +1858,8 @@ button.badge--license {
   min-inline-size: 0;
 }
 
-.compare-layout-select {
+.compare-layout-select,
+.view-style-select {
   display: none;
 }
 
@@ -1875,10 +1869,12 @@ button.badge--license {
   .compare-toolbar {
     gap: 10px;
   }
-  .compare-layout-switch {
+  .compare-layout-switch,
+  .view-style-switch {
     display: none;
   }
-  .compare-layout-select {
+  .compare-layout-select,
+  .view-style-select {
     display: inline-flex;
   }
   .compare-toolbar__right {
