@@ -41,6 +41,8 @@ interface BrowseCardProps {
   onSampleChange: (value: string) => void;
   specimen: SpecimenSettings;
   scaleSlots: ScaleSlot[];
+  /** Edits a scale role: its shared text, size, weight, spacing. Shared by every card. */
+  onSlotChange: (slotId: string, patch: Partial<ScaleSlot>) => void;
   codeSettings: CodeSettings;
   /** Code-font tags (Nerd Font version among them); stable per font across renders. */
   codeTags?: CodeTags;
@@ -70,6 +72,7 @@ export const BrowseCard = memo(function BrowseCard({
   onSampleChange,
   specimen,
   scaleSlots,
+  onSlotChange,
   codeSettings,
   codeTags,
   searchQuery = "",
@@ -298,6 +301,7 @@ export const BrowseCard = memo(function BrowseCard({
             <ScalePreview
               font={font}
               slots={scaleSlots}
+              onSlotChange={onSlotChange}
               compact
               loading={fontState === "loading"}
             />

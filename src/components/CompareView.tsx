@@ -278,8 +278,10 @@ export function CompareView({
   // Survivors slide into the gap a removed column leaves, and reorders from the arrow
   // buttons glide like drags do. Same for the By Style chips and rows.
   useFlipList(columnsRef, ".compare-column", realColumns);
-  useFlipList(orderRef, ".font-order__chip", animatedColumns);
-  useFlipList(styleSectionsRef, ".style-row", animatedColumns);
+  // The preview is left out: hovering fonts in the Add panel must not glide every row
+  // and chip below the one it inserts.
+  useFlipList(orderRef, ".font-order__chip:not(.is-ghost)", realColumns);
+  useFlipList(styleSectionsRef, ".style-row:not(.is-ghost)", realColumns);
 
   // Reordering is shared with the rows surface; this container is the horizontal one.
   // The whole card is the handle: people grab the specimen, not a 14px grip. Buttons
@@ -335,7 +337,9 @@ export function CompareView({
   );
   useEffect(() => {
     let alive = true;
-    for (const font of fonts) {
+    // The preview is drawn inline in By Style and List, so it waits on the same bars;
+    // left out, its rows never left the loading state.
+    for (const font of ghost ? [...fonts, ghost] : fonts) {
       if (knownFontState(font) !== "loading" || readyIds.has(font.id)) continue;
       void ensureFontReady(font, probeWeight, false, probe?.text ?? "Aa").then(
         () => {
@@ -351,7 +355,12 @@ export function CompareView({
     };
     // readyIds is read once per (re)subscribe; a face turning ready must not rebuild it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fonts, probeWeight, probe?.text]);
+  }, [fonts, ghost, probeWeight, probe?.text]);
+
+  // Ready either way: a face that finished loading before it got here (the Add panel
+  // loads a preview before showing it) never passed through the effect above.
+  const isLoading = (font: FontEntry): boolean =>
+    !readyIds.has(font.id) && knownFontState(font) === "loading";
 
   // Equal header boxes line the specimens up across the row: a wrapped name or a licence
   // badge must not push one column's first specimen below its neighbours'. Only worth it
@@ -633,7 +642,7 @@ export function CompareView({
                           overrideItalic={colOverride.italic}
                           compact
                           showLabel={false}
-                          loading={!readyIds.has(font.id)}
+                          loading={isLoading(font)}
                           onSlotChange={isGhost ? undefined : onSlotChange}
                         />
                       </div>
@@ -824,7 +833,7 @@ export function CompareView({
                       font={font}
                       slots={scaleSlots}
                       overrideItalic={colOverride.italic}
-                      loading={!readyIds.has(font.id)}
+                      loading={isLoading(font)}
                       onSlotChange={onSlotChange}
                     />
                   </div>

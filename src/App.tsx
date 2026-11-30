@@ -1939,6 +1939,7 @@ export function App(): JSX.Element {
                 onSampleChange={updateSampleText}
                 specimen={specimen}
                 scaleSlots={scaleSlots}
+                onSlotChange={handleSlotChange}
                 codeSettings={codeSettings}
                 codeTags={codeTagsById.get(font.id)}
                 searchQuery={searchQuery}
