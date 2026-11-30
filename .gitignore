@@ -21,3 +21,6 @@ dist/
 **/.impeccable/live/cache/
 **/.impeccable/live/*.png
 # impeccable-ignore-end
+
+# Local Serena MCP state, per machine.
+.serena/
