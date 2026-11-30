@@ -52,7 +52,7 @@ export function getCommercialBadge(font: FontEntry): CommercialBadgeInfo {
     (font.source === "local" ? "verify" : "commercial");
 
   if (status === "commercial") {
-    let title = "Open-source license — free for personal and commercial use";
+    let title = "Open-source licence — free for personal and commercial use";
     if (font.source === "fontshare") {
       title =
         font.license === "SIL OFL"
@@ -70,10 +70,10 @@ export function getCommercialBadge(font: FontEntry): CommercialBadgeInfo {
   if (status === "non-commercial") {
     return {
       status,
-      label: "Non-Commercial",
+      label: "Non-commercial",
       title: font.license
         ? `${font.license} — restricted to non-commercial / personal use`
-        : "Restricted to personal or non-commercial use — check license before commercial work",
+        : "Restricted to personal or non-commercial use — check the licence before commercial work",
     };
   }
   if (status === "system") {
@@ -86,8 +86,8 @@ export function getCommercialBadge(font: FontEntry): CommercialBadgeInfo {
   }
   return {
     status,
-    label: "Check License",
+    label: "Check licence",
     title:
-      "Local or system font — verify commercial rights in the font's license",
+      "Local or system font — verify commercial rights in the font's licence",
   };
 }

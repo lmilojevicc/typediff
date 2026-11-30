@@ -67,8 +67,11 @@ import {
 } from "./lib/localFonts";
 import {
   deleteStoredFont,
+  readStoredFontFiles,
+  readStoredSystemFonts,
   saveFontFiles,
   saveSystemFonts,
+  type StoredFontFile,
   type StoredSystemFont,
 } from "./lib/localFontStore";
 import {
@@ -129,9 +132,9 @@ const SOURCE_LABELS: Record<Exclude<SourceFilter, "all">, string> = {
   local: "Local",
 };
 const LICENSE_LABELS: Record<Exclude<LicenseFilter, "all">, string> = {
-  commercial: "Commercial OK",
-  "non-commercial": "Non-Commercial",
-  verify: "Check License",
+  commercial: "Commercial",
+  "non-commercial": "Non-commercial",
+  verify: "Check licence",
   system: "System",
 };
 const WEIGHT_LABELS: Record<Exclude<WeightFilter, "all">, string> = {
@@ -153,6 +156,8 @@ const EMPTY_FONTS: FontEntry[] = [];
 const MOBILE_QUERY = "(max-width: 60em)";
 /* Storage that never answers must not hold the comparison back for good. */
 const RESTORE_TIMEOUT_MS = 4000;
+/* Long enough to notice a mis-clicked delete and reach the toast's Undo button. */
+const UNDO_TOAST_MS = 8000;
 
 interface Toast {
   id: number;
@@ -1443,18 +1448,70 @@ export function App(): JSX.Element {
     reconnectRef.current = reconnectSystemFonts;
   });
 
-  /** Takes a local font out of the app and out of this browser's storage. */
+  /**
+   * Takes a local font out of the app and out of this browser's storage. The toast
+   * carries an Undo: the delete is one click and the files are otherwise gone.
+   */
   const removeStoredFont = async (fontId: string): Promise<void> => {
     const name =
       fontById.get(fontId)?.familyName ??
       systemRecords.find((r) => r.fontId === fontId)?.familyName ??
       "Font";
+    // Read the bytes back before they are deleted: they are the one thing an undo
+    // cannot reconstruct, and the storage may be unreadable without being unwritable.
+    let files: StoredFontFile[] = [];
+    let systemRecord: StoredSystemFont | undefined;
+    try {
+      files = (await readStoredFontFiles()).filter((f) => f.fontId === fontId);
+      systemRecord = (await readStoredSystemFonts()).find(
+        (r) => r.fontId === fontId,
+      );
+    } catch {
+      // Nothing to restore from; the delete itself reports a storage failure.
+    }
     try {
       await deleteStoredFont(fontId);
     } catch {
       showToast(`Couldn’t delete ${name} from this browser’s storage. Try again.`);
       return;
     }
+    // What the delete takes with it beyond the family itself.
+    const wasCompared = compareIds.includes(fontId);
+    const wasFavorite = favorites.has(fontId);
+    const overrides = columnOverrides[fontId];
+    const record = systemRecord;
+    /** Puts the family back in this browser's storage and in the list, as it was. */
+    const undo = async (): Promise<void> => {
+      try {
+        if (files.length > 0) await saveFontFiles(files);
+        if (record) await saveSystemFonts([record]);
+      } catch {
+        showToast(`Couldn’t save ${name} back into this browser’s storage.`);
+        return;
+      }
+      if (files.length > 0) {
+        const { entries } = await ingestLocalFontFiles(
+          files.map((f) => new File([f.data], f.fileName)),
+        );
+        mergeLocalEntries(entries);
+      }
+      if (record) {
+        // Its faces come back only while the browser still grants font access; without
+        // it the family is listed as disconnected, the state a reload would leave it in.
+        try {
+          const { entries } = await importSystemFonts(new Set([record.fontId]));
+          mergeLocalEntries(entries);
+        } catch {
+          setSystemRecords((prev) => [...prev, record]);
+        }
+      }
+      if (wasCompared) {
+        setCompareIds((prev) => (prev.includes(fontId) ? prev : [...prev, fontId]));
+      }
+      if (wasFavorite) setFavorites((prev) => new Set(prev).add(fontId));
+      if (overrides) setColumnOverrides((prev) => ({ ...prev, [fontId]: overrides }));
+      showToast(`Put ${name} back.`);
+    };
     // The faces go after the font's exit has played, so it leaves in its own shapes.
     window.setTimeout(releaseLocalFont(fontId), MOTION.slow);
     setLocalFonts((prev) => prev.filter((f) => f.id !== fontId));
@@ -1471,7 +1528,11 @@ export function App(): JSX.Element {
       delete next[fontId];
       return next;
     });
-    showToast(`Removed ${name} from this browser.`);
+    showToast(
+      `Removed ${name} from this browser.`,
+      { label: "Undo", run: () => void undo() },
+      UNDO_TOAST_MS,
+    );
   };
 
   const mergeLocalRef = useRef(mergeLocalEntries);
@@ -1997,7 +2058,7 @@ export function App(): JSX.Element {
             aria-expanded={isSidebarExpanded}
             onClick={handleToggleSidebar}
           >
-            <MenuIcon size={18} />
+            <MenuIcon size={16} />
           </button>
           <div className="brand">
             <h1 className="brand__name">typediff</h1>
@@ -2022,7 +2083,7 @@ export function App(): JSX.Element {
                 aria-pressed={viewMode === "compare"}
                 onClick={() => switchViewMode("compare")}
               >
-                <ColumnsIcon size={14} />
+                <ColumnsIcon size={16} />
                 <span>Compare</span>
                 <span className="count-pill tabular">{compareFonts.length}</span>
               </button>
@@ -2104,7 +2165,7 @@ export function App(): JSX.Element {
             title={theme === "light" ? "Dark theme" : "Light theme"}
             onClick={toggleTheme}
           >
-            {theme === "light" ? <MoonIcon size={17} /> : <SunIcon size={17} />}
+            {theme === "light" ? <MoonIcon size={16} /> : <SunIcon size={16} />}
           </button>
         </div>
       </header>
@@ -2258,7 +2319,7 @@ export function App(): JSX.Element {
                   aria-label="Dismiss catalog error"
                   onClick={() => setCatalogError(null)}
                 >
-                  <CloseIcon size={14} />
+                  <CloseIcon size={16} />
                 </button>
               </div>
             </div>
@@ -2271,11 +2332,12 @@ export function App(): JSX.Element {
                     the list: finding a font never starts with discovering a hamburger. */}
                 <div className="browse-search-bar">
                   <div className="search-field">
-                    <SearchIcon size={15} className="search-field__icon" />
+                    <SearchIcon size={16} className="search-field__icon" />
                     <input
                       type="search"
+                      name="q"
                       className="text-input search-field__input"
-                      placeholder={`Search ${allFonts.length} fonts…`}
+                      placeholder={`Search ${filteredFamilies.length.toLocaleString()} families…`}
                       aria-label="Search fonts by name"
                       autocomplete="off"
                       spellcheck={false}
@@ -2294,7 +2356,7 @@ export function App(): JSX.Element {
                     aria-controls="controls-sidebar"
                     aria-expanded={isSidebarExpanded}
                   >
-                    <SlidersIcon size={14} />
+                    <SlidersIcon size={16} />
                     <span>Filters</span>
                   </button>
                 </div>
@@ -2302,8 +2364,8 @@ export function App(): JSX.Element {
                 <div className="workspace-bar">
                   <output className="result-count tabular">
                     {loadingCatalog
-                      ? `Loading catalogs… (${allFonts.length} ready)`
-                      : `${filteredFamilies.length} ${filteredFamilies.length === 1 ? "family" : "families"}`}
+                      ? `Loading catalogs… (${filteredFamilies.length.toLocaleString()} ready)`
+                      : `${filteredFamilies.length.toLocaleString()} ${filteredFamilies.length === 1 ? "family" : "families"}`}
                   </output>
 
                   {animatedFilterChips.length > 0 && (
@@ -2337,7 +2399,7 @@ export function App(): JSX.Element {
                               <span className="active-filter__label">
                                 {chip.label}
                               </span>
-                              <CloseIcon size={12} strokeWidth={2} />
+                              <CloseIcon size={12} />
                             </button>
                           )}
                         </li>
@@ -2446,7 +2508,7 @@ export function App(): JSX.Element {
             className="btn btn--primary btn--sm btn--icon-left tabular"
             onClick={() => switchViewMode("compare")}
           >
-            <ColumnsIcon size={14} strokeWidth={2} />
+            <ColumnsIcon size={16} />
             <span>
               Compare{" "}
               {compareFonts.length > 0 ? compareFonts.length : dockCount}
@@ -2521,7 +2583,7 @@ export function App(): JSX.Element {
           <>
             <p id="link-fallback-title" className="link-fallback__title">
               This browser blocked the clipboard. The link is selected below — copy it
-              with <kbd>⌘C</kbd> or <kbd>Ctrl C</kbd>.
+              with <kbd>⌘&nbsp;C</kbd> or <kbd>Ctrl&nbsp;C</kbd>.
             </p>
             <input
               ref={linkFallbackRef}

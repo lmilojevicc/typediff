@@ -1,5 +1,5 @@
 import type { JSX, RefObject } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import {
   codeFilterRows,
   type CodeFilterCounts,
@@ -22,6 +22,19 @@ import type {
 import type { FontFamily } from "../lib/families";
 import { AddFontsPanel } from "./AddFontsPanel";
 import { CloseIcon, SearchIcon, StarIcon, UploadIcon } from "./Icons";
+
+/* The reader's own choice for the Filters disclosure; absent means the responsive
+   default below. */
+const FILTERS_OPEN_KEY = "typediff:sidebar-filters-open-v1";
+
+function readFiltersOpen(): boolean | null {
+  try {
+    const raw = localStorage.getItem(FILTERS_OPEN_KEY);
+    return raw === null ? null : raw === "true";
+  } catch {
+    return null;
+  }
+}
 
 interface SidebarProps {
   isMobileViewport: boolean;
@@ -170,6 +183,12 @@ export function Sidebar({
   addPanel,
 }: SidebarProps): JSX.Element {
   const sidebarRef = useRef<HTMLDivElement>(null);
+  // Open on a desktop, folded in the phone drawer, unless the reader has said otherwise.
+  // A 300px column holding search, a collection switch and two closed rows left ~600px
+  // of empty paper, so the column read as broken rather than folded.
+  const [initialFiltersOpen] = useState<boolean>(
+    () => readFiltersOpen() ?? !isMobileViewport,
+  );
   const activeFilterCount =
     (sourceFilter !== "all" ? 1 : 0) +
     (categoryFilter !== "all" ? 1 : 0) +
@@ -241,11 +260,12 @@ export function Sidebar({
             Search fonts by name
           </label>
           <div className="search-field">
-            <SearchIcon size={15} className="search-field__icon" />
+            <SearchIcon size={16} className="search-field__icon" />
             <input
               ref={searchInputRef}
               id="font-search-input"
               type="search"
+              name="q"
               className="text-input search-field__input"
               placeholder="Search fonts…"
               aria-keyshortcuts="/"
@@ -279,15 +299,31 @@ export function Sidebar({
               aria-pressed={collectionFilter === "favorites"}
               onClick={() => onCollectionChange("favorites")}
             >
-              <StarIcon size={13} filled={collectionFilter === "favorites"} />
+              <StarIcon size={16} filled={collectionFilter === "favorites"} />
               <span>Favorites</span>
               <span className="count-pill tabular">{favoritesCount}</span>
             </button>
           </fieldset>
         </div>
 
-        <details className="sidebar-filters">
-          <summary className="sidebar-filters__summary">
+        <details className="sidebar-filters" open={initialFiltersOpen}>
+          <summary
+            className="sidebar-filters__summary"
+            onClick={(e) => {
+              // Persist here, not on `toggle`: setting the open attribute at mount fires
+              // a toggle event too, and writing the responsive default would follow the
+              // reader to the other breakpoint as if they had chosen it. A click is
+              // always a choice. The browser flips `open` after this handler runs, and
+              // the Clear button inside the row stops propagation before it gets here.
+              const el = e.currentTarget.parentElement;
+              if (!(el instanceof HTMLDetailsElement)) return;
+              try {
+                localStorage.setItem(FILTERS_OPEN_KEY, String(!el.open));
+              } catch {
+                // Storage blocked: the section still opens for this visit.
+              }
+            }}
+          >
             <span>Filters</span>
             {activeFilterCount > 0 && (
               <span
@@ -308,7 +344,7 @@ export function Sidebar({
                   onClearFilters();
                 }}
               >
-                <CloseIcon size={11} strokeWidth={2} />
+                <CloseIcon size={12} />
                 <span>Clear</span>
               </button>
             )}
@@ -320,42 +356,37 @@ export function Sidebar({
                 <legend className="sr-only">Font source filter</legend>
                 {(
                   [
-                    { id: "all", label: "All" },
-                    {
-                      id: "google",
-                      label:
-                        googleCount > 0
-                          ? `Google Fonts (${googleCount})`
-                          : "Google Fonts",
-                    },
-                    { id: "fontshare", label: `Fontshare (${fontshareCount})` },
+                    { id: "all", label: "All", count: 0 },
+                    { id: "google", label: "Google Fonts", count: googleCount },
+                    { id: "fontshare", label: "Fontshare", count: fontshareCount },
                     {
                       id: "fontsource",
-                      label:
-                        fontsourceCount > 0
-                          ? `Fontsource (${fontsourceCount})`
-                          : "Fontsource",
+                      label: "Fontsource",
+                      count: fontsourceCount,
                     },
                     {
                       id: "programmingfonts",
-                      label:
-                        programmingfontsCount > 0
-                          ? `Programming Fonts (${programmingfontsCount})`
-                          : "Programming Fonts",
+                      label: "Programming Fonts",
+                      count: programmingfontsCount,
                     },
-                    { id: "codefonts", label: `Code fonts (${codefontsCount})` },
-                    { id: "system", label: `On this device (${systemCount})` },
-                    { id: "local", label: `Local (${localCount})` },
+                    { id: "codefonts", label: "Code fonts", count: codefontsCount },
+                    { id: "system", label: "On this device", count: systemCount },
+                    { id: "local", label: "Local", count: localCount },
                   ] as const
                 ).map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
-                    className={`filter-chip tabular ${sourceFilter === opt.id ? "is-active" : ""}`}
+                    className={`filter-chip ${sourceFilter === opt.id ? "is-active" : ""}`}
                     aria-pressed={sourceFilter === opt.id}
                     onClick={() => onSourceChange(opt.id)}
                   >
                     {opt.label}
+                    {opt.count > 0 && (
+                      <span className="filter-chip__count tabular">
+                        {opt.count.toLocaleString()}
+                      </span>
+                    )}
                   </button>
                 ))}
               </fieldset>
@@ -423,40 +454,44 @@ export function Sidebar({
             </div>
 
             <div className="sidebar-group">
-              <span className="sidebar-label">License</span>
+              <span
+                className="sidebar-label"
+                title="What the foundry allows. A card's licence note opens the full terms."
+              >
+                Licence
+              </span>
               <fieldset className="chip-group">
-                <legend className="sr-only">Commercial license filter</legend>
+                <legend className="sr-only">Licence filter</legend>
                 {(
                   [
-                    { id: "all", label: "All" },
-                    {
-                      id: "commercial",
-                      label: `Commercial OK (${commercialCount})`,
-                    },
+                    { id: "all", label: "All", count: 0 },
+                    { id: "commercial", label: "Commercial", count: commercialCount },
                     {
                       id: "non-commercial",
-                      label: `Non-Commercial (${nonCommercialCount})`,
+                      label: "Non-commercial",
+                      count: nonCommercialCount,
                     },
-                    { id: "verify", label: `Check License (${verifyCount})` },
-                    { id: "system", label: `System (${systemLicenseCount})` },
+                    { id: "verify", label: "Verify", count: verifyCount },
+                    { id: "system", label: "System", count: systemLicenseCount },
                   ] as const
                 ).map((lic) => (
                   <button
                     key={lic.id}
                     type="button"
-                    className={`filter-chip tabular ${licenseFilter === lic.id ? "is-active" : ""}`}
+                    className={`filter-chip ${licenseFilter === lic.id ? "is-active" : ""}`}
                     aria-pressed={licenseFilter === lic.id}
                     onClick={() => onLicenseChange(lic.id)}
                   >
                     {lic.label}
+                    {lic.count > 0 && (
+                      <span className="filter-chip__count tabular">
+                        {lic.count.toLocaleString()}
+                      </span>
+                    )}
                   </button>
                 ))}
               </fieldset>
-              <p className="sidebar-hint">
-                Commercial OK: the licence permits commercial work. Check License:
-                read the foundry’s terms before client work. A card’s badge opens the
-                full licence.
-              </p>
+              <p className="sidebar-hint">What the foundry allows.</p>
             </div>
 
             <div className="sidebar-group">
@@ -524,7 +559,7 @@ export function Sidebar({
                     className="btn btn--secondary btn--sm btn--icon-left"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    <UploadIcon size={13} strokeWidth={2} />
+                    <UploadIcon size={16} />
                     <span>Files</span>
                   </button>
                   <button
@@ -532,7 +567,7 @@ export function Sidebar({
                     className="btn btn--secondary btn--sm btn--icon-left"
                     onClick={() => folderInputRef.current?.click()}
                   >
-                    <UploadIcon size={13} strokeWidth={2} />
+                    <UploadIcon size={16} />
                     <span>Folder</span>
                   </button>
                   <button

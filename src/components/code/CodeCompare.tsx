@@ -477,7 +477,9 @@ export function CodeCompare({
 
       <div className="code-ab">
         <fieldset ref={tabsRef} className="code-tabs">
-          <legend className="sr-only">Fonts: a tab picks B, its pin makes it A</legend>
+          <legend className="sr-only">
+            Fonts: a tab picks B, its pin makes it A, Shift+Enter opens its details
+          </legend>
           {tabs.map(({ item: { font: f, isA, isB, showing }, exiting }) => (
             <div
               key={f.id}
@@ -539,12 +541,20 @@ export function CodeCompare({
                 type="button"
                 className="code-tab__pick"
                 aria-pressed={showing}
+                aria-keyshortcuts="Shift+Enter"
                 title={
                   isA
                     ? `${f.familyName} is A, the reference`
                     : `Compare ${f.familyName} as B · ${formatSourceLabel(f)}`
                 }
                 onClick={() => pickTab(f)}
+                onKeyDown={(e) => {
+                  // Right-click and long press are the pointer doors to a tab's details;
+                  // this is the keyboard one, for fonts that are neither A nor B.
+                  if (e.key !== "Enter" || !e.shiftKey) return;
+                  e.preventDefault();
+                  onOpenFontDetail(f.id);
+                }}
               >
                 {(isA || isB) && (
                   <span className="code-tab__badge" aria-hidden="true">
@@ -565,7 +575,7 @@ export function CodeCompare({
                 title={isA ? "Pinned as A, the reference" : "Pin as A, the reference"}
                 onClick={() => assign("a", f.id)}
               >
-                <PinIcon size={13} filled={isA} />
+                <PinIcon size={12} filled={isA} />
               </button>
               <button
                 type="button"
@@ -588,7 +598,7 @@ export function CodeCompare({
             disabled={candidates.length < 2}
             onClick={() => step(-1)}
           >
-            <ArrowLeftIcon size={14} />
+            <ArrowLeftIcon size={16} />
           </button>
           <span className="code-ab__pos tabular" aria-live="polite">
             {canCompare ? (
@@ -608,7 +618,7 @@ export function CodeCompare({
             disabled={candidates.length < 2}
             onClick={() => step(1)}
           >
-            <ArrowRightIcon size={14} />
+            <ArrowRightIcon size={16} />
           </button>
         </div>
       </div>
@@ -635,6 +645,7 @@ export function CodeCompare({
               data-scheme={colors?.dark === false ? "light" : "dark"}
               aria-label={`${roleName}: code in ${font.familyName}`}
               aria-keyshortcuts="F"
+              aria-describedby="code-edit-hint"
               // A scrolling region has to be reachable from the keyboard (WCAG 2.1.1),
               // and focus on it is where F flips or swaps the fonts.
               // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -679,7 +690,7 @@ export function CodeCompare({
                   type="button"
                   className="code-pane__edit"
                   aria-pressed={editing === role}
-                  aria-label={`Edit the code snippet shown in ${font.familyName}`}
+                  aria-label={`Edit the code snippet shown in ${font.familyName}, or click the code`}
                   title="Edit the snippet in place"
                   onClick={() => setEditing(editing === role ? null : role)}
                 >
@@ -693,7 +704,7 @@ export function CodeCompare({
                     title="Details, licence and download"
                     onClick={() => onOpenFontDetail(font.id)}
                   >
-                    <InfoIcon size={13} />
+                    <InfoIcon size={16} />
                   </button>
                 )}
               </div>
@@ -760,7 +771,7 @@ export function CodeCompare({
           );
         })}
       </div>
-      <p className="code-compare__hint">
+      <p className="code-compare__hint" id="code-edit-hint">
         {!canCompare ? (
           "Add another font to compare A against B."
         ) : single ? (

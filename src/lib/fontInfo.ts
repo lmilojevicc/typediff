@@ -245,12 +245,12 @@ export function licenseStatusMeaning(status: CommercialStatus): string {
     case "commercial":
       return "Commercial OK: the licence permits commercial work, such as client projects and products. It still comes with conditions — credit, no resale, reserved names — and they are listed above.";
     case "non-commercial":
-      return "Non-Commercial: the licence restricts use to personal or non-commercial projects. Get a commercial licence from the foundry before client work.";
+      return "Non-commercial: the licence restricts use to personal or non-commercial projects. Get a commercial licence from the foundry before client work.";
     case "system":
       return "System: the font is installed on this device. typediff cannot download or share it, and its licence depends on where it came from.";
     case "verify":
     default:
-      return "Check License: the provider published no licence we can verify, or one with conditions we cannot check. Treat it as unusable for client work until you have read the foundry’s terms.";
+      return "Check licence: the provider published no licence we can verify, or one with conditions we cannot check. Treat it as unusable for client work until you have read the foundry’s terms.";
   }
 }
 

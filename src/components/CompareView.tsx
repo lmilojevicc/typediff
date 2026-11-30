@@ -26,7 +26,6 @@ import type {
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  CheckIcon,
   CloseIcon,
   ColumnsIcon,
   CopyIcon,
@@ -356,9 +355,9 @@ export function CompareView({
     label: string;
     icon: JSX.Element;
   }> = [
-    { id: "table", label: "List", icon: <TableIcon size={13} /> },
-    { id: "styles", label: "By Style", icon: <RowsIcon size={13} /> },
-    { id: "columns", label: "Columns", icon: <ColumnsIcon size={13} /> },
+    { id: "table", label: "List", icon: <TableIcon size={16} /> },
+    { id: "styles", label: "By Style", icon: <RowsIcon size={16} /> },
+    { id: "columns", label: "Columns", icon: <ColumnsIcon size={16} /> },
   ];
 
   // A column shows shimmer bars until its own face can draw the sample, so adding a font
@@ -484,7 +483,7 @@ export function CompareView({
               aria-pressed={mode === "code"}
               onClick={() => onModeChange("code")}
             >
-              <TerminalIcon size={13} />
+              <TerminalIcon size={16} />
               <span>Code</span>
             </button>
           </fieldset>
@@ -524,7 +523,7 @@ export function CompareView({
             className="btn btn--secondary btn--sm btn--icon-left compare-add-btn"
             onClick={onOpenAddPanel}
           >
-            <PlusIcon size={13} strokeWidth={2} />
+            <PlusIcon size={16} />
             <span>Add fonts</span>
           </button>
           {fonts.length > 0 && (
@@ -542,7 +541,7 @@ export function CompareView({
               className="btn btn--secondary btn--sm btn--icon-left"
               onClick={onCopyLink}
             >
-              <CopyIcon size={13} strokeWidth={2} />
+              <CopyIcon size={16} />
               <span>Copy link</span>
             </button>
           )}
@@ -590,6 +589,8 @@ export function CompareView({
         />
       ) : layout === "styles" ? (
         <div ref={styleSectionsRef} className="style-compare">
+          {/* The sections below are h3s: the layout names itself in an h2 first. */}
+          <h2 className="sr-only">Comparison by text role</h2>
           <ol
             ref={orderRef}
             className="font-order"
@@ -739,7 +740,7 @@ export function CompareView({
                             aria-hidden="true"
                             title="Drag to reorder"
                           >
-                            <GripIcon size={14} />
+                            <GripIcon size={12} />
                           </span>
                         )}
                         <h2 className="compare-column__name">
@@ -766,7 +767,7 @@ export function CompareView({
                         aria-pressed={isFav}
                         onClick={() => onToggleFavorite(font.id)}
                       >
-                        <StarIcon size={15} filled={isFav} />
+                        <StarIcon size={16} filled={isFav} />
                       </button>
                       <button
                         type="button"
@@ -775,7 +776,7 @@ export function CompareView({
                         disabled={index === 0}
                         onClick={() => onMoveFont(font.id, -1)}
                       >
-                        <ArrowLeftIcon size={14} className="icon-directional" />
+                        <ArrowLeftIcon size={16} className="icon-directional" />
                       </button>
                       <button
                         type="button"
@@ -784,10 +785,7 @@ export function CompareView({
                         disabled={index === fonts.length - 1}
                         onClick={() => onMoveFont(font.id, 1)}
                       >
-                        <ArrowRightIcon
-                          size={14}
-                          className="icon-directional"
-                        />
+                        <ArrowRightIcon size={16} className="icon-directional" />
                       </button>
                       <button
                         type="button"
@@ -795,7 +793,7 @@ export function CompareView({
                         aria-label={`Remove ${font.familyName} from comparison`}
                         onClick={() => onRemoveFont(font.id)}
                       >
-                        <CloseIcon size={14} />
+                        <CloseIcon size={16} />
                       </button>
                     </div>
                   </div>
@@ -843,24 +841,27 @@ export function CompareView({
                             },
                           ]
                         : []),
-                      {
-                        key: "license",
-                        label: `Licence: ${commercialBadge.label}`,
-                        node: (
-                          <button
-                            type="button"
-                            className={`badge badge--license badge--license-${commercialBadge.status}`}
-                            title={`${commercialBadge.title}. Open the licence details.`}
-                            aria-label={`Licence: ${commercialBadge.label} for ${font.familyName}`}
-                            onClick={() => onOpenFontDetail(font.id, "license")}
-                          >
-                            {commercialBadge.status === "commercial" && (
-                              <CheckIcon size={11} strokeWidth={2} />
-                            )}
-                            <span>{commercialBadge.label}</span>
-                          </button>
-                        ),
-                      },
+                      // Only the exceptions: a licence label on every column said
+                      // "Commercial OK" beside each of them and read as a control.
+                      ...(commercialBadge.status !== "commercial"
+                        ? [
+                            {
+                              key: "license",
+                              label: `Licence: ${commercialBadge.label}`,
+                              node: (
+                                <button
+                                  type="button"
+                                  className={`badge badge--license badge--license-${commercialBadge.status}`}
+                                  title={`${commercialBadge.title}. Open the licence details.`}
+                                  aria-label={`Licence: ${commercialBadge.label} for ${font.familyName}`}
+                                  onClick={() => onOpenFontDetail(font.id, "license")}
+                                >
+                                  <span>{commercialBadge.label}</span>
+                                </button>
+                              ),
+                            },
+                          ]
+                        : []),
                       ...(supportsItalic
                         ? [
                             {

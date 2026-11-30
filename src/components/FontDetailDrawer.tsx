@@ -169,7 +169,7 @@ export function FontDetailDrawer({
               aria-label="Close font details"
               onClick={onClose}
             >
-              <CloseIcon size={18} />
+              <CloseIcon size={16} />
             </button>
           </header>
 
@@ -322,16 +322,16 @@ export function FontDetailDrawer({
                 CSS
                 <button
                   type="button"
-                  className="btn btn--secondary btn--sm btn--icon-left detail-section__action"
+                  className="btn btn--secondary btn--sm btn--icon-left"
                   onClick={() => void copyCss()}
                   disabled={!snippet}
                 >
-                  <CopyIcon size={12} strokeWidth={2} />
+                  <CopyIcon size={12} />
                   <span>Copy CSS</span>
                 </button>
               </h3>
               {snippet ? (
-                <pre className="detail-code">
+                <pre className="detail-code" translate={false}>
                   <code>{snippet}</code>
                 </pre>
               ) : (
@@ -353,7 +353,7 @@ export function FontDetailDrawer({
                     onClick={() => void runDownload()}
                     disabled={downloading}
                   >
-                    <DownloadIcon size={14} strokeWidth={2} />
+                    <DownloadIcon size={16} />
                     <span>{downloading ? "Preparing…" : downloadLabel}</span>
                   </button>
                   <p className="field-hint">{download.note}</p>

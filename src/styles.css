@@ -11,6 +11,16 @@
   --dur-slow: 260ms; /* dialogs, drawers, dock, panels, layout tracks */
   --dur-slow-exit: 180ms; /* drawer close */
 
+  /* Two faces for the chrome only. Geist sets the interface; Geist Mono carries every
+     spec label, count and figure, the way a proof sheet's measurements sit in a
+     monospaced gutter. Both are bundled in src/main.tsx. A specimen never inherits
+     these: its family arrives inline from the font's own record. */
+  --font-ui:
+    "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
+  --font-mono:
+    "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
   --gray-1: oklch(0.992 0 0);
   --gray-2: oklch(0.975 0 0);
   --gray-3: oklch(0.952 0 0);
@@ -110,13 +120,7 @@ body {
   margin: 0;
   background-color: var(--color-bg-page);
   color: var(--color-text-primary);
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.9375rem;
   line-height: 1.5;
 }
@@ -177,7 +181,7 @@ button {
   border-radius: 8px;
   background-color: var(--color-fill-solid);
   color: var(--color-fill-solid-text);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   text-decoration: none;
 }
@@ -222,9 +226,17 @@ button {
 .topbar-switches {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
   flex-wrap: wrap;
   justify-content: center;
+}
+
+/* Two switches of different rank: Browse/Compare picks the view, Sample/Scale/Code sets
+   how that view is drawn. Giving the second one no track and no border, at 16px, says
+   so; two identical pill groups read as four equal tabs. */
+.topbar-switches > .segmented + .segmented {
+  background-color: transparent;
+  border-color: transparent;
 }
 
 /* Native selects stand in for the button groups on a phone; only one of the two is
@@ -249,7 +261,7 @@ button {
   border-radius: 8px;
   background-color: var(--color-bg-surface);
   color: var(--color-text-primary);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.4;
 }
@@ -292,7 +304,7 @@ button {
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 /* Segmented control: outer 10px = inner 7px + padding 3px */
@@ -365,7 +377,8 @@ button {
   border-radius: 999px;
   background-color: var(--color-bg-control);
   color: var(--color-text-primary);
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -401,7 +414,7 @@ button {
 .btn--sm {
   min-height: 30px;
   padding: 4px 10px;
-  border-radius: 7px;
+  border-radius: 8px;
   font-size: 0.8125rem;
 }
 
@@ -461,7 +474,7 @@ button {
   min-height: 32px;
   padding: 4px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 8px;
   background-color: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
@@ -577,7 +590,7 @@ button {
 .sidebar-group {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .sidebar-filters,
@@ -595,7 +608,7 @@ button {
   padding: 8px 12px;
   cursor: pointer;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-primary);
   list-style: none;
 }
@@ -655,7 +668,7 @@ button {
   padding: 8px 12px;
   cursor: pointer;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-primary);
   list-style: none;
 }
@@ -677,6 +690,15 @@ button {
 
 .sidebar-filters[open] .sidebar-filters__summary::after {
   transform: rotate(-135deg);
+}
+
+/* Both summaries are already primary text, so hover is a surface, not a colour shift:
+   without it the only feedback was the chevron flipping after the click. */
+@media (hover: hover) {
+  .sidebar-filters__summary:hover,
+  .sidebar-disclosure__summary:hover {
+    background-color: var(--color-bg-hover);
+  }
 }
 
 /* Sits in the summary row. The button takes the free space and the chevron sits right
@@ -747,7 +769,7 @@ button {
   background-color: var(--color-bg-subtle);
   color: var(--color-text-primary);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   text-align: start;
   cursor: pointer;
   transition:
@@ -772,7 +794,7 @@ button {
 .sidebar-filters__body {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   padding: 4px 12px 12px;
 }
 
@@ -785,7 +807,7 @@ button {
 
 .sidebar-label {
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-secondary);
 }
 
@@ -891,7 +913,7 @@ html {
 @media (min-width: 768px) {
   .text-input,
   .select-control {
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -910,7 +932,7 @@ html {
   min-height: 30px;
   padding: 0 8px;
   width: auto;
-  border-radius: 7px;
+  border-radius: 8px;
 }
 
 @media (min-width: 768px) {
@@ -950,7 +972,7 @@ html {
 .filter-chip {
   min-height: 28px;
   padding: 4px 10px;
-  border-radius: 7px;
+  border-radius: 6px;
   border: 1px solid var(--color-border-strong);
   background-color: var(--color-bg-surface);
   color: var(--color-text-secondary);
@@ -973,9 +995,22 @@ html {
 }
 
 .filter-chip.is-active {
-  background-color: var(--color-fill-solid);
-  color: var(--color-fill-solid-text);
-  border-color: var(--color-fill-solid);
+  background-color: var(--color-bg-hover);
+  color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+}
+
+/* A count belongs to the label it follows, not to the chip's own weight: mono, muted
+   and out of the way, so the chip reads as one word plus a number. */
+.filter-chip__count {
+  margin-inline-start: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.filter-chip.is-active .filter-chip__count {
+  color: var(--color-text-secondary);
 }
 
 @media (hover: hover) {
@@ -990,7 +1025,7 @@ html {
    a blank row under the buttons. */
 .local-box {
   padding: 10px;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid var(--color-border-subtle);
   background-color: var(--color-bg-subtle);
   display: flex;
@@ -1220,7 +1255,7 @@ html {
 .sidebar-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .workspace-bar {
@@ -1347,18 +1382,19 @@ html {
 
 .result-count {
   margin: 0;
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
 }
 
 .font-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .font-card {
-  padding: 18px 20px;
+  padding: 16px 20px;
   border-radius: 14px;
   background-color: var(--color-bg-surface);
   border: 1px solid transparent;
@@ -1427,7 +1463,7 @@ html {
 }
 
 .font-card.is-compared {
-  border-color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
 }
 
 @media (hover: hover) {
@@ -1450,7 +1486,7 @@ html {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: 8px 12px;
   min-width: 0;
   flex: 1;
 }
@@ -1458,8 +1494,8 @@ html {
 .font-card__name {
   margin: 0;
   font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  letter-spacing: 0;
   overflow-wrap: break-word;
 }
 
@@ -1467,10 +1503,11 @@ html {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .font-card__weights {
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--color-text-muted);
 }
@@ -1478,7 +1515,36 @@ html {
 .font-card__actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+
+/* A phone: the name and its two actions share the first line, and the tags get the full
+   width on the second. The header used to wrap all four into one ~180px column, so the
+   badges stacked three deep while the star and Compare floated mid-height. */
+@media (max-width: 34em) {
+  .font-card__header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  /* The identity box only grouped name and tags on one line, which is not what the
+     narrow layout wants; its children become the grid's own items. */
+  .font-card__identity {
+    display: contents;
+  }
+  .font-card__name {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .font-card__actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .font-card__meta {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 
 /* One box for every badge: a fixed height and a border slot on all of them (transparent
@@ -1507,20 +1573,14 @@ html {
 }
 
 .badge--license {
-  gap: 4px;
+  gap: 0;
+  /* A licence verdict is a note beside the name, not a control: no box, no fill, no
+     tick. Only the two percent of fonts that are an exception print one at all. */
+  height: auto;
+  padding: 0;
+  border: 0;
   background-color: transparent;
-}
-
-.badge--license-commercial {
-  border: 1px solid var(--color-border-strong);
-  color: var(--color-text-primary);
-}
-
-.badge--license-non-commercial {
-  border: 1px solid var(--color-text-primary);
-  background-color: var(--color-bg-control);
-  color: var(--color-text-primary);
-  font-weight: 600;
+  color: var(--color-text-secondary);
 }
 
 .error-banner {
@@ -1542,18 +1602,17 @@ html {
   gap: 6px;
 }
 
-.badge--license-verify {
-  border: 1px dashed var(--color-border-strong);
-  color: var(--color-text-secondary);
-}
-
 /* A licence badge is a button: it opens the font's licence section. */
 button.badge--license {
   cursor: pointer;
 }
 
-button.badge--license:hover {
-  background-color: var(--color-bg-control);
+@media (hover: hover) {
+  button.badge--license:hover {
+    color: var(--color-text-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 }
 
 /* A font's name is the door to its details, licence and download — in Browse, in every
@@ -1589,7 +1648,7 @@ button.badge--license:hover {
 .scale-preview {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .scale-slot {
@@ -1603,8 +1662,18 @@ button.badge--license:hover {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.8125rem;
+  /* Every specimen is captioned like a proof: a name, a mono spec line, and a hairline
+     closing the caption off from the type it measures. */
+  padding-block-end: 6px;
+  border-block-end: 1px solid var(--color-border-subtle);
+  font-size: 0.75rem;
   color: var(--color-text-muted);
+}
+
+/* A role the layout names once per section (By Style) prints no caption of its own, so
+   the caption box must not paint a rule with nothing above it. */
+.scale-slot__meta:empty {
+  display: none;
 }
 
 /* A specimen's label is its settings button: same weight as the meta line it replaces,
@@ -1652,8 +1721,9 @@ button.badge--license:hover {
 }
 
 .slot-label__meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   color: var(--color-text-muted);
-  font-size: 0.6875rem;
 }
 
 .slot-label__icon {
@@ -1676,7 +1746,8 @@ button.badge--license:hover {
   z-index: 60;
   inset-block-start: calc(100% + 6px);
   inset-inline-start: 0;
-  width: 232px;
+  /* The panel is 232px, or the viewport minus its edge gap on a phone. */
+  width: min(232px, calc(100vw - 24px));
   margin: 0;
   padding: 10px;
   display: flex;
@@ -1687,6 +1758,19 @@ button.badge--license:hover {
   background-color: var(--color-bg-surface);
   box-shadow: var(--shadow-popover);
   font-size: 0.75rem;
+}
+
+/* SlotSettings flips the panel when its label sits too near the viewport's end edge. */
+.slot-settings[data-align="end"] {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
+/* A card with an open settings panel must not contain its paint: the panel is taller
+   than the specimen's row and would be clipped at the card's edge. The fieldset only
+   exists while the panel is open, so nothing else loses its content-visibility. */
+:is(.font-card, .compare-column, .font-table__row, .style-section):has(.slot-settings) {
+  content-visibility: visible;
 }
 
 .slot-settings__field {
@@ -1747,7 +1831,8 @@ button.badge--license:hover {
 }
 
 .weight-ramp-row__num {
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   color: var(--color-text-muted);
 }
 
@@ -1776,7 +1861,7 @@ button.badge--license:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   min-inline-size: 0;
 }
 
@@ -1802,7 +1887,8 @@ button.badge--license:hover {
 }
 
 .compare-count {
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   color: var(--color-text-muted);
 }
 
@@ -1861,9 +1947,9 @@ button.badge--license:hover {
 
 .picker-chips__label {
   color: var(--color-text-muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
   margin-inline-start: 2px;
 }
 
@@ -1987,7 +2073,7 @@ button.badge--license:hover {
   background: transparent;
   color: var(--color-text-secondary);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   text-align: start;
   cursor: pointer;
 }
@@ -1998,6 +2084,14 @@ button.badge--license:hover {
 
 .add-filters__toggle[aria-expanded="true"] .add-filters__chevron {
   rotate: 90deg;
+}
+
+/* Same reason as the sidebar summaries: a disclosure row has to answer the pointer. */
+@media (hover: hover) {
+  .add-filters__toggle:hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
 }
 
 /* Two classes: .link-btn is declared later and sets `font: inherit`. */
@@ -2015,8 +2109,9 @@ button.badge--license:hover {
   padding-block: 8px 0;
   border-block-start: 1px solid var(--color-border-subtle);
   color: var(--color-text-muted);
+  font-family: var(--font-mono);
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .add-panel__foot {
@@ -2063,7 +2158,8 @@ button.badge--license:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.6875rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
 }
 
 .picker-item__meta--added {
@@ -2112,7 +2208,7 @@ button.badge--license:hover {
 
 .picker-sample__line.is-body {
   height: 20px;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 20px;
 }
 
@@ -2201,7 +2297,7 @@ button.badge--license:hover {
   border-radius: 999px;
   background-color: var(--color-bg-surface);
   color: var(--color-text-secondary);
-  font: 600 0.6875rem/1.4 system-ui, sans-serif;
+  font: 500 0.75rem/1.4 var(--font-ui);
 }
 
 .preview-tag--inline {
@@ -2214,7 +2310,7 @@ button.badge--license:hover {
 
 .compare-column {
   min-width: 0;
-  padding: 18px;
+  padding: 16px;
   border-radius: 14px;
   background-color: var(--color-bg-surface);
   border: 1px solid transparent;
@@ -2235,7 +2331,7 @@ button.badge--license:hover {
 .compare-column__header {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding-block-end: 12px;
   border-block-end: 1px solid var(--color-border-subtle);
   /* Every header gets the tallest one's height, so each column's first specimen sits
@@ -2263,7 +2359,7 @@ button.badge--license:hover {
 .compare-column__identity {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -2284,8 +2380,8 @@ button.badge--license:hover {
 .compare-column__name {
   margin: 0;
   font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  letter-spacing: 0;
   overflow-wrap: break-word;
 }
 
@@ -2301,7 +2397,7 @@ button.badge--license:hover {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 4px;
+  gap: 8px;
   overflow: hidden;
 }
 
@@ -2329,11 +2425,15 @@ button.badge--license:hover {
   pointer-events: none;
 }
 
+/* Solid, like every other control. Dashed now means one thing across the app: a
+   preview or a ghost. The count already says the row is folded, and aria-expanded says
+   which way. */
 .badge--more {
-  border: 1px dashed var(--color-border-strong);
+  border: 1px solid var(--color-border-subtle);
   background-color: transparent;
   color: var(--color-text-secondary);
-  font-size: 0.6875rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   flex: none;
   cursor: pointer;
 }
@@ -2388,16 +2488,19 @@ button.badge--license:hover {
   }
 }
 
+/* One selection idiom for chips and toggles: a surface step, primary text and a 1px
+   ring. The solid fill it replaced made a row of five "Show" toggles the loudest block
+   on the Compare screen — chrome outshouting the specimens it labels. */
 .mini-toggle.is-active {
-  background-color: var(--color-fill-solid);
-  color: var(--color-fill-solid-text);
-  border-color: var(--color-fill-solid);
+  background-color: var(--color-bg-hover);
+  color: var(--color-text-primary);
+  border-color: var(--color-text-primary);
 }
 
 /* Bottom compare dock: centered via inset-inline + margin-inline so RTL/LTR both center cleanly */
 .compare-dock {
   position: fixed;
-  inset-block-end: 16px;
+  inset-block-end: calc(16px + env(safe-area-inset-bottom));
   inset-inline: 0;
   margin-inline: auto;
   width: fit-content;
@@ -2482,13 +2585,13 @@ button.badge--license:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .empty-state h2 {
   margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 500;
 }
 
 .empty-state p {
@@ -2538,7 +2641,7 @@ button.badge--license:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   font-weight: 500;
   opacity: 0;
   transition: opacity var(--dur-exit) var(--ease-exit);
@@ -2603,13 +2706,13 @@ button.badge--license:hover {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px 20px 14px;
+  padding: 16px 20px 12px;
   border-block-end: 1px solid var(--color-border-subtle);
 }
 
 .modal-title {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: 1.375rem;
   font-weight: 600;
 }
 
@@ -2624,10 +2727,10 @@ button.badge--license:hover {
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 18px 20px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .modal-footer {
@@ -2635,8 +2738,8 @@ button.badge--license:hover {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 14px 20px;
+  gap: 12px;
+  padding: 12px 20px;
   border-block-start: 1px solid var(--color-border-subtle);
   background-color: var(--color-bg-subtle);
 }
@@ -2695,7 +2798,10 @@ button.badge--license:hover {
 }
 
 .detail-drawer__body {
-  gap: 22px;
+  gap: 24px;
+  /* The drawer is the whole screen on a phone, so its last section has to clear the
+     home indicator. */
+  padding-block-end: calc(16px + env(safe-area-inset-bottom));
 }
 
 .detail-drawer__specimen {
@@ -2708,6 +2814,8 @@ button.badge--license:hover {
   gap: 8px;
 }
 
+/* Sentence case, one step of hierarchy by colour: the tracked uppercase label this
+   replaced was the last of the classic dashboard tells left in the drawer. */
 .detail-section__title {
   display: flex;
   align-items: center;
@@ -2715,29 +2823,23 @@ button.badge--license:hover {
   gap: 10px;
   margin: 0;
   font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
-}
-
-.detail-section__count {
-  font-size: 0.75rem;
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
   color: var(--color-text-muted);
 }
 
-.detail-section__action {
-  text-transform: none;
-  letter-spacing: 0;
+.detail-section__count {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
 }
 
 .detail-weights {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2779,7 +2881,7 @@ button.badge--license:hover {
 }
 
 .detail-sources__name {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 
@@ -2818,12 +2920,12 @@ button.badge--license:hover {
 
 .license-block__source {
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .license-block__name {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 
@@ -2843,7 +2945,7 @@ button.badge--license:hover {
   border: 1px solid var(--color-border-subtle);
   border-radius: 10px;
   background-color: var(--color-bg-subtle);
-  font: 0.75rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 0.75rem/1.5 var(--font-mono);
   white-space: pre;
 }
 
@@ -2926,7 +3028,7 @@ button.badge--license:hover {
   align-items: center;
   gap: 6px;
   padding: 4px 8px;
-  border-radius: 7px;
+  border-radius: 6px;
   border: 1px solid var(--color-border-strong);
   background-color: var(--color-bg-control);
   cursor: pointer;
@@ -2946,13 +3048,13 @@ button.badge--license:hover {
 }
 
 .scale-config-item {
-  padding: 10px;
+  padding: 12px;
   border-radius: 16px;
   border: 1px solid var(--color-border-subtle);
   background-color: var(--color-bg-subtle);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .scale-config-item .text-input,
@@ -2971,7 +3073,7 @@ button.badge--license:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 10px;
+  gap: 12px;
 }
 
 .control-cell {
@@ -2995,7 +3097,7 @@ button.badge--license:hover {
 
 @media (min-width: 768px) {
   .control-cell input {
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -3020,6 +3122,8 @@ button.badge--license:hover {
   .sidebar__inner {
     width: 100%;
     min-width: 0;
+    /* Edge-to-edge drawer: its last control must clear the home indicator. */
+    padding-block-end: calc(20px + env(safe-area-inset-bottom));
   }
   [dir="rtl"] .sidebar {
     transform: translateX(100%);
@@ -3036,7 +3140,7 @@ button.badge--license:hover {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-weight: 600;
+    font-weight: 500;
   }
   .sidebar-backdrop {
     display: block;
@@ -3424,7 +3528,7 @@ html {
   width: min(330px, calc(100vw - 40px));
   max-height: calc(100dvh - var(--topbar-height, 56px) - 40px);
   overflow: hidden;
-  padding: 14px 16px 16px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -3459,8 +3563,8 @@ html {
 
 .compare-ghost__name {
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 500;
 }
 
 .compare-ghost__body {
@@ -3505,7 +3609,7 @@ html {
 .style-compare {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .font-order {
@@ -3601,7 +3705,7 @@ html {
 }
 
 .style-section {
-  padding: 16px 18px 6px;
+  padding: 16px 16px 8px;
   border-radius: 14px;
   background-color: var(--color-bg-surface);
   box-shadow: var(--shadow-card);
@@ -3609,11 +3713,21 @@ html {
   contain-intrinsic-size: auto 400px;
 }
 
+/* The section's caption is the same proof caption as a column's: the role's name and
+   its mono spec line, closed by a hairline, so the three layouts read as one sheet. */
 .style-section__title {
-  margin: 0 0 6px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
+  margin: 0 0 8px;
+  padding-block-end: 6px;
+  border-block-end: 1px solid var(--color-border-subtle);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+/* The caption already closes with a hairline, so the first row must not draw a second
+   one a few pixels below it. */
+.style-section__title + .style-section__rows > .style-row:first-child {
+  border-block-start: 0;
 }
 
 .style-row {
@@ -3664,7 +3778,7 @@ html {
 
 .style-row__name {
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: break-word;
 }
 
@@ -3763,8 +3877,15 @@ html {
 }
 
 .metric-table thead th {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-secondary);
+}
+
+/* Every figure in one face with fixed-width digits, so a column of them lines up and a
+   delta can be read down the page. */
+.metric-table td {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .metric-table tbody th {
@@ -3778,6 +3899,7 @@ html {
 
 .metric-delta {
   margin-inline-start: 6px;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--color-text-muted);
 }
@@ -4118,7 +4240,8 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
-  padding-inline: 4px;
+  /* Was 4px, which put the Show row 4px inside the List/By Style switch above it. */
+  padding-inline: 0;
 }
 
 .font-table-bar__columns {
@@ -4137,7 +4260,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   float: inline-start;
   padding: 0;
   margin-inline-end: 4px;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--color-text-muted);
 }
@@ -4156,8 +4279,78 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
+}
+
+/* Under 40em the toolbar already says how many fonts are in the comparison; repeating
+   it in a second unit above the first specimen is one more row of chrome. */
+@media (max-width: 40em) {
+  .font-table-bar__count {
+    display: none;
+  }
+}
+
+/* Nothing marked, nothing to summarise: the box must not hold a gap open. */
+.font-table-bar__summary:empty {
+  display: none;
+}
+
+/* The Show chips are one control wide until asked for on a phone: two rows of them
+   pushed the first specimen from y≈200 to y≈345. */
+.show-toggles {
+  display: contents;
+}
+
+.show-toggles__toggle {
+  display: none;
+}
+
+@media (max-width: 40em) {
+  .show-toggles__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 8px;
+    background-color: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .show-toggles__toggle .tabular {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+  .show-toggles__chevron {
+    rotate: 90deg;
+    transition: rotate var(--dur-quick) var(--ease-standard);
+  }
+  .show-toggles__toggle[aria-expanded="true"] .show-toggles__chevron {
+    rotate: -90deg;
+  }
+  .font-table-bar__columns {
+    display: none;
+    flex-basis: 100%;
+  }
+  .font-table-bar__columns[data-open] {
+    display: flex;
+  }
+  /* The toggle already names the group; the legend stays for the fieldset's own
+     accessible name, so it is hidden visually rather than removed. */
+  .font-table-bar__legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .font-table {
@@ -4251,7 +4444,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   align-self: start;
   gap: 2px;
   min-inline-size: 0;
-  padding: 18px 12px 16px 18px;
+  padding: 16px 12px 16px 16px;
   border-inline-start: 3px solid transparent;
   /* Stays beside a tall stack while you read down it. */
   position: sticky;
@@ -4306,8 +4499,8 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 500;
 }
 
 .font-table__meta {
@@ -4319,7 +4512,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .font-table__meta strong {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-primary);
 }
 
@@ -4361,9 +4554,9 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 .font-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   min-inline-size: 0;
-  padding: 18px 24px 20px 20px;
+  padding: 16px 24px 20px 20px;
   border-inline-start: 1px solid var(--color-border-subtle);
 }
 
@@ -4388,10 +4581,14 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   pointer-events: none;
 }
 
+/* The gutter caption of a proof sheet: the role name over its mono spec line, closed by
+   a hairline. Same caption on every layout, so a reader scanning down one column sees
+   the same three fields in the same place in every row. */
 .font-stack__label {
   display: flex;
   align-self: start;
-  padding-block-start: 0.2em;
+  padding-block: 0.2em 6px;
+  border-block-end: 1px solid var(--color-border-subtle);
 }
 
 /* The label stacks over its meta line in the list's narrow gutter. */
@@ -4442,11 +4639,11 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 .font-table__group-label {
   margin: 0;
-  padding: 16px 18px 8px;
+  padding: 16px 16px 8px;
   font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--color-text-muted);
 }
 
@@ -4504,7 +4701,6 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 /* ---------- Code mode ---------- */
 .badge--license-system {
-  border: 1px dotted var(--color-border-strong);
   color: var(--color-text-secondary);
 }
 
@@ -4523,12 +4719,6 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-}
-
-.code-controls .mini-toggle.is-active {
-  border-color: var(--color-text-primary);
-  color: var(--color-text-primary);
-  background-color: var(--color-bg-control);
 }
 
 .code-controls__range input {
@@ -4846,7 +5036,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   height: 18px;
   border: 1px solid transparent;
   border-radius: 4px;
-  font: 600 0.6875rem/1 system-ui, sans-serif;
+  font: 500 0.75rem/1 var(--font-ui);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -4935,7 +5125,8 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 .code-ab__pos {
   min-width: 5ch;
   text-align: center;
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
 }
 
@@ -5001,7 +5192,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 .code-compare__hint kbd {
   font: inherit;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   padding: 0 4px;
   border-radius: 3px;
   border: 1px solid currentColor;
@@ -5014,7 +5205,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   align-items: center;
   gap: 8px;
   padding: 8px 14px 0;
-  font: 600 0.8125rem/1.3 system-ui, sans-serif;
+  font: 500 0.8125rem/1.3 var(--font-ui);
 }
 
 .code-pane__badge {
@@ -5084,7 +5275,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 .code-nerd__note {
   margin: 0;
   padding: 6px 14px 0;
-  font: 0.75rem/1.3 system-ui, sans-serif;
+  font: 0.75rem/1.3 var(--font-ui);
   color: var(--code-muted);
 }
 
@@ -5131,7 +5322,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .glyph-strip__code {
-  font: 0.625rem/1 ui-monospace, monospace;
+  font: 0.75rem/1 var(--font-mono);
   color: var(--code-muted);
   white-space: nowrap;
 }
@@ -5146,7 +5337,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   color: color-mix(in oklab, var(--code-fg, #ccc) 72%, var(--code-bg, #000));
   margin: 0;
   padding: 4px 14px 0;
-  font: 0.6875rem/1.3 system-ui, sans-serif;
+  font: 0.75rem/1.3 var(--font-ui);
 }
 
 .code-pane__edit {
@@ -5201,6 +5392,13 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   resize: vertical;
   outline: none;
   caret-color: var(--code-fg);
+}
+
+/* The textarea strips every UA affordance, so it draws the ring the pane's
+   focus-visible cannot: focus sits on the editor, not on the pane. */
+.code-pane__editor:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
 .code-pane__editor::selection {
@@ -5284,7 +5482,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   color: color-mix(in oklab, var(--code-fg, #ccc) 72%, var(--code-bg, #000));
   margin: 0;
   padding: 6px 14px 0;
-  font: 0.75rem/1.3 system-ui, sans-serif;
+  font: 0.75rem/1.3 var(--font-ui);
 }
 
 .code-compare__hint {
@@ -5333,7 +5531,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 .source-switch__btn[aria-pressed="true"] {
   background-color: var(--color-bg-control);
   color: var(--color-text-primary);
-  font-weight: 600;
+  font-weight: 500;
   box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
 
@@ -5379,7 +5577,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   padding: 0;
   color: var(--color-text-primary);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -5425,7 +5623,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 .link-fallback__title kbd {
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .link-fallback__input {

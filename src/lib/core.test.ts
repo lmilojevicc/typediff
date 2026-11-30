@@ -210,7 +210,7 @@ describe("fontshare catalog & source labels", () => {
         styles: ["normal"],
         isVariable: false,
       }).label,
-    ).toBe("Check License");
+    ).toBe("Check licence");
   });
 });
 
@@ -576,8 +576,8 @@ describe("font detail: licence, source and CSS", () => {
 
   test("explains what each badge means", () => {
     expect(licenseStatusMeaning("commercial")).toContain("Commercial OK");
-    expect(licenseStatusMeaning("verify")).toContain("Check License");
-    expect(licenseStatusMeaning("non-commercial")).toContain("Non-Commercial");
+    expect(licenseStatusMeaning("verify")).toContain("Check licence");
+    expect(licenseStatusMeaning("non-commercial")).toContain("Non-commercial");
     expect(licenseStatusMeaning("system")).toContain("System");
   });
 

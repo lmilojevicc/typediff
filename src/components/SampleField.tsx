@@ -75,6 +75,7 @@ export function SampleField({
   return (
     <textarea
       ref={ref}
+      name="sample"
       className={className ? `sample-field ${className}` : "sample-field"}
       style={style}
       rows={1}

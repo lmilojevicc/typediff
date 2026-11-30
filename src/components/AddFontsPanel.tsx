@@ -367,11 +367,12 @@ export function AddFontsPanel({
         Search fonts to add
       </label>
       <div className="search-field">
-        <SearchIcon size={15} className="search-field__icon" />
+        <SearchIcon size={16} className="search-field__icon" />
         <input
           ref={inputRef}
           id="compare-add-search"
           type="text"
+          name="q"
           role="combobox"
           aria-expanded="true"
           aria-haspopup="grid"
@@ -422,7 +423,7 @@ export function AddFontsPanel({
               aria-controls={FILTERS_ID}
               onClick={toggleFilters}
             >
-              <ChevronIcon size={12} strokeWidth={2} className="add-filters__chevron" />
+              <ChevronIcon size={12} className="add-filters__chevron" />
               <span>Filters</span>
               {activeCodeFilters > 0 && (
                 <span className="count-pill tabular">
@@ -523,7 +524,8 @@ export function AddFontsPanel({
 
       <div className="add-panel__results">
         <output className="tabular">
-          {matches.length} {matches.length === 1 ? "font" : "fonts"}
+          {matches.length.toLocaleString()}{" "}
+          {matches.length === 1 ? "family" : "families"}
         </output>
       </div>
 
@@ -617,7 +619,7 @@ export function AddFontsPanel({
         })}
       </ul>
       {results.length === 0 && (
-        <p className="picker-empty">No fonts match that search.</p>
+        <p className="picker-empty">No families match that search.</p>
       )}
 
       <div className="add-panel__foot">
@@ -628,7 +630,7 @@ export function AddFontsPanel({
           <kbd>↵</kbd> add · <kbd>⇧↵</kbd> remove added
         </span>
         <span className="add-panel__hint touch-hint">
-          Tap a font to add it · ✕ removes it
+          Tap a family to add it · tap the × to remove
         </span>
       </div>
     </section>

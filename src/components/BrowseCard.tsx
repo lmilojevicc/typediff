@@ -210,18 +210,20 @@ export const BrowseCard = memo(function BrowseCard({
             {font.isVariable && (
               <span className="badge badge--subtle">Variable</span>
             )}
-            <button
-              type="button"
-              className={`badge badge--license badge--license-${commercialBadge.status}`}
-              title={`${commercialBadge.title}. Open the licence details.`}
-              aria-label={`Licence: ${commercialBadge.label} for ${family.name}`}
-              onClick={() => onOpenFontDetail(font.id, "license")}
-            >
-              {commercialBadge.status === "commercial" && (
-                <CheckIcon size={11} strokeWidth={2} />
-              )}
-              <span>{commercialBadge.label}</span>
-            </button>
+            {/* Only the exceptions get a label. 2,295 of 2,328 fonts are commercial, so
+                printing "Commercial OK" on every card said the same thing 2,295 times
+                and read as a checkbox rather than a verdict. */}
+            {commercialBadge.status !== "commercial" && (
+              <button
+                type="button"
+                className={`badge badge--license badge--license-${commercialBadge.status}`}
+                title={`${commercialBadge.title}. Open the licence details.`}
+                aria-label={`Licence: ${commercialBadge.label} for ${family.name}`}
+                onClick={() => onOpenFontDetail(font.id, "license")}
+              >
+                <span>{commercialBadge.label}</span>
+              </button>
+            )}
             {scriptSample && (
               <span className="badge badge--subtle" translate={false}>
                 {scriptSample.label}
@@ -264,7 +266,7 @@ export const BrowseCard = memo(function BrowseCard({
               onToggleFavorite(font.id);
             }}
           >
-            <StarIcon size={15} filled={isFavorite} />
+            <StarIcon size={16} filled={isFavorite} />
           </button>
 
           <button
@@ -281,12 +283,11 @@ export const BrowseCard = memo(function BrowseCard({
           >
             {isCompared ? (
               <CheckIcon
-                size={14}
-                strokeWidth={2}
+                size={16}
                 className={`check-draw ${checkAnimating ? "is-animating" : ""}`}
               />
             ) : (
-              <PlusIcon size={14} strokeWidth={2} />
+              <PlusIcon size={16} />
             )}
             <span>{isCompared ? "Comparing" : "Compare"}</span>
           </button>

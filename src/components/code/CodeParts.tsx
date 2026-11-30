@@ -106,8 +106,11 @@ export function CodeBlock({
     const host = hostRef.current;
     if (!host) return;
     host.replaceChildren(cloneHighlighted(html));
+    const pre = host.querySelector("pre");
     // Shiki marks the <pre> focusable; the pane is the one keyboard stop.
-    host.querySelector("pre")?.removeAttribute("tabindex");
+    pre?.removeAttribute("tabindex");
+    // Machine translation rewrites the token spans and the code stops being the code.
+    pre?.setAttribute("translate", "no");
   }, [html]);
   return (
     <div
@@ -336,7 +339,7 @@ export function CodeControls({
         aria-controls={moreId}
         onClick={() => setMoreOpen((open) => !open)}
       >
-        <SlidersIcon size={13} />
+        <SlidersIcon size={16} />
         <span>Options</span>
       </button>
       <div id={moreId} className={`code-controls__more ${moreOpen ? "is-open" : ""}`}>

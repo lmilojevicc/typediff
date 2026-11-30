@@ -132,7 +132,7 @@ export function MetricsDialog({
               aria-label="Close metrics"
               onClick={onClose}
             >
-              <CloseIcon size={18} />
+              <CloseIcon size={16} />
             </button>
           </div>
 

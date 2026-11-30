@@ -1,8 +1,13 @@
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { defaultSlotText } from "../lib/defaults";
 import type { ScaleSlot } from "../types";
 import { SlidersIcon } from "./Icons";
+
+/* Matches .slot-settings in styles.css: the panel's inline size and the gap it keeps to
+   the viewport edge, so the placement below and the painted box agree. */
+const SLOT_SETTINGS_WIDTH_PX = 232;
+const SLOT_SETTINGS_EDGE_GAP_PX = 12;
 
 interface SlotLabelProps {
   slot: ScaleSlot;
@@ -27,8 +32,26 @@ export function SlotLabel({
   className,
 }: SlotLabelProps): JSX.Element {
   const [open, setOpen] = useState(false);
+  // The panel hangs off the label's inline start. A label near the viewport's end edge
+  // would put most of the panel off screen, so it hangs off the end edge instead.
+  const [align, setAlign] = useState<"start" | "end">("start");
   const wrapRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
+
+  const placePanel = useCallback((): void => {
+    const rect = btnRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = Math.min(
+      SLOT_SETTINGS_WIDTH_PX,
+      window.innerWidth - SLOT_SETTINGS_EDGE_GAP_PX * 2,
+    );
+    const fitsStart =
+      rect.left + width + SLOT_SETTINGS_EDGE_GAP_PX <= window.innerWidth;
+    // The end side only has to stay on screen: a gap there would refuse the flip on the
+    // narrow screens that need it most.
+    const fitsEnd = rect.right - width >= 0;
+    setAlign(!fitsStart && fitsEnd ? "end" : "start");
+  }, []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -43,11 +66,13 @@ export function SlotLabel({
     };
     window.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("resize", placePanel);
     return () => {
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("resize", placePanel);
     };
-  }, [open]);
+  }, [open, placePanel]);
 
   const slider = (
     label: string,
@@ -84,18 +109,26 @@ export function SlotLabel({
         aria-expanded={open}
         aria-haspopup="true"
         title={`Size, weight and text for ${slot.label}`}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (open) {
+            setOpen(false);
+            return;
+          }
+          placePanel();
+          setOpen(true);
+        }}
       >
         {showName && <span className="slot-label__name">{slot.label}</span>}
         <span className="slot-label__meta tabular">
           {meta ?? `${slot.sizePx}px · ${slot.kind === "ramp" ? "all" : slot.weight}`}
         </span>
-        <SlidersIcon size={11} className="slot-label__icon" />
+        <SlidersIcon size={12} className="slot-label__icon" />
       </button>
 
       {open && (
         <fieldset
           className="slot-settings"
+          data-align={align}
           aria-label={`${slot.label} specimen settings`}
         >
           <legend className="sr-only">{slot.label} specimen settings</legend>

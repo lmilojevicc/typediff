@@ -444,7 +444,7 @@ export function FontTable({
                 title={pinned ? "Unpin reference" : "Pin as reference"}
                 onClick={() => togglePin(font.id)}
               >
-                <PinIcon size={14} filled={pinned} />
+                <PinIcon size={16} filled={pinned} />
               </button>
               <button
                 type="button"
@@ -454,7 +454,7 @@ export function FontTable({
                 title="Keep"
                 onClick={() => setMark(font.id, "keep")}
               >
-                <CheckIcon size={14} strokeWidth={mark === "keep" ? 2.25 : 1.5} />
+                <CheckIcon size={16} />
               </button>
               <button
                 type="button"
@@ -464,7 +464,7 @@ export function FontTable({
                 title={mark === "drop" ? "Restore" : "Drop"}
                 onClick={() => setMark(font.id, "drop")}
               >
-                <DropIcon size={14} />
+                <DropIcon size={16} />
               </button>
               <button
                 type="button"
@@ -473,7 +473,7 @@ export function FontTable({
                 title="Remove from comparison"
                 onClick={() => onRemoveFont(font.id)}
               >
-                <CloseIcon size={14} />
+                <CloseIcon size={16} />
               </button>
             </div>
           )}
@@ -489,21 +489,28 @@ export function FontTable({
 
   return (
     <div className="font-table-wrap">
+      {/* The page's h1 is the brand; each row's family name is an h3, so the layout
+          needs its own h2 or the list skips a level. */}
+      <h2 className="sr-only">Comparison by text role</h2>
       <div className="font-table-bar">
         <ShowToggles slots={scaleSlots} shown={shownSlots} onToggle={onToggleSlot} />
         <div className="font-table-bar__summary">
-          <span className="tabular">
-            {fonts.length} {fonts.length === 1 ? "font" : "fonts"} · {keptCount} kept ·{" "}
-            {droppedCount} dropped
-          </span>
+          {/* Only once something is marked: "3 fonts · 0 kept · 0 dropped" before any
+              triage is three numbers that mean nothing to a first-time reader. */}
           {hasMarks && (
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => updateShortlist(() => ({ pinned: null, marks: {} }))}
-            >
-              Reset
-            </button>
+            <>
+              <span className="font-table-bar__count tabular">
+                {fonts.length} {fonts.length === 1 ? "font" : "fonts"} · {keptCount}{" "}
+                kept · {droppedCount} dropped
+              </span>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => updateShortlist(() => ({ pinned: null, marks: {} }))}
+              >
+                Reset
+              </button>
+            </>
           )}
         </div>
       </div>
