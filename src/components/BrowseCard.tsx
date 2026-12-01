@@ -327,9 +327,12 @@ export const BrowseCard = memo(function BrowseCard({
                   style={specimenStyle}
                 />
               )}
-              {fontState === "loading" && (
-                <SpecimenSkeleton sizePx={specimen.fontSizePx} />
-              )}
+              <SpecimenSkeleton
+                sizePx={specimen.fontSizePx}
+                lines={6}
+                lineHeight={specimen.lineHeight}
+                active={fontState === "loading"}
+              />
             </div>
           )}
         </div>

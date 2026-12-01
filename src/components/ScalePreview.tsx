@@ -130,12 +130,11 @@ export function ScaleSlotSpecimen({
               </div>
             ))}
           </div>
-          {loading && (
-            <SpecimenSkeleton
-              sizePx={slot.sizePx}
-              lines={displayWeights.length}
-            />
-          )}
+          <SpecimenSkeleton
+            sizePx={slot.sizePx}
+            lines={displayWeights.length}
+            active={loading}
+          />
         </div>
       </div>
     );
@@ -172,12 +171,11 @@ export function ScaleSlotSpecimen({
           readOnly={!editable}
           style={{ ...base, fontWeight: actualWeight }}
         />
-        {loading && (
-          <SpecimenSkeleton
-            sizePx={slot.sizePx}
-            lines={slot.kind === "body" ? 2 : 1}
-          />
-        )}
+        <SpecimenSkeleton
+          sizePx={slot.sizePx}
+          lines={slot.kind === "body" ? 2 : 1}
+          active={loading}
+        />
       </div>
     </div>
   );

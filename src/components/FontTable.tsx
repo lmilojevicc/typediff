@@ -368,12 +368,11 @@ export function FontTable({
               style={{ ...base, fontWeight: weight }}
             />
           )}
-          {!ready && (
-            <SpecimenSkeleton
-              sizePx={slot.sizePx}
-              lines={role.cell === "para" ? 2 : 1}
-            />
-          )}
+          <SpecimenSkeleton
+            sizePx={slot.sizePx}
+            lines={role.cell === "para" ? 2 : 1}
+            active={!ready}
+          />
         </div>
       </div>
     );

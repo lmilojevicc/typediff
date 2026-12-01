@@ -1429,8 +1429,7 @@ html {
   inline-size: 9rem;
   block-size: 0.9rem;
   border-radius: 4px;
-  background-color: currentColor;
-  opacity: 0.12;
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
 }
 
 .font-card--placeholder .specimen-skeleton {
@@ -1466,8 +1465,18 @@ html {
 }
 
 .font-card[data-font-state="loading"] .font-card__sample-row > :not(.specimen-skeleton),
-.scale-slot__body.is-loading > :not(.specimen-skeleton) {
+.scale-slot__body.is-loading > :not(.specimen-skeleton),
+.font-stack__body.is-loading > :not(.specimen-skeleton) {
   visibility: hidden;
+  opacity: 0;
+}
+
+/* When the face lands the text fades in as the bars fade out (SpecimenSkeleton keeps
+   them mounted for it). Only the change animates: a face already loaded shows at once. */
+.font-card__sample-row > :not(.specimen-skeleton),
+.scale-slot__body > :not(.specimen-skeleton),
+.font-stack__body > :not(.specimen-skeleton) {
+  transition: opacity var(--dur-slow) var(--ease-standard);
 }
 
 .specimen-skeleton {
@@ -1479,25 +1488,53 @@ html {
   flex-direction: column;
   gap: 0.45em;
   overflow: hidden;
+  transition: opacity var(--dur-slow) var(--ease-exit);
+}
+
+/* A wrapped sample gets a bar per line: the box is the hidden text's, extras clip. */
+.font-card__sample-row > .specimen-skeleton {
+  inset-block-end: 0;
+  /* A bar that would be cut short wraps into a second column, pushed out of the box. */
+  flex-wrap: wrap;
+  align-content: flex-start;
+  column-gap: 100%;
+}
+
+.specimen-skeleton.is-leaving {
+  opacity: 0;
 }
 
 .specimen-skeleton__bar {
+  --skeleton-base: color-mix(in srgb, currentColor 9%, transparent);
+  --skeleton-glint: color-mix(in srgb, currentColor 18%, transparent);
   display: block;
+  flex: none;
   height: 0.72em;
   border-radius: 0.16em;
-  background-color: currentColor;
-  opacity: 0.12;
+  background-color: var(--skeleton-base);
 }
 
+/* A soft highlight sweeps across the bars, left to right, while the face loads. */
 @media (prefers-reduced-motion: no-preference) {
   .specimen-skeleton__bar {
-    animation: specimenSkeletonPulse 1.2s var(--ease-standard) infinite alternate;
+    background-image: linear-gradient(
+      90deg,
+      transparent 30%,
+      var(--skeleton-glint) 50%,
+      transparent 70%
+    );
+    background-size: 300% 100%;
+    background-repeat: no-repeat;
+    animation: specimenSkeletonShimmer 1.6s linear infinite;
   }
 }
 
-@keyframes specimenSkeletonPulse {
+@keyframes specimenSkeletonShimmer {
+  from {
+    background-position: 100% 0;
+  }
   to {
-    opacity: 0.2;
+    background-position: 0% 0;
   }
 }
 
@@ -4664,9 +4701,6 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   min-inline-size: 0;
 }
 
-.font-stack__body.is-loading > :not(.specimen-skeleton) {
-  visibility: hidden;
-}
 
 /* Headings get the full width and wrap; text-wrap stays greedy (not balance) so the
    break point is honest about set width. */

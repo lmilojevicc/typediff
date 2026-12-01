@@ -1,4 +1,10 @@
 import type { JSX } from "preact";
+import { usePresence } from "../lib/usePresence";
+
+/* The bars fade out over the same beat the text fades in, so the two cross. */
+const SKELETON_EXIT_MS = 280;
+/* Bar height, in em of the specimen (matches .specimen-skeleton__bar). */
+const BAR_EM = 0.72;
 
 /**
  * The placeholder a specimen shows until its own face can draw the text.
@@ -7,23 +13,45 @@ import type { JSX } from "preact";
  * text's box is what decides the card's height: swapping a one-line placeholder in
  * would move the card when the face arrives. Bar heights are sized in `em`, so the
  * placeholder keeps the specimen's type scale instead of flattening to one size.
+ *
+ * It stays mounted while `active` turns false, long enough to fade out under the text
+ * fading in. A specimen that was ready from the start never draws it.
  */
 export function SpecimenSkeleton({
   sizePx,
   lines = 1,
   className = "",
+  active = true,
+  lineHeight,
 }: {
   sizePx: number;
   /** Approximate number of text lines; extra bars are clipped by the box. */
   lines?: number;
   className?: string;
-}): JSX.Element {
+  /** Whether the face is still loading. */
+  active?: boolean;
+  /** The text's line height: one bar per text line, centred in it, none cut in half. */
+  lineHeight?: number;
+}): JSX.Element | null {
+  const presence = usePresence(active, SKELETON_EXIT_MS);
+  if (!presence.mounted) return null;
+  const classes = ["specimen-skeleton", className, active ? "" : "is-leaving"]
+    .filter(Boolean)
+    .join(" ");
   return (
     <span
-      className={className ? `specimen-skeleton ${className}` : "specimen-skeleton"}
+      className={classes}
       // The card announces the wait in text; bars are decoration.
       aria-hidden="true"
-      style={{ fontSize: `${sizePx}px` }}
+      style={{
+        fontSize: `${sizePx}px`,
+        ...(lineHeight
+          ? {
+              rowGap: `${lineHeight - BAR_EM}em`,
+              paddingBlockStart: `${(lineHeight - BAR_EM) / 2}em`,
+            }
+          : {}),
+      }}
     >
       {Array.from({ length: Math.max(1, lines) }, (_, index) => (
         <span
