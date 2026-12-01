@@ -12,6 +12,7 @@ import { CompareView } from "./components/CompareView";
 import {
   CloseIcon,
   ColumnsIcon,
+  LogoMark,
   MenuIcon,
   MoonIcon,
   ScaleIcon,
@@ -2070,6 +2071,7 @@ export function App(): JSX.Element {
             <MenuIcon size={16} />
           </button>
           <div className="brand">
+            <LogoMark size={20} className="brand__mark" />
             <h1 className="brand__name">typediff</h1>
           </div>
         </div>

@@ -659,3 +659,20 @@ export function ScaleIcon({
     </svg>
   );
 }
+
+/** The typediff mark: one T, sans on the left half and serif on the right. */
+export function LogoMark({ size = 18, className }: Omit<IconProps, "strokeWidth">): JSX.Element {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M5 5h10.25v4.5H5zM11.25 5h4v22h-4z" />
+      <path d="M16.75 5H27v7h-1.1c-.3-2.1-1.3-3.3-3.4-3.5h-3.75v17H22V27h-5.25z" />
+    </svg>
+  );
+}

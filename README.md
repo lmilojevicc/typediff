@@ -1,56 +1,154 @@
-# typediff
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" width="72" height="72" alt="typediff logo: a T, sans on the left half and serif on the right">
+  </picture>
+</p>
 
-Minimalist monochrome font comparison web app powered by Preact, Vite, Bunny CDN, Fontshare, and Fontsource.
+<h1 align="center">typediff</h1>
 
-## Run
+<p align="center">
+  <strong>Choose a typeface by setting it, not by scrolling past it.</strong><br>
+  Put a handful of fonts side by side at real sizes, in your own words,<br>
+  and keep the one that fits.
+</p>
+
+<p align="center">
+  <a href="#run-it">Run it</a> ·
+  <a href="#where-the-fonts-come-from">Font sources</a> ·
+  <a href="LICENSES.md">Licences</a>
+</p>
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/bystyle-dark.webp">
+  <img src="assets/screenshots/bystyle-light.webp" alt="Four typefaces, Inter, Fraunces, Satoshi and IBM Plex Serif, setting the same display heading one under another">
+</picture>
+
+<br>
+<br>
+
+A specimen page shows one font at a time, at its best, with words picked to flatter it.
+That is not how a choice gets made. You choose *between* fonts: the same headline at the
+same size, the same paragraph at the same measure, until one of them is plainly right
+for the job.
+
+typediff is a workbench for that moment. It draws on over two thousand free families
+and the fonts already on your machine, and every specimen shows your text, which you
+can edit in place.
+
+## Same words, every font
+
+Type over any specimen and every font in the comparison retypes with you. Click a
+style's label to change its size, weight, line height or tracking, for all of them at
+once. Three layouts answer three questions:
+
+- **By Style** stacks the fonts under each text style, for judging one role at a time.
+- **List** gives each font a row, for narrowing ten candidates down to three. Pin a
+  reference, mark the rest keep or drop, and drag to reorder.
+- **Columns** sets each font as a complete page, for the final round.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/list-dark.webp">
+  <img src="assets/screenshots/list-light.webp" alt="List layout: each font is a row with its heading, paragraph and numerals">
+</picture>
+
+## Try a font before you add it
+
+The sidebar in Compare is a font picker. Hover a result and it joins the comparison as
+a dashed preview, set against the fonts already there. Click to keep it, move on to
+drop it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/preview-dark.webp">
+  <img src="assets/screenshots/preview-light.webp" alt="Young Serif previewed under Inter and Satoshi while the pointer rests on it in the picker">
+</picture>
+
+## Code fonts get code
+
+Monospaced faces are judged in a real editor view: syntax-highlighted samples in 27
+languages and 28 editor themes, with the characters that cause bugs up front
+(`0O`, `1lI`, `{}[]()`). Put two fonts side by side with synchronised scrolling, or pin
+one and flip to the other with <kbd>F</kbd>. Ligatures, wrapping, slashed zero and Nerd
+Font glyphs are one switch away.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/code-dark.webp">
+  <img src="assets/screenshots/code-light.webp" alt="JetBrains Mono and Fira Code side by side on the same TypeScript sample">
+</picture>
+
+## From choice to project
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/browse-dark.webp">
+        <img src="assets/screenshots/browse-light.webp" alt="Browse: a search for grotesk returns Cabinet, Clash, Familjen, Hanken and Host Grotesk">
+      </picture>
+      <p><strong>Browse</strong> the whole catalogue as live samples. Filter by
+      category, writing system, source and licence, and star the ones worth a
+      second look.</p>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/detail-dark.webp">
+        <img src="assets/screenshots/detail-light.webp" alt="Font details for Fraunces: weights, sources, licence in plain language and CSS">
+      </picture>
+      <p><strong>Take it with you.</strong> Every font opens a details drawer: its
+      weights, what its licence allows in plain words, the CSS to paste, and a
+      download.</p>
+    </td>
+  </tr>
+</table>
+
+A few things that come along:
+
+- **Shareable.** The address bar always holds the fonts, layout and text on screen.
+  Copy it and the other person sees the same comparison.
+- **Private.** Google Fonts load through Bunny's mirror, which logs nothing. Fonts you
+  drop in stay in your browser.
+- **Nothing to sign up for.** Your favourites, comparison and settings are kept in the
+  browser.
+- **Light and dark, desktop and phone.** Motion follows your system's reduced-motion
+  setting.
+
+<details>
+<summary>One more layout: Columns</summary>
+<br>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/columns-dark.webp">
+  <img src="assets/screenshots/columns-light.webp" alt="Columns layout: Inter, Fraunces and Satoshi as three full pages">
+</picture>
+</details>
+
+## Where the fonts come from
+
+| Source | What it adds |
+| --- | --- |
+| [Google Fonts](https://fonts.google.com), via [Bunny Fonts](https://fonts.bunny.net) | The open-source catalogue, served without tracking |
+| [Fontshare](https://www.fontshare.com) | Indian Type Foundry's free commercial families |
+| [Fontsource](https://fontsource.org) | Open-source families that aren't on Google Fonts |
+| [Programming Fonts](https://www.programmingfonts.org) | Coding fonts, tagged by zero style, ligatures and Nerd Font builds |
+| Your computer | Drop in `.ttf`, `.otf`, `.woff` or `.woff2` files, or use fonts already installed (Chromium) |
+
+Each font keeps the licence its source publishes. [LICENSES.md](LICENSES.md) explains
+how typediff reads them.
+
+## Run it
+
+You need [Bun](https://bun.sh).
 
 ```bash
 bun install
 bun run dev
 ```
 
-## Checks & Build
+`bun run build` makes a static site in `dist/`, which any static host can serve. Before
+sending a change, run `bun run check:all && bun test` (types, lint, dead code, house
+rules and tests).
 
-```bash
-bun fmt --check     # oxfmt
-bun check           # tsc --noEmit (strict, noImplicitReturns)
-bun test            # bun test
-bun run lint        # oxlint: react, jsx-a11y, typescript, unicorn, import
-bun run lint:types  # oxlint --type-aware (tsgolint)
-bun run dead        # knip: unused files, exports, dependencies
-bun run idioms      # ast-grep rules in rules/
-bun run check:all   # all of the above except fmt
-bun run build
-bun run preview
-```
-
-Pinned tooling: `oxlint@1.94.0`, `oxlint-tsgolint@7.0.2009`, `knip@6.48.0`, and
-`@ast-grep/cli@0.51.3` (invoked through `bunx`, so nothing is installed globally).
-
-Two deliberate deviations, both documented here rather than as scattered comments:
-
-- `typescript/consistent-return` is off in oxlint because `tsconfig` sets
-  `noImplicitReturns`. The compiler owns that check and its message is better.
-- `typescript/no-unsafe-type-assertion` is off: narrowing `event.target` to an
-  element type is the idiomatic DOM pattern, and the rule flagged it 64 times
-  without a single real defect.
-
-The ast-grep rules cover what no plugin owns: `as any`, `@ts-ignore`,
-leftover `console.*`, and Preact's `onChange`-versus-`onInput` trap on text
-fields (in Preact `onChange` is the native blur-time event).
-
-## Features
-
-- **Google Fonts via Bunny CDN**: privacy-first catalog from `fonts.bunny.net` (zero tracking, 24h `localStorage` catalog cache, lazy per-face CSS loading).
-- **Fontshare**: curated Indian Type Foundry & independent typefaces via `api.fontshare.com` / `cdn.fontshare.com`.
-- **Fontsource Community**: non-Google open-source fonts with persistent variant caching and Cache Storage binary caching.
-- **Programming Fonts & Code fonts**: programmingfonts.org's collection with its tags (zero style, ligatures, Nerd Font patching, measured widths) plus a few code faces neither CDN carries.
-- **Local fonts**: `.ttf`/`.otf`/`.woff`/`.woff2` drag-and-drop, folder import, and Chromium System Font Access. Dropped files live in IndexedDB and survive reloads.
-- **One card per family**: a face carried by two sources (Lora on Google and Fontshare) is listed once, with a source switch; provider category mistakes are corrected (monospace faces are never labelled sans-serif).
-- **Browse**: relevance-ranked name search with the matched run highlighted, filters, favorites, and a note when a search or filter hides part of the favorites list.
-- **Compare**: `Columns · By Style · List` text layouts plus a `Code` comparison, an Add fonts panel with live ghost previews, and inline-editable copy shared across every font and layout.
-- **Code bar**: language, theme, size and leading, plus switches for ligatures, soft **Wrap** (off scrolls the panes sideways, in step with each other, with an edge shadow saying what is cut off) and **Slashed zero** (`font-feature-settings: "zero" 1`; panes say when a face already draws a slashed or dotted zero, or provably has no such feature). The Nerd Font strip is one scrolling row of fixed cells with the codepoint under each glyph, and icons drawn by a fallback font are dimmed.
-- **Shareable comparisons**: the address bar always holds the current view, layout, fonts and copy; opening such a link restores it (fonts this browser cannot load are skipped with a toast), and copying it confirms with a toast or falls back to a selectable field when the clipboard is blocked.
-- **Font details, licence and download**: clicking a font's name (in Browse, every Compare layout, or a Code tab's menu) opens a drawer with a specimen, every weight, the source pages, the licence each source publishes with a plain-language statement and its terms, a copyable `@font-face`/`@import` snippet, and a download — a ready-made zip from Fontsource/Fontshare, or the face files packed in the browser; Nerd Fonts builds link to their release zip. Licence badges are buttons that open the same drawer at its licence section.
-- **Phones and slow loads**: under 40em the view and specimen-mode switchers become native selects and the compare toolbar wraps instead of clipping; Browse keeps a sticky search field and a Filters button, coarse pointers get 44px hit areas and touch wording instead of keyboard hints, and the compare dock tucks away while scrolling down. A specimen waits for its own face behind a shimmer placeholder sized to the specimen, so a card never paints a fallback face first; compare columns share one header height and fold extra tags into a “+N”.
-- **Persistence**: favorites, comparison, text, scale and code settings survive reloads; motion respects `prefers-reduced-motion`.
+Built with [Preact](https://preactjs.com), [Vite](https://vite.dev) and plain CSS.
+Code is highlighted with [Shiki](https://shiki.style), and the interface is set in
+[Geist](https://vercel.com/font).
