@@ -1,11 +1,9 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <img src="assets/logo-light.svg" width="72" height="72" alt="typediff logo: a T, sans on the left half and serif on the right">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logotype-dark.svg">
+    <img src="assets/logotype-light.svg" width="254" height="48" alt="typediff">
   </picture>
 </p>
-
-<h1 align="center">typediff</h1>
 
 <p align="center">
   <strong>Choose a typeface by setting it, not by scrolling past it.</strong><br>
@@ -14,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="https://lmilojevicc.github.io/typediff/"><strong>Open typediff</strong></a> ·
   <a href="#run-it">Run it</a> ·
   <a href="#where-the-fonts-come-from">Font sources</a> ·
   <a href="LICENSES.md">Licences</a>
