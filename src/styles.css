@@ -1390,6 +1390,54 @@ html {
   gap: 16px;
 }
 
+/* First visit: the list lays out and loads its faces unseen, under placeholder cards,
+   then fades in once, so nothing on screen re-sorts or rewraps. */
+.font-list-stage {
+  position: relative;
+}
+
+/* A count or number still loading keeps its width, unseen. */
+.is-pending {
+  visibility: hidden;
+}
+
+.font-list.is-settling {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.font-list {
+  transition: opacity var(--dur-enter) var(--ease-standard);
+}
+
+.font-list-placeholder {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.font-card.font-card--placeholder {
+  content-visibility: visible;
+  box-shadow: var(--shadow-card);
+}
+
+.font-card__placeholder-name {
+  display: block;
+  inline-size: 9rem;
+  block-size: 0.9rem;
+  border-radius: 4px;
+  background-color: currentColor;
+  opacity: 0.12;
+}
+
+.font-card--placeholder .specimen-skeleton {
+  position: static;
+  padding-block: 0.2em;
+}
+
 .font-card {
   padding: 16px 20px;
   border-radius: 14px;

@@ -53,6 +53,8 @@ export function whenNearViewport(el: Element, onNear: () => void): () => void {
 const readyFamilies = new Set<string>();
 const failedFamilies = new Set<string>();
 const READY_TIMEOUT_MS = 3500;
+/* Loads still deciding what their card shows: the first reveal waits for these. */
+const inFlight = new Set<Promise<FontReadyState>>();
 
 /** Synchronous answer for a remount: a face that was ready once is shown immediately. */
 export function knownFontState(font: FontEntry): FontReadyState {
@@ -95,7 +97,10 @@ export async function ensureFontReady(
     window.setTimeout(() => resolve("ready"), READY_TIMEOUT_MS);
   });
 
-  const result = await Promise.race([attempt, timeout]);
+  const race = Promise.race([attempt, timeout]);
+  inFlight.add(race);
+  void race.finally(() => inFlight.delete(race));
+  const result = await race;
   // The race may have been won by the timeout; record the real outcome when it lands.
   void attempt.then((final) => {
     if (final === "failed") failedFamilies.add(font.cssFamily);
@@ -105,6 +110,14 @@ export async function ensureFontReady(
     if (final === "failed" || retried) notify(font.cssFamily);
   });
   return result;
+}
+
+/**
+ * Resolves once no specimen is waiting on its face, including any that start while
+ * waiting. Each load is capped by READY_TIMEOUT_MS, so this always settles.
+ */
+export async function whenFontsSettle(): Promise<void> {
+  while (inFlight.size > 0) await Promise.allSettled(inFlight);
 }
 
 /* A failure can land long after the callers were answered, and a retry clears it from

@@ -36,6 +36,13 @@ function readFiltersOpen(): boolean | null {
   }
 }
 
+/* Stand-ins the width of a count still on its way, so chips do not rewrap on arrival. */
+const PENDING_COUNTS: Partial<Record<string, string>> = {
+  google: "0,000",
+  fontsource: "000",
+  programmingfonts: "000",
+};
+
 interface SidebarProps {
   isMobileViewport: boolean;
   desktopCollapsed: boolean;
@@ -50,6 +57,8 @@ interface SidebarProps {
   favoritesCount: number;
   sourceFilter: SourceFilter;
   onSourceChange: (value: SourceFilter) => void;
+  /** The remote catalogues are still arriving: counts hold their width until known. */
+  catalogPending: boolean;
   googleCount: number;
   fontshareCount: number;
   fontsourceCount: number;
@@ -136,6 +145,7 @@ export function Sidebar({
   favoritesCount,
   sourceFilter,
   onSourceChange,
+  catalogPending,
   googleCount,
   fontshareCount,
   fontsourceCount,
@@ -382,10 +392,17 @@ export function Sidebar({
                     onClick={() => onSourceChange(opt.id)}
                   >
                     {opt.label}
-                    {opt.count > 0 && (
+                    {opt.count > 0 ? (
                       <span className="filter-chip__count tabular">
                         {opt.count.toLocaleString()}
                       </span>
+                    ) : (
+                      catalogPending &&
+                      opt.id in PENDING_COUNTS && (
+                        <span className="filter-chip__count tabular is-pending">
+                          {PENDING_COUNTS[opt.id]}
+                        </span>
+                      )
                     )}
                   </button>
                 ))}
@@ -446,7 +463,13 @@ export function Sidebar({
                 <label htmlFor="group-languages" className="toggle-row__text">
                   Group language versions
                   <span className="toggle-row__hint">
-                    Folds {groupedVariantCount} families like “Noto Sans Arabic”
+                    Folds{" "}
+                    {catalogPending && groupedVariantCount === 0 ? (
+                      <span className="is-pending">000</span>
+                    ) : (
+                      groupedVariantCount
+                    )}{" "}
+                    families like “Noto Sans Arabic”
                     into their parent.
                   </span>
                 </label>

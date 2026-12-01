@@ -93,6 +93,8 @@ import type { ProgrammingFontsData } from "./lib/programmingfonts";
 import { decodeShareState, encodeShareState, resolveShareFonts } from "./lib/urlState";
 import { MOTION } from "./lib/motion";
 import { useFlipList } from "./lib/useFlip";
+import { whenFontsSettle } from "./lib/fontReady";
+import { SpecimenSkeleton } from "./components/SpecimenSkeleton";
 import { runViewTransition, supportsViewTransitions } from "./lib/viewTransition";
 import type {
   CategoryFilter,
@@ -157,6 +159,10 @@ const CODE_FILTER_LABELS: {
   width: { narrow: "Narrow", normal: "Normal width", wide: "Wide" },
 };
 const EMPTY_FONTS: FontEntry[] = [];
+const EMPTY_FAMILIES: FontFamily[] = [];
+/* First visit: the longest the list waits for the catalogue, then for its first faces. */
+const FIRST_REVEAL_CATALOG_MS = 8000;
+const FIRST_REVEAL_FONT_MS = 2000;
 const MOBILE_QUERY = "(max-width: 60em)";
 /* Storage that never answers must not hold the comparison back for good. */
 const RESTORE_TIMEOUT_MS = 4000;
@@ -262,10 +268,13 @@ export function App(): JSX.Element {
   const codeFonts = useMemo(() => getCodeFontsCatalog(), []);
   // Probed once: canvas widths, no permission prompt (unlike "Import system fonts").
   const [systemFonts, setSystemFonts] = useState<FontEntry[]>([]);
+  const [systemProbed, setSystemProbed] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void import("./lib/systemfonts").then((m) => {
-      if (!cancelled) setSystemFonts(m.detectSystemFonts());
+      if (cancelled) return;
+      setSystemFonts(m.detectSystemFonts());
+      setSystemProbed(true);
     });
     return () => {
       cancelled = true;
@@ -1698,8 +1707,39 @@ export function App(): JSX.Element {
   });
   // Filtering used to drop dozens of cards in a single frame, so nothing faded out.
   const getFamilyKey = useCallback((family: FontFamily) => family.key, []);
+  // The first visit used to jump: the catalogue arrives in parts, each re-sorting the
+  // list, and every face rewraps its sample when it lands. So the list waits, hidden
+  // behind placeholder cards, until the catalogue is whole and the first screens of
+  // faces are ready, then appears once. Capped, so a slow source never blanks the page.
+  const catalogSettled =
+    !loadingCatalog && programmingData !== null && systemProbed && !restoringLocal;
+  const [listRevealed, setListRevealed] = useState(false);
+  useEffect(() => {
+    if (listRevealed) return undefined;
+    let done = false;
+    const reveal = (): void => {
+      if (done) return;
+      done = true;
+      setListRevealed(true);
+    };
+    const cap = window.setTimeout(
+      reveal,
+      catalogSettled ? FIRST_REVEAL_FONT_MS : FIRST_REVEAL_CATALOG_MS,
+    );
+    // A beat for the cards to mount and the observer to start their loads.
+    const start = catalogSettled
+      ? window.setTimeout(() => void whenFontsSettle().then(reveal), 120)
+      : undefined;
+    return () => {
+      done = true;
+      window.clearTimeout(cap);
+      window.clearTimeout(start);
+    };
+  }, [catalogSettled, listRevealed]);
+  const listFamilies =
+    catalogSettled || listRevealed ? visibleFamilies : EMPTY_FAMILIES;
   const animatedFamilies = useAnimatedList(
-    visibleFamilies,
+    listFamilies,
     getFamilyKey,
     MOTION.exitUnmount,
   );
@@ -1992,7 +2032,22 @@ export function App(): JSX.Element {
       <>
         {hiddenFavoritesNote}
 
-        <div ref={fontListRef} className="font-list">
+        <div className="font-list-stage">
+        {!listRevealed && (
+          <div className="font-list-placeholder" aria-hidden="true">
+            {[0, 1, 2, 3, 4].map((index) => (
+              <div key={index} className="font-card font-card--placeholder">
+                <span className="font-card__placeholder-name" />
+                <SpecimenSkeleton sizePx={specimen.fontSizePx} />
+              </div>
+            ))}
+          </div>
+        )}
+        <div
+          ref={fontListRef}
+          className={`font-list ${listRevealed ? "" : "is-settling"}`}
+          aria-busy={!listRevealed || undefined}
+        >
           {animatedFamilies.map(({ item: family, exiting }) => {
             const font = activeEntryByFamily.get(family.key) ?? family.defaultEntry;
             return (
@@ -2033,8 +2088,9 @@ export function App(): JSX.Element {
             );
           })}
         </div>
+        </div>
 
-        {visibleLimit < filteredFamilies.length && (
+        {listRevealed && visibleLimit < filteredFamilies.length && (
           <div className="load-more-wrap">
             <button
               type="button"
@@ -2148,6 +2204,7 @@ export function App(): JSX.Element {
         />
 
         <Sidebar
+          catalogPending={!catalogSettled}
           isMobileViewport={isMobileViewport}
           desktopCollapsed={sidebarCollapsed}
           mobileOpen={mobileSidebarOpen}
