@@ -151,3 +151,15 @@ rules and tests).
 Built with [Preact](https://preactjs.com), [Vite](https://vite.dev) and plain CSS.
 Code is highlighted with [Shiki](https://shiki.style), and the interface is set in
 [Geist](https://vercel.com/font).
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md); for anything larger than a small fix, open an issue
+first so we can agree on the approach.
+
+## Licence
+
+typediff is free software under the [GNU General Public License v3.0 or later](LICENSE).
+The fonts it shows are not part of typediff and keep their own licences; see
+[LICENSES.md](LICENSES.md).
