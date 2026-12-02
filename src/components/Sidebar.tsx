@@ -254,6 +254,7 @@ export function Sidebar({
             mode={comparisonMode}
             sampleText={addPanel.sampleText}
             sampleWeight={addPanel.sampleWeight}
+            scaleSlots={scaleSlots}
             codeTags={addPanel.codeTags}
             codeFilters={codeFilters}
             onCodeFiltersChange={onCodeFiltersChange}

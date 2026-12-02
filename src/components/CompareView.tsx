@@ -230,6 +230,9 @@ export function CompareView({
     MOTION.exitUnmount,
     ghost?.id,
   );
+  // List rows keep a preview that was let go mounted for its exit, so it fades and folds
+  // away instead of vanishing; the column list drops it at once (its tray animates).
+  const tableRows = useAnimatedList(shownFonts, getFontKey, MOTION.exitUnmount);
   // The preview is a fixed trailing card in Columns, not a fifth column: a column
   // joining the grid re-flows every track, and the survivors then slid on every hover.
   const realColumns = useMemo(
@@ -487,29 +490,6 @@ export function CompareView({
               <span>Code</span>
             </button>
           </fieldset>
-          {/* Below 40em the four-button switcher cannot fit; one select replaces it. */}
-          <label className="compact-select compare-layout-select">
-            <span className="sr-only">Comparison layout</span>
-            <select
-              value={mode === "code" ? "code" : layout}
-              onChange={(e) => {
-                const next = e.currentTarget.value;
-                if (next === "code") {
-                  onModeChange("code");
-                  return;
-                }
-                if (mode === "code") onModeChange("scale");
-                onLayoutChange(next as ScaleLayout);
-              }}
-            >
-              {layouts.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.label}
-                </option>
-              ))}
-              <option value="code">Code</option>
-            </select>
-          </label>
           {/* After the switcher, which then stays put as the count changes width. */}
           <span className="compare-count tabular">
             {fonts.length} {fonts.length === 1 ? "font" : "fonts"} in comparison
@@ -538,11 +518,12 @@ export function CompareView({
           {fonts.length > 0 && (
             <button
               type="button"
-              className="btn btn--secondary btn--sm btn--icon-left"
+              className="btn btn--secondary btn--sm btn--icon-left compare-copy-btn"
+              aria-label="Copy link"
               onClick={onCopyLink}
             >
               <CopyIcon size={16} />
-              <span>Copy link</span>
+              <span className="compare-copy-btn__label">Copy link</span>
             </button>
           )}
         </div>
@@ -576,7 +557,7 @@ export function CompareView({
       ) : mode !== "scale" ? null : layout === "table" ? (
         <FontTable
           fonts={fonts}
-          rows={animatedColumns}
+          rows={tableRows}
           ghostId={ghost?.id}
           scaleSlots={scaleSlots}
           shownSlots={shownSlots}

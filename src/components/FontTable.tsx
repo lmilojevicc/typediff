@@ -1,8 +1,20 @@
 import type { JSX } from "preact";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "preact/hooks";
 import { pickClosestWeight } from "../lib/bunny";
 import { formatSourceLabel } from "../lib/fontLoader";
-import { ensureFontReady, knownFontState } from "../lib/fontReady";
+import {
+  ensureFacesReady,
+  facesLoaded,
+  knownFontState,
+  type FaceSpec,
+} from "../lib/fontReady";
 import { MOTION } from "../lib/motion";
 import { useFlipList } from "../lib/useFlip";
 import type { AnimatedItem } from "../lib/usePresence";
@@ -153,6 +165,12 @@ export function FontTable({
   // ignored from the first frame and then forgotten. Nothing is written for a preview.
   const previewedRef = useRef<string | undefined>(undefined);
   if (ghostId) previewedRef.current = ghostId;
+  // Every font shown as a preview, so one let go keeps its dashed frame while it folds.
+  const previewsRef = useRef(new Set<string>());
+  if (ghostId) previewsRef.current.add(ghostId);
+  const previews = previewsRef.current;
+  // An adopted preview is an ordinary row now; removing it later is a normal exit.
+  for (const id of inComparison) if (id !== ghostId) previews.delete(id);
   const previewed = previewedRef.current;
   const adoptedId =
     previewed && previewed !== ghostId && inComparison.has(previewed)
@@ -265,7 +283,12 @@ export function FontTable({
   }, []);
 
   // Pin, keep/drop and drags all change the display order; the rows glide either way.
-  useFlipList(gridRef, ".font-table__row", displayRows);
+  useFlipList(gridRef, ".font-table__row", displayRows, undefined, { exitsFold: true });
+  // A row that comes or goes (a preview most of all) grows and folds its height, so the
+  // rows below glide instead of jumping by a whole row.
+  useHeightPresence(gridRef, ".font-table__row", displayRows, {
+    exitMs: MOTION.exit,
+  });
 
   // Faces load as their row nears the viewport, not all 30 up front.
   const [readyIds, setReadyIds] = useState<Set<string>>(
@@ -273,7 +296,23 @@ export function FontTable({
       new Set(fonts.filter((f) => knownFontState(f) !== "loading").map((f) => f.id)),
   );
   const probe = visibleRoles[0]?.slot ?? scaleSlots[0];
-  const probeWeight = probe?.weight ?? 400;
+  // Every weight and style the shown roles set, per font: a row is ready when all of them
+  // are, or a heading loaded first and the body reflowed the row when its face arrived.
+  const facesFor = useCallback(
+    (font: FontEntry): FaceSpec[] => {
+      const canItalic = font.styles.includes("italic");
+      const seen = new Map<string, FaceSpec>();
+      for (const role of visibleRoles) {
+        if (role.cell === "ramp") continue;
+        const weight = pickClosestWeight(font.weights, role.slot.weight);
+        const italic =
+          (overrides[font.id]?.italic ?? role.slot.italic) && canItalic;
+        seen.set(`${weight}${italic ? "i" : ""}`, { weight, italic });
+      }
+      return seen.size > 0 ? [...seen.values()] : [{ weight: 400, italic: false }];
+    },
+    [visibleRoles, overrides],
+  );
   // From the rows, not `fonts`: a preview row loads its face like any other.
   const fontsById = useMemo(
     () => new Map(rows.map((r) => [r.key, r.item])),
@@ -291,8 +330,7 @@ export function FontTable({
           const id = (entry.target as HTMLElement).dataset.fontId;
           const font = id ? fontsById.get(id) : undefined;
           if (!font) continue;
-          const weight = pickClosestWeight(font.weights, probeWeight);
-          void ensureFontReady(font, weight, false, probe?.text ?? "Aa").then(() => {
+          void ensureFacesReady(font, facesFor(font), probe?.text ?? "Aa").then(() => {
             if (!alive) return;
             setReadyIds((prev) => (prev.has(font.id) ? prev : new Set(prev).add(font.id)));
           });
@@ -310,7 +348,7 @@ export function FontTable({
     // readyIds is read once per (re)subscribe; a font turning ready must not rebuild it.
     // displayRows: a row moving between groups is a new node and needs observing again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fontsById, probe, probeWeight, displayRows]);
+  }, [fontsById, probe, facesFor, displayRows]);
 
   const renderSpecimen = (
     font: FontEntry,
@@ -381,10 +419,11 @@ export function FontTable({
   const renderRow = ({ item: font, exiting }: AnimatedItem<FontEntry>): JSX.Element => {
     const mark = markOf(font.id);
     const pinned = font.id === pinnedId;
-    const isGhost = font.id === ghostId;
+    // A preview that was let go keeps its dashed frame while it folds away.
+    const isGhost = font.id === ghostId || (exiting && previews.has(font.id));
     const sortable = !exiting && !pinned && !isGhost;
     const weightCount = font.weights.length;
-    const ready = readyIds.has(font.id) || knownFontState(font) === "ready";
+    const ready = readyIds.has(font.id) || facesLoaded(font, facesFor(font));
     return (
       <li
         key={font.id}

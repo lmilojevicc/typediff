@@ -149,3 +149,43 @@ export function retryFont(
   notify(font.cssFamily);
   return ensureFontReady(font, weight, italic, text);
 }
+
+export interface FaceSpec {
+  weight: number;
+  italic: boolean;
+}
+
+const faceSpec = (font: FontEntry, face: FaceSpec): string =>
+  `${face.italic ? "italic " : ""}${face.weight} 1em ${quoteFamily(font.cssFamily)}`;
+
+/**
+ * Every face a specimen uses is drawable. The family being "ready" only means one face
+ * loaded: a row setting H1 bold and body regular still reflowed when the second arrived.
+ */
+export function facesLoaded(font: FontEntry, faces: FaceSpec[]): boolean {
+  if (font.source === "local" || font.source === "system") return true;
+  // check() answers true for a family whose CSS is not registered yet, so ask first.
+  if (knownFontState(font) !== "ready") return false;
+  return faces.every((face) => document.fonts.check(faceSpec(font, face), "Aa"));
+}
+
+/** Loads every face in `faces`, capped like ensureFontReady so a slow one cannot block. */
+export async function ensureFacesReady(
+  font: FontEntry,
+  faces: FaceSpec[],
+  text: string,
+): Promise<FontReadyState> {
+  const first = faces[0] ?? { weight: 400, italic: false };
+  const state = await ensureFontReady(font, first.weight, first.italic, text);
+  if (state === "failed" || font.source === "local" || font.source === "system") {
+    return state;
+  }
+  const sample = text.slice(0, 120) || "Aa";
+  const all = Promise.all(
+    faces.map((face) => document.fonts.load(faceSpec(font, face), sample)),
+  ).then(() => "ready" as const, () => "ready" as const);
+  const cap = new Promise<FontReadyState>((resolve) => {
+    window.setTimeout(() => resolve("ready"), READY_TIMEOUT_MS);
+  });
+  return Promise.race([all, cap]);
+}

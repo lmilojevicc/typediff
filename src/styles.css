@@ -231,31 +231,9 @@ button {
   justify-content: center;
 }
 
-/* A native select stands in for the button group on a phone; only one of the two is
-   ever on screen, so the hidden copy is display:none (out of the tab order too). */
-.topbar-compact {
+/* The short label is for phones only (see the 40em block). */
+.label-short {
   display: none;
-  align-items: center;
-  gap: 8px;
-  min-inline-size: 0;
-}
-
-.compact-select {
-  display: inline-flex;
-  min-inline-size: 0;
-}
-
-.compact-select select {
-  max-inline-size: 46vw;
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-primary);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1.4;
 }
 
 /* Doubled class: .icon-btn is declared later and used to win, leaving the toggle with
@@ -1768,7 +1746,9 @@ button.badge--license {
 
 .slot-label__btn {
   display: inline-flex;
-  align-items: baseline;
+  /* Centre, not baseline: a touch screen makes the button 44px tall, and the icon
+     (which has no baseline) sat in the middle of that, below the text line. */
+  align-items: center;
   gap: 6px;
   min-inline-size: 0;
   margin: -2px -5px;
@@ -1809,9 +1789,9 @@ button.badge--license {
 }
 
 .slot-label__icon {
-  align-self: center;
+  flex: none;
   color: var(--color-text-muted);
-  opacity: 0.55;
+  opacity: 0.7;
 }
 
 /* The card holding an open settings popover rises above its siblings, or the next
@@ -1947,27 +1927,45 @@ button.badge--license {
   min-inline-size: 0;
 }
 
-.compare-layout-select,
-.view-style-select {
-  display: none;
-}
-
-/* At 390px the four-button layout switcher is wider than the viewport and the toolbar
-   clipped it; below 40em one select replaces it and the groups wrap instead. */
+/* On a phone the layout tabs take the full width, equal parts, labels without icons
+   (four icons and labels are wider than 390px), and the count drops below them. */
 @media (max-width: 40em) {
   .compare-toolbar {
     gap: 10px;
   }
+  .compare-toolbar__left {
+    flex-basis: 100%;
+  }
   .compare-layout-switch,
   .view-style-switch {
+    display: flex;
+    flex: 1 0 100%;
+  }
+  .compare-layout-switch .segmented__btn,
+  .view-style-switch .segmented__btn {
+    flex: 1;
+    justify-content: center;
+    padding-inline: 6px;
+  }
+  .compare-layout-switch .segmented__btn > svg,
+  .view-style-switch .segmented__btn > svg {
     display: none;
   }
-  .compare-layout-select,
-  .view-style-select {
-    display: inline-flex;
+  .label-full {
+    display: none;
+  }
+  .label-short {
+    display: inline;
   }
   .compare-toolbar__right {
     gap: 8px;
+  }
+  /* The Compare tab already carries the count; a row of chrome back for the type. */
+  .compare-count {
+    display: none;
+  }
+  .compare-copy-btn__label {
+    display: none;
   }
 }
 
@@ -2613,6 +2611,37 @@ button.badge--license {
   }
 }
 
+.compare-dock__summary {
+  display: none;
+}
+
+@media (max-width: 40em) {
+  .compare-dock {
+    inset-inline: 12px;
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+    padding: 5px 5px 5px 14px;
+    border-radius: 14px;
+    justify-content: space-between;
+  }
+  .compare-dock .compare-dock__chips {
+    display: none;
+  }
+  .compare-dock .compare-dock__summary {
+    display: block;
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+}
+
 .compare-dock__chips {
   display: flex;
   align-items: center;
@@ -3255,32 +3284,43 @@ button.badge--license {
     padding-inline: 12px;
     flex-wrap: wrap;
   }
-  /* The toggle shares the first row with the brand; the view switches take row two. */
-  .topbar__left {
-    flex: 1;
+  /* One row: menu, mark, the Browse / Compare tabs, theme. The wordmark gives way to
+     the tabs; the mark alone still says where you are. */
+  .topbar {
+    flex-wrap: nowrap;
+    gap: 8px;
   }
-  .topbar__right {
-    order: 1;
+  .topbar__left {
+    flex: none;
+    gap: 4px;
+  }
+  .brand__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .topbar__center {
-    order: 2;
-    flex-basis: 100%;
-    justify-content: flex-start;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    scrollbar-width: none;
+    flex: 1;
+    min-inline-size: 0;
+    justify-content: center;
   }
   .topbar-switches {
+    inline-size: 100%;
+    max-inline-size: 280px;
+  }
+  .topbar-switches .segmented {
+    inline-size: 100%;
+  }
+  .topbar-switches .segmented__btn {
+    flex: 1;
+    justify-content: center;
+    padding-inline: 8px;
+  }
+  .topbar-switches .segmented__btn > svg {
     display: none;
-  }
-  .topbar-compact {
-    display: flex;
-  }
-  .topbar__center::-webkit-scrollbar {
-    display: none;
-  }
-  .topbar__center .segmented {
-    flex: 0 0 auto;
   }
   .main-workspace {
     padding: 14px 12px 96px;
@@ -5799,8 +5839,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   .badge--license,
   .badge--button,
   .badge--more,
-  .dock-chip__remove,
-  .compact-select select {
+  .dock-chip__remove {
     min-height: 44px;
   }
   /* The fold toggle inside a column header is pinned to 22px by a two-class rule, which

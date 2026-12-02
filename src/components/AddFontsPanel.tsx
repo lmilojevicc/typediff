@@ -19,10 +19,15 @@ import { DEFAULT_SAMPLE_TEXT } from "../lib/defaults";
 import { familySourceList, type FontFamily } from "../lib/families";
 import { quoteFamily } from "../lib/family";
 import { formatSourceLabel, loadRemoteFont } from "../lib/fontLoader";
-import { ensureFontReady, knownFontState } from "../lib/fontReady";
+import {
+  ensureFacesReady,
+  ensureFontReady,
+  knownFontState,
+  type FaceSpec,
+} from "../lib/fontReady";
 import { matchName } from "../lib/search";
 import { MOTION } from "../lib/motion";
-import type { ComparisonMode, FontCategory, FontEntry } from "../types";
+import type { ComparisonMode, FontCategory, FontEntry, ScaleSlot } from "../types";
 import { ChevronIcon, CloseIcon, SearchIcon } from "./Icons";
 import { HighlightedName } from "./HighlightedName";
 
@@ -185,6 +190,8 @@ interface AddFontsPanelProps {
   mode: ComparisonMode;
   sampleText: string;
   sampleWeight: number;
+  /** The comparison's text styles: a preview waits for every face they set. */
+  scaleSlots: ScaleSlot[];
   codeTags: Map<string, CodeTags>;
   /** The same Code filters the Browse sidebar drives, so the two panels agree. */
   codeFilters: CodeFilters;
@@ -208,6 +215,7 @@ export function AddFontsPanel({
   mode,
   sampleText,
   sampleWeight,
+  scaleSlots,
   codeTags,
   codeFilters,
   onCodeFiltersChange,
@@ -290,6 +298,12 @@ export function AddFontsPanel({
     previewRef.current = { font: previewFont, onPreview };
   });
   const previewId = previewFont?.id ?? null;
+  // The weights and styles the comparison's roles set, as one key: a text edit in a role
+  // must not restart the preview, a weight change must.
+  const scaleFaceKey = scaleSlots
+    .filter((slot) => slot.kind !== "ramp")
+    .map((slot) => `${slot.weight}${slot.italic ? "i" : ""}`)
+    .join(",");
   useEffect(() => {
     const font = previewRef.current.font;
     if (!font) {
@@ -298,11 +312,21 @@ export function AddFontsPanel({
     }
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      // The previous preview stays up until this face can be painted.
-      void ensureFontReady(
+      // The previous preview stays up until this face can be painted: every face the
+      // comparison will set, or a heading arrives first and the body reflows the row.
+      const canItalic = font.styles.includes("italic");
+      const faces: FaceSpec[] =
+        mode === "sample"
+          ? [{ weight: pickClosestWeight(font.weights, sampleWeight), italic: false }]
+          : mode === "code"
+            ? [{ weight: pickClosestWeight(font.weights, 400), italic: false }]
+            : scaleFaceKey.split(",").filter(Boolean).map((key) => ({
+              weight: pickClosestWeight(font.weights, Number.parseInt(key, 10)),
+              italic: key.endsWith("i") && canItalic,
+            }));
+      void ensureFacesReady(
         font,
-        pickClosestWeight(font.weights, mode === "sample" ? sampleWeight : 400),
-        false,
+        faces,
         mode === "sample" ? sampleText : font.familyName,
       ).then(() => {
         if (!cancelled) previewRef.current.onPreview(font);
@@ -312,7 +336,7 @@ export function AddFontsPanel({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [previewId, mode, sampleWeight, sampleText]);
+  }, [previewId, mode, sampleWeight, sampleText, scaleFaceKey]);
   // Leaving the panel ends the preview rather than stranding it in the comparison.
   const previewCleanupRef = useRef(onPreview);
   useEffect(() => {

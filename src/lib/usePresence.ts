@@ -259,7 +259,9 @@ function useBoxPresence(
         const size = inline
           ? el.getBoundingClientRect().width
           : el.getBoundingClientRect().height;
-        el.style.overflow = "hidden";
+        // clip, not hidden: hidden makes the item a scroll container, and a sticky child
+        // (the List's font name) then jumped down by its sticky offset for the animation.
+        el.style.overflow = "clip";
         // Padding and borders go too (border-box can't shrink below them), and a
         // negative margin takes back the flex gap so nothing is left to snap when the
         // node is removed.
@@ -273,11 +275,15 @@ function useBoxPresence(
         seen.add(key);
         fresh.add(key);
         if (reduced) continue;
+        // A content-visibility:auto item that has not been painted yet measures as its
+        // placeholder size (the List's 260px), so it grew to that and then snapped to its
+        // real height. Render it for the measurement and the growth.
+        el.style.contentVisibility = "visible";
         const size = inline
           ? el.getBoundingClientRect().width
           : el.getBoundingClientRect().height;
         // Only while growing: a permanent clip would cut off the focus ring.
-        el.style.overflow = "hidden";
+        el.style.overflow = "clip";
         const grow = el.animate(
           [
             collapsedFor(el),
@@ -289,6 +295,7 @@ function useBoxPresence(
         );
         const release = (): void => {
           el.style.overflow = "";
+          el.style.contentVisibility = "";
         };
         grow.addEventListener("finish", release);
         grow.addEventListener("cancel", release);

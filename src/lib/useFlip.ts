@@ -48,8 +48,13 @@ export function useFlipList(
       to the baseline too; otherwise scrolling it between two changes made every row
       fly by the scrolled distance, the same bug window coordinates fixed for the page. */
   scrollerRef?: { current: HTMLElement | null },
+  /** Leaving items fold their own size away (useHeightPresence). Once one unmounts the
+      survivors are already in place, and the baseline (taken before the fold moved
+      them) would fly them back by the folded height. */
+  { exitsFold = false }: { exitsFold?: boolean } = {},
 ): void {
   const positionsRef = useRef(new Map<string, Point>());
+  const exitingRef = useRef(new Set<string>());
   const orderRef = useRef("");
 
   // Layout position (what the next change compares against) and the offset a glide
@@ -117,7 +122,13 @@ export function useFlipList(
     }
     const rects = measure(container);
     const previous = positionsRef.current;
+    const previousExiting = exitingRef.current;
     record(rects);
+    exitingRef.current = new Set(
+      Array.from(rects)
+        .filter(([, m]) => m.el.classList.contains("is-exiting"))
+        .map(([id]) => id),
+    );
     // Only a real change in membership or order animates. A re-render with the same list
     // (a keystroke that matches the same fonts) would otherwise "correct" drift from
     // fonts finishing loading above, gliding cards that nobody moved.
@@ -126,6 +137,14 @@ export function useFlipList(
     orderRef.current = order;
     if (!orderChanged) return;
     if (prefersReducedMotion() || performance.now() < suppressUntil) return;
+    if (exitsFold) {
+      const onlyFoldedLeft =
+        Array.from(rects.keys()).every((id) => previous.has(id)) &&
+        Array.from(previous.keys()).every(
+          (id) => rects.has(id) || previousExiting.has(id),
+        );
+      if (onlyFoldedLeft) return;
+    }
 
     const scroll = scrollOffset();
     // Inside a scroll box the visible band is the box, not the window.

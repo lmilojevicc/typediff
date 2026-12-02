@@ -119,7 +119,16 @@ const FAVORITES_KEY = "typediff:favorites-v1";
 const COMPARE_KEY = "typediff:compare-v1";
 const SCALE_KEY = "typediff:scale-slots-v2";
 const SAMPLE_KEY = "typediff:sample-text-v2";
-const SPECIMEN_KEY = "typediff:specimen-v1";
+// v2 is written only once the size or style is changed: v1 was saved on every visit,
+// so it could not tell a choice from the default (and pinned 44px on phones).
+const SPECIMEN_KEY = "typediff:specimen-v2";
+const isPhone = (): boolean => window.matchMedia("(max-width: 40em)").matches;
+/* 44px sets a sample in two or three lines on a laptop and five on a phone. */
+const PHONE_SAMPLE_PX = 30;
+const defaultSpecimen = (): SpecimenSettings =>
+  isPhone()
+    ? { ...DEFAULT_SPECIMEN_SETTINGS, fontSizePx: PHONE_SAMPLE_PX }
+    : DEFAULT_SPECIMEN_SETTINGS;
 const SIDEBAR_KEY = "typediff:sidebar-collapsed-v1";
 const GROUP_LANGUAGES_KEY = "typediff:group-languages-v1";
 const CODE_KEY = "typediff:code-v1";
@@ -188,11 +197,30 @@ function readSavedStringList(key: string, fallback: string[]): string[] {
   }
 }
 
-const freshScaleSlots = (): ScaleSlot[] => DEFAULT_SCALE_SLOTS.map((s) => ({ ...s }));
+/* A phone sets display type smaller: a 44px H1 broke words mid-line at 320px. Only a
+   size still at the shipped default moves; one somebody chose is kept. */
+const PHONE_SLOT_PX: Record<string, number> = { h1: 32, h2: 24 };
+function phoneSizes(slots: ScaleSlot[]): ScaleSlot[] {
+  if (!isPhone()) return slots;
+  return slots.map((slot) => {
+    const phonePx = PHONE_SLOT_PX[slot.id];
+    const shipped = DEFAULT_SCALE_SLOTS.find((d) => d.id === slot.id)?.sizePx;
+    return phonePx && slot.sizePx === shipped ? { ...slot, sizePx: phonePx } : slot;
+  });
+}
 
-const BROWSE_STYLES: Array<{ id: ComparisonMode; label: string; icon: JSX.Element }> = [
+const freshScaleSlots = (): ScaleSlot[] =>
+  phoneSizes(DEFAULT_SCALE_SLOTS.map((s) => ({ ...s })));
+
+const BROWSE_STYLES: Array<{
+  id: ComparisonMode;
+  label: string;
+  /** What a phone's tab shows: the full set of labels is wider than the screen. */
+  short?: string;
+  icon: JSX.Element;
+}> = [
   { id: "sample", label: "Sample", icon: <TypeIcon size={16} /> },
-  { id: "scale", label: "Scale & Paragraphs", icon: <ScaleIcon size={16} /> },
+  { id: "scale", label: "Scale & Paragraphs", short: "Scale", icon: <ScaleIcon size={16} /> },
   { id: "code", label: "Code", icon: <TerminalIcon size={16} /> },
 ];
 
@@ -232,7 +260,7 @@ function readSavedScaleSlots(): ScaleSlot[] {
     for (const slot of saved) {
       if (!merged.some((entry) => entry.id === slot.id)) merged.push(slot);
     }
-    return merged;
+    return phoneSizes(merged);
   } catch {
     return freshScaleSlots();
   }
@@ -328,13 +356,13 @@ export function App(): JSX.Element {
   const [specimen, setSpecimen] = useState(() => {
     try {
       const raw = localStorage.getItem(SPECIMEN_KEY);
-      if (!raw) return DEFAULT_SPECIMEN_SETTINGS;
+      if (!raw) return defaultSpecimen();
       const parsed = JSON.parse(raw) as Partial<SpecimenSettings>;
       return {
         fontSizePx:
           typeof parsed.fontSizePx === "number"
             ? Math.min(160, Math.max(8, parsed.fontSizePx))
-            : DEFAULT_SPECIMEN_SETTINGS.fontSizePx,
+            : defaultSpecimen().fontSizePx,
         lineHeight:
           typeof parsed.lineHeight === "number"
             ? Math.min(3, Math.max(0.8, parsed.lineHeight))
@@ -347,9 +375,11 @@ export function App(): JSX.Element {
         italic: Boolean(parsed.italic),
       };
     } catch {
-      return DEFAULT_SPECIMEN_SETTINGS;
+      return defaultSpecimen();
     }
   });
+  // The first render's value is the default or what was saved: nothing to write yet.
+  const specimenChangedRef = useRef(false);
   const [sampleText, setSampleText] = useState(
     () => localStorage.getItem(SAMPLE_KEY) ?? DEFAULT_SAMPLE_TEXT,
   );
@@ -694,6 +724,10 @@ export function App(): JSX.Element {
   }, [codeSettings]);
 
   useEffect(() => {
+    if (!specimenChangedRef.current) {
+      specimenChangedRef.current = true;
+      return;
+    }
     try {
       localStorage.setItem(SPECIMEN_KEY, JSON.stringify(specimen));
     } catch {
@@ -2158,23 +2192,6 @@ export function App(): JSX.Element {
 
           </div>
 
-          {/* Under 40em the switcher is a native select, like Compare's layouts. */}
-          <div className="topbar-compact">
-            <label className="compact-select">
-              <span className="sr-only">Workspace view</span>
-              <select
-                value={viewMode}
-                onChange={(e) =>
-                  switchViewMode(
-                    e.currentTarget.value === "compare" ? "compare" : "browse",
-                  )
-                }
-              >
-                <option value="browse">Browse</option>
-                <option value="compare">Compare ({compareFonts.length})</option>
-              </select>
-            </label>
-          </div>
         </nav>
 
         <div className="topbar__right">
@@ -2400,25 +2417,17 @@ export function App(): JSX.Element {
                         onClick={() => switchComparisonMode(entry.id)}
                       >
                         {entry.icon}
-                        <span>{entry.label}</span>
+                        {entry.short ? (
+                          <>
+                            <span className="label-full">{entry.label}</span>
+                            <span className="label-short">{entry.short}</span>
+                          </>
+                        ) : (
+                          <span>{entry.label}</span>
+                        )}
                       </button>
                     ))}
                   </fieldset>
-                  <label className="compact-select view-style-select">
-                    <span className="sr-only">Preview style</span>
-                    <select
-                      value={comparisonMode}
-                      onChange={(e) =>
-                        switchComparisonMode(e.currentTarget.value as ComparisonMode)
-                      }
-                    >
-                      {BROWSE_STYLES.map((entry) => (
-                        <option key={entry.id} value={entry.id}>
-                          {entry.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
                   <output className="result-count tabular">
                     {loadingCatalog
                       ? `Loading catalogs… (${filteredFamilies.length.toLocaleString()} ready)`
@@ -2542,6 +2551,10 @@ export function App(): JSX.Element {
           aria-label="Selected fonts for comparison"
           inert={drawerModalActive || !dockActive || dockTucked}
         >
+          {/* A phone has no room for chips: one line of names, and Compare. */}
+          <p className="compare-dock__summary">
+            {compareFonts.map((f) => f.familyName).join(", ")}
+          </p>
           <div ref={dockChipsRef} className="compare-dock__chips">
             {animatedDockFonts.map(({ item: f, exiting }) => (
               <span
