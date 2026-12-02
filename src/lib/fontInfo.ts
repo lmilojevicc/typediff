@@ -280,6 +280,8 @@ export function sourcePageUrl(font: FontEntry): string | null {
     case "programmingfonts":
       return `https://www.programmingfonts.org/#${encodeURIComponent(font.slug)}`;
     case "codefonts":
+    case "collletttivo":
+    case "openfoundry":
       return font.homepage ?? null;
     case "local":
     case "system":
@@ -328,7 +330,9 @@ export function cssSnippet(font: FontEntry): string | null {
     case "fontsource":
       return `@import url("https://cdn.jsdelivr.net/fontsource/css/${encodeURIComponent(font.slug)}@latest/index.css");${usage}`;
     case "programmingfonts":
-    case "codefonts": {
+    case "codefonts":
+    case "collletttivo":
+    case "openfoundry": {
       const files = faceFilesFor(font);
       if (files.length === 0) return null;
       const blocks = files.map((file) => {

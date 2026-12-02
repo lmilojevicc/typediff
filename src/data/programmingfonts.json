@@ -4,6 +4,55 @@
  "fileBase": "https://raw.githubusercontent.com/braver/programmingfonts/145edf578a4ee006fef96e09c6f8670b54e84241/fonts/resources/",
  "fonts": [
   {
+   "id": "oxproto",
+   "name": "0xProto",
+   "author": "Masaaki Morishita",
+   "year": 2023,
+   "added": "2023-08-19",
+   "license": "SIL OFL",
+   "description": "An opinionated font for software engineers, with ligatures that don't deform shape.",
+   "website": "https://github.com/0xType/0xProto",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "oxproto/oxproto.woff2"
+    }
+   ]
+  },
+  {
+   "id": "adwaita-mono",
+   "name": "Adwaita Mono",
+   "author": "GNOME",
+   "year": 2025,
+   "added": "2025-03-23",
+   "license": "SIL OFL",
+   "description": "A tweaked version of Iosevka, made to look similar to Adwaita's proportional font (based on Inter).",
+   "website": "https://gitlab.gnome.org/GNOME/adwaita-fonts",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "adwaita-mono/adwaita-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "adwaita-mono/adwaita-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "adwaita-mono/adwaita-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "adwaita-mono/adwaita-mono-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "agave",
    "name": "Agave",
    "author": "agaric",
@@ -81,6 +130,38 @@
      "weight": 700,
      "style": "normal",
      "file": "annotation-mono/annotation-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "anonymous-pro",
+   "name": "Anonymous Pro",
+   "author": "Mark Simonson",
+   "year": 2009,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "Anonymous Pro is an evolution of the original Anonymous, adding lots of character sets and styles.",
+   "website": "http://www.marksimonson.com/fonts/view/anonymous-pro",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "anonymous-pro/anonymous-pro-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "anonymous-pro/anonymous-pro.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "anonymous-pro/anonymous-pro-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "anonymous-pro/anonymous-pro-bold.woff2"
     }
    ]
   },
@@ -183,6 +264,38 @@
    ]
   },
   {
+   "id": "atkinson-hyperlegible",
+   "name": "Atkinson Hyperlegible Mono",
+   "author": "Braille Institute",
+   "year": 2025,
+   "added": "2025-02-18",
+   "license": "SIL OFL",
+   "description": "At Braille Institute, we’ve created a family of hyperlegible™ fonts designed to improve legibility and readability for individuals with low vision.",
+   "website": "https://www.brailleinstitute.org/freefont/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "atkinson-hyperlegible/atkinson-hyperlegible-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "atkinson-hyperlegible/atkinson-hyperlegible.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "atkinson-hyperlegible/atkinson-hyperlegible-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "atkinson-hyperlegible/atkinson-hyperlegible-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "audio-link",
    "name": "AudioLink Mono",
    "author": "llealloo",
@@ -250,6 +363,70 @@
      "weight": 700,
      "style": "normal",
      "file": "average/average-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "azeret",
+   "name": "Azeret Mono",
+   "author": "Martin Vácha",
+   "year": 2020,
+   "added": "2022-01-12",
+   "license": "SIL OFL",
+   "description": "The story of the typeface began with a draft that was driven by an exploration of OCR fonts, past and futuristic operating systems, various interfaces and the…",
+   "website": "https://github.com/displaay/Azeret",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "azeret/azeret-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "azeret/azeret.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "azeret/azeret-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "azeret/azeret-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "b612-mono",
+   "name": "B612 Mono",
+   "author": "Nicolas Chauveau, Thomas Paillot, Jonathan Favre-Lamarine, Jean-Luc Vinot",
+   "year": 2012,
+   "added": "2019-01-21",
+   "license": "SIL OFL",
+   "description": "B612 is an highly legible open source font family designed and tested to be used on aircraft cockpit screens.",
+   "website": "https://github.com/polarsys/b612",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "b612-mono/b612-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "b612-mono/b612-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "b612-mono/b612-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "b612-mono/b612-mono-bold.woff2"
     }
    ]
   },
@@ -511,6 +688,70 @@
    ]
   },
   {
+   "id": "cascadia-code",
+   "name": "Cascadia Code",
+   "author": "Aaron Bell",
+   "year": 2019,
+   "added": "2019-09-21",
+   "license": "SIL OFL",
+   "description": "This is a fun, new monospaced font that includes programming ligatures and is designed to enhance the modern look and feel of the Windows Terminal.",
+   "website": "https://github.com/microsoft/cascadia-code",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "cascadia-code/cascadia-code-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "cascadia-code/cascadia-code.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "cascadia-code/cascadia-code-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "cascadia-code/cascadia-code-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "chivo",
+   "name": "Chivo Mono",
+   "author": "Héctor Gatti & Omnibus-Type Team",
+   "year": 2022,
+   "added": "2023-09-08",
+   "license": "SIL OFL",
+   "description": "Chivo (‘goat’ in Spanish) is the first Omnibus-Type neo-grotesque typeface family.",
+   "website": "https://www.omnibus-type.com/fonts/chivo/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "chivo/chivo-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "chivo/chivo.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "chivo/chivo-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "chivo/chivo-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "cilantro-code-mono",
    "name": "Cilantro Code Mono",
    "author": "DraftingDreamer",
@@ -550,6 +791,28 @@
    ]
   },
   {
+   "id": "comic-mono",
+   "name": "Comic Mono",
+   "author": "Thai Pangsakulyanont",
+   "year": 2019,
+   "added": "2023-07-03",
+   "license": "MIT",
+   "description": "A legible monospace font… the very typeface you’ve been trained to recognize since childhood. This font is a fork of Shannon Miwa’s Comic Shanns.",
+   "website": "https://dtinth.github.io/comic-mono-font/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "comic-mono/comic-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "comic-mono/comic-mono-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "comic-shanns",
    "name": "Comic Shanns",
    "author": "Shannon Miwa",
@@ -563,6 +826,38 @@
      "weight": 400,
      "style": "normal",
      "file": "comic-shanns/comic-shanns.woff2"
+    }
+   ]
+  },
+  {
+   "id": "commit-mono",
+   "name": "Commit Mono",
+   "author": "Eigil Nikolajsen",
+   "year": 2023,
+   "added": "2023-07-21",
+   "license": "SIL OFL",
+   "description": "Commit Mono is an anonymous and neutral coding font focused on creating a better reading experience.",
+   "website": "https://commitmono.com",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "commit-mono/commit-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "commit-mono/commit-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "commit-mono/commit-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "commit-mono/commit-mono-bold.woff2"
     }
    ]
   },
@@ -621,6 +916,38 @@
    ]
   },
   {
+   "id": "courier-prime",
+   "name": "Courier Prime",
+   "author": "Alan Dague-Greene",
+   "year": 2013,
+   "added": "2017-10-21",
+   "license": "SIL OFL",
+   "description": "We set out to make the best damn Courier ever.",
+   "website": "https://quoteunquoteapps.com/courierprime",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "courier-prime/courier-prime-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "courier-prime/courier-prime.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "courier-prime/courier-prime-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "courier-prime/courier-prime-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "courier-prime-code",
    "name": "Courier Prime Code",
    "author": "Alan Dague-Greene",
@@ -675,6 +1002,38 @@
    ]
   },
   {
+   "id": "cousine",
+   "name": "Cousine",
+   "author": "Steve Matteson",
+   "year": 2010,
+   "added": "bc",
+   "license": "Apache",
+   "description": "An innovative, refreshing sans serif design that is metrically compatible with Courier New.",
+   "website": "http://www.fontsquirrel.com/fonts/cousine",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "cousine/cousine-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "cousine/cousine.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "cousine/cousine-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "cousine/cousine-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "cozette",
    "name": "Cozette",
    "author": "Slavfox",
@@ -688,6 +1047,23 @@
      "weight": 400,
      "style": "normal",
      "file": "cozette/cozette.woff2"
+    }
+   ]
+  },
+  {
+   "id": "cutive",
+   "name": "Cutive Mono",
+   "author": "Vernon Adams",
+   "year": 2012,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "The design of Cutive Mono is based on a number of classic typewriter typefaces, in particular the faces of IBM's Executive, and the older Smith-Premier.",
+   "website": "https://fonts.google.com/specimen/Cutive+Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "cutive/cutive.woff2"
     }
    ]
   },
@@ -759,6 +1135,77 @@
      "weight": 700,
      "style": "normal",
      "file": "dejavu-markup/dejavu-markup-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "dejavu",
+   "name": "DejaVu Mono",
+   "author": "Deja Vu Project",
+   "year": 2004,
+   "added": "bc",
+   "license": "Bitstream Vera",
+   "description": "The DejaVu fonts are a font family based on the Vera Fonts. Its purpose is to provide a wider range of characters while maintaining the original look and feel.",
+   "website": "https://dejavu-fonts.github.io",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "dejavu/dejavu-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "dejavu/dejavu.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "dejavu/dejavu-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "dejavu/dejavu-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "departure-mono",
+   "name": "Departure Mono",
+   "author": "Helena Zhang",
+   "year": 2024,
+   "added": "2024-09-10",
+   "license": "SIL OFL",
+   "description": "A monospaced pixel font inspired by the constraints of early command-line and graphical user interfaces, pixel fonts of the late 90s/early 00s, and sci-fi conc…",
+   "website": "https://departuremono.com/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "departure-mono/departure-mono.woff2"
+    }
+   ]
+  },
+  {
+   "id": "dm-mono",
+   "name": "DM Mono",
+   "author": "Colophon Foundry",
+   "year": 2020,
+   "added": "2021-02-25",
+   "license": "SIL OFL",
+   "description": "DM Mono is a family designed for DeepMind. DM Mono was loosely based off of DM Sans, with a reduction in contrast and less geometric proportions.",
+   "website": "https://fonts.google.com/specimen/DM+Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "dm-mono/dm-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "dm-mono/dm-mono.woff2"
     }
    ]
   },
@@ -1147,6 +1594,50 @@
    ]
   },
   {
+   "id": "firacode",
+   "name": "Fira Code",
+   "author": "Nikita Prokopov",
+   "year": 2014,
+   "added": "2016-05-25",
+   "license": "SIL OFL",
+   "description": "Free monospaced font with programming ligatures.",
+   "website": "https://github.com/tonsky/FiraCode",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "firacode/firacode.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "firacode/firacode-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "fira",
+   "name": "Fira Mono",
+   "author": "Erik Spiekerman",
+   "year": 2013,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "Mozilla's new typeface, used in Firefox OS",
+   "website": "https://github.com/mozilla/Fira",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "fira/fira.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "fira/fira-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "fixedsys",
    "name": "Fixedsys",
    "author": "Travis Owens",
@@ -1177,6 +1668,50 @@
      "weight": 400,
      "style": "normal",
      "file": "fixedsys-ligatures/fixedsys-ligatures.woff2"
+    }
+   ]
+  },
+  {
+   "id": "fragment-mono",
+   "name": "Fragment Mono",
+   "author": "Wei H",
+   "year": 2022,
+   "added": "2023-07-03",
+   "license": "SIL OFL",
+   "description": "Fragment Mono is a monospaced coding version of Helvetica created by modifying and extending Nimbus Sans by URW Design Studio.",
+   "website": "https://github.com/weiweihuanghuang/fragment-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "fragment-mono/fragment-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "fragment-mono/fragment-mono.woff2"
+    }
+   ]
+  },
+  {
+   "id": "geist",
+   "name": "Geist Mono",
+   "author": "Vercel",
+   "year": 2023,
+   "added": "2023-12-03",
+   "license": "SIL OFL",
+   "description": "Geist is designed for legibility and simplicity. It is a modern, geometric typeface that is based on the principles of classic Swiss typography.",
+   "website": "https://vercel.com/font/mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "geist/geist.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "geist/geist-bold.woff2"
     }
    ]
   },
@@ -1335,6 +1870,55 @@
    ]
   },
   {
+   "id": "google-sans-code",
+   "name": "Google Sans Code",
+   "author": "Chris Simpkins",
+   "year": 2025,
+   "added": "2025-07-22",
+   "license": "SIL OFL",
+   "description": "Google Sans Code is a fixed-width font family, designed to bring clarity, readability, and a bit of Google's distinctive brand character to code.",
+   "website": "https://github.com/googlefonts/googlesans-code",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "google-sans-code/google-sans-code-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "google-sans-code/google-sans-code.woff2"
+    }
+   ]
+  },
+  {
+   "id": "hack",
+   "name": "Hack",
+   "author": "Chris Simpkins",
+   "year": 2015,
+   "added": "2015-06-27",
+   "license": "MIT",
+   "description": "Hack is designed to be a workhorse typeface for source code.",
+   "website": "https://github.com/chrissimpkins/Hack",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "hack/hack-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "hack/hack.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "hack/hack-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "hack-ligatured",
    "name": "Hack Ligatured",
    "author": "Gary Lo",
@@ -1453,6 +2037,38 @@
    ]
   },
   {
+   "id": "ia-writer-mono",
+   "name": "iA Writer Mono",
+   "author": "Mike Abbink, Paul van der Laan, Pieter van Rosmalen, Oliver Reichenstein",
+   "year": 2018,
+   "added": "2019-01-26",
+   "license": "SIL OFL",
+   "description": "iA Writer Mono, Duo and Quattro were built upon IBM Plex.",
+   "website": "https://ia.net/topics/a-typographic-christmas",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "ia-writer-mono/ia-writer-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "ia-writer-mono/ia-writer-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "ia-writer-mono/ia-writer-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "ia-writer-mono/ia-writer-mono-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "font3270",
    "name": "IBM 3270",
    "author": "Ricardo Bánffy",
@@ -1565,6 +2181,28 @@
    ]
   },
   {
+   "id": "plex-mono",
+   "name": "IBM Plex Mono",
+   "author": "Mike Abbink, Paul van der Laan, Pieter van Rosmalen",
+   "year": 2017,
+   "added": "2017-10-26",
+   "license": "SIL OFL",
+   "description": "Meet the IBM Plex® typeface, our new corporate typeface family. It’s global, it’s versatile and it’s distinctly IBM.",
+   "website": "https://github.com/IBM/plex",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "plex-mono/plex-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "plex-mono/plex-mono.woff2"
+    }
+   ]
+  },
+  {
    "id": "ibm-vga",
    "name": "IBM VGA 9x16",
    "author": "IBM",
@@ -1578,6 +2216,28 @@
      "weight": 400,
      "style": "normal",
      "file": "ibm-vga/ibm-vga.woff2"
+    }
+   ]
+  },
+  {
+   "id": "inconsolata",
+   "name": "Inconsolata",
+   "author": "Raph Levien",
+   "year": 2001,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "Inconsolata is a monospace font, designed for code listings and the like, in print. First and foremost, it is a humanist sans design.",
+   "website": "https://levien.com/type/myfonts/inconsolata.html",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "inconsolata/inconsolata.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "inconsolata/inconsolata-bold.woff2"
     }
    ]
   },
@@ -1719,6 +2379,65 @@
    ]
   },
   {
+   "id": "intel-one-mono",
+   "name": "Intel One Mono",
+   "author": "Intel Brand Team, VMLY&R, Frere-Jones Type",
+   "year": 2023,
+   "added": "2023-05-15",
+   "license": "SIL OFL",
+   "description": "Identifying the typographically underserved low-vision developer audience, this typeface was designed for maximum legibility to address fatigue and eyestrain a…",
+   "website": "https://github.com/intel/intel-one-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "intel-one-mono/intel-one-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "intel-one-mono/intel-one-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "intel-one-mono/intel-one-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "iosevka",
+   "name": "Iosevka",
+   "author": "Renzhi Li",
+   "year": 2015,
+   "added": "2016-02-03",
+   "license": "SIL OFL",
+   "description": "An open-source, sans-serif + slab-serif, monospace + quasi‑proportional typeface family, designed for writing code, using in terminals, and preparing technical…",
+   "website": "http://be5invis.github.io/Iosevka/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "iosevka/iosevka-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "iosevka/iosevka.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "iosevka/iosevka-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "iosevka/iosevka-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "iosevka-extended",
    "name": "Iosevka Extended",
    "author": "Renzhi Li",
@@ -1815,6 +2534,38 @@
    ]
   },
   {
+   "id": "jetbrainsmono",
+   "name": "JetBrains Mono",
+   "author": "Philipp Nurullin, Konstantin Bulenkov",
+   "year": 2020,
+   "added": "2020-01-15",
+   "license": "SIL OFL",
+   "description": "A typeface made for developers.",
+   "website": "https://www.jetbrains.com/lp/mono/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "jetbrainsmono/jetbrainsmono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "jetbrainsmono/jetbrainsmono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "jetbrainsmono/jetbrainsmono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "jetbrainsmono/jetbrainsmono-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "julia-mono",
    "name": "JuliaMono",
    "author": "cormullion",
@@ -1891,6 +2642,55 @@
    ]
   },
   {
+   "id": "league",
+   "name": "League Mono",
+   "author": "Tyler Finck",
+   "year": 2017,
+   "added": "2017-10-14",
+   "license": "SIL OFL",
+   "description": "League Mono is a mashup of sorts, inspired by some beautiful forms found in both Fira Mono, Libertinus Mono, and Courier(?!).",
+   "website": "https://www.tylerfinck.com/leaguemono/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "league/league.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "league/league-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "lekton",
+   "name": "Lekton",
+   "author": "Accademia di Belle Arti di Urbino",
+   "year": 2008,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "Lekton has been designed at ISIA Urbino, Italy, and is inspired by some of the typefaces used on the Olivetti typewriters.",
+   "website": "http://www.fontsquirrel.com/fonts/lekton",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "lekton/lekton-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "lekton/lekton.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "lekton/lekton-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "liberation",
    "name": "Liberation Mono",
    "author": "Steve Matteson",
@@ -1919,6 +2719,38 @@
      "weight": 700,
      "style": "normal",
      "file": "liberation/liberation-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "lilex",
+   "name": "Lilex",
+   "author": "Mikhael Khrustik",
+   "year": 2019,
+   "added": "2021-03-15",
+   "license": "SIL OFL",
+   "description": "Lilex is the modern programming font containing a set of ligatures for common programming multi-character combinations.",
+   "website": "https://github.com/mishamyrt/Lilex",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "lilex/lilex-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "lilex/lilex.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "lilex/lilex-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "lilex/lilex-bold.woff2"
     }
    ]
   },
@@ -2036,6 +2868,82 @@
    ]
   },
   {
+   "id": "mplus",
+   "name": "M PLUS 1 Code",
+   "author": "Coji Morishita",
+   "year": 2003,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "M PLUS 1/2 are Sans Serif font with 9 weights from Thin to Black, supporting GF Latin Plus glyph set with 5,700+ Kanjis for Japanese.",
+   "website": "https://mplusfonts.github.io",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "mplus/mplus.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "mplus/mplus-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "maple",
+   "name": "Maple Mono",
+   "author": "subframe7536",
+   "year": 2022,
+   "added": "2023-07-22",
+   "license": "SIL OFL",
+   "description": "Open source monospace font with round corner, ligatures and Nerd-Font for IDE and command line.",
+   "website": "https://github.com/subframe7536/maple-font",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "maple/maple-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "maple/maple.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "maple/maple-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "maple/maple-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "martian-mono",
+   "name": "Martian Mono",
+   "author": "Roman Shamin",
+   "year": 2022,
+   "added": "2023-01-27",
+   "license": "SIL OFL",
+   "description": "Martian Mono is a monospaced version of the Martian Grotesk font for code style design.",
+   "website": "https://github.com/evilmartians/mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "martian-mono/martian-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "martian-mono/martian-mono-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "md-io",
    "name": "MD IO",
    "author": "Rutherford Craze",
@@ -2147,6 +3055,166 @@
      "weight": 400,
      "style": "normal",
      "file": "mona-sans-mono/mona-sans-mono.woff2"
+    }
+   ]
+  },
+  {
+   "id": "monaspace-argon",
+   "name": "Monaspace Argon",
+   "author": "Riley Cran & the Lettermatic Team",
+   "year": 2023,
+   "added": "2023-11-18",
+   "license": "SIL OFL",
+   "description": "The Monaspace type system is a monospaced type superfamily with some modern tricks up its sleeve. Argon is the humanist sans version.",
+   "website": "https://monaspace.githubnext.com/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "monaspace-argon/monaspace-argon-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "monaspace-argon/monaspace-argon.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "monaspace-argon/monaspace-argon-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "monaspace-argon/monaspace-argon-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "monaspace-krypton",
+   "name": "Monaspace Krypton",
+   "author": "Riley Cran & the Lettermatic Team",
+   "year": 2023,
+   "added": "2023-11-18",
+   "license": "SIL OFL",
+   "description": "The Monaspace type system is a monospaced type superfamily with some modern tricks up its sleeve. Krypton is the mechanical sans version.",
+   "website": "https://monaspace.githubnext.com/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "monaspace-krypton/monaspace-krypton-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "monaspace-krypton/monaspace-krypton.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "monaspace-krypton/monaspace-krypton-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "monaspace-krypton/monaspace-krypton-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "monaspace-neon",
+   "name": "Monaspace Neon",
+   "author": "Riley Cran & the Lettermatic Team",
+   "year": 2023,
+   "added": "2023-11-18",
+   "license": "SIL OFL",
+   "description": "The Monaspace type system is a monospaced type superfamily with some modern tricks up its sleeve. Neon is the neo-grotesque sans version.",
+   "website": "https://monaspace.githubnext.com/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "monaspace-neon/monaspace-neon-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "monaspace-neon/monaspace-neon.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "monaspace-neon/monaspace-neon-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "monaspace-neon/monaspace-neon-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "monaspace-radon",
+   "name": "Monaspace Radon",
+   "author": "Riley Cran & the Lettermatic Team",
+   "year": 2023,
+   "added": "2023-11-18",
+   "license": "SIL OFL",
+   "description": "The Monaspace type system is a monospaced type superfamily with some modern tricks up its sleeve. Radon is the handwriting version.",
+   "website": "https://monaspace.githubnext.com/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "monaspace-radon/monaspace-radon-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "monaspace-radon/monaspace-radon.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "monaspace-radon/monaspace-radon-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "monaspace-radon/monaspace-radon-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "monaspace-xenon",
+   "name": "Monaspace Xenon",
+   "author": "Riley Cran & the Lettermatic Team",
+   "year": 2023,
+   "added": "2023-11-18",
+   "license": "SIL OFL",
+   "description": "The Monaspace type system is a monospaced type superfamily with some modern tricks up its sleeve. Xenon is the slab serif version",
+   "website": "https://monaspace.githubnext.com/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "monaspace-xenon/monaspace-xenon-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "monaspace-xenon/monaspace-xenon.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "monaspace-xenon/monaspace-xenon-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "monaspace-xenon/monaspace-xenon-bold.woff2"
     }
    ]
   },
@@ -2271,6 +3339,38 @@
    ]
   },
   {
+   "id": "mononoki",
+   "name": "mononoki",
+   "author": "Matthias Tellen",
+   "year": 2013,
+   "added": "2016-04-18",
+   "license": "SIL OFL",
+   "description": "A font for programming and code review",
+   "website": "https://github.com/madmalik/mononoki",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "mononoki/mononoki-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "mononoki/mononoki.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "mononoki/mononoki-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "mononoki/mononoki-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "myna",
    "name": "Myna",
    "author": "Sayyad Irfan Ali",
@@ -2299,6 +3399,28 @@
      "weight": 700,
      "style": "normal",
      "file": "myna/myna-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "nanum-gothic-coding",
+   "name": "Nanum Gothic Coding",
+   "author": "Dokyung Lee, Minjae Kang, Sang-a Kim",
+   "year": 2009,
+   "added": "2019-01-23",
+   "license": "SIL OFL",
+   "description": "나눔고딕코딩체는 지난 2008년 10월 9일 발표된 나눔고딕을 바탕으로 개발자들의 코딩 환경에 최적화시킨 글꼴입니다.",
+   "website": "https://github.com/naver/nanumfont",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "nanum-gothic-coding/nanum-gothic-coding.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "nanum-gothic-coding/nanum-gothic-coding-bold.woff2"
     }
    ]
   },
@@ -2421,6 +3543,40 @@
    ]
   },
   {
+   "id": "noto",
+   "name": "Noto Sans Mono",
+   "author": "Steve Matteson",
+   "year": 2012,
+   "added": "2017-06-27",
+   "license": "SIL OFL",
+   "description": "Noto is a collection of high-quality fonts in more than 1,000 languages and over 150 writing systems.",
+   "website": "https://www.google.com/get/noto/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "noto/noto.woff2"
+    }
+   ]
+  },
+  {
+   "id": "nova",
+   "name": "Nova Mono",
+   "author": "Wojciech Kalinowski",
+   "year": 2010,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "Initially the font contained only capitals and digits and existed only on paper and stone inscriptions.",
+   "website": "https://fonts.google.com/specimen/Nova+Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "nova/nova.woff2"
+    }
+   ]
+  },
+  {
    "id": "office-code-pro",
    "name": "Office Code Pro",
    "author": "Nathan Rutzky & Paul D. Hunt",
@@ -2487,6 +3643,45 @@
    ]
   },
   {
+   "id": "overpass",
+   "name": "Overpass Mono",
+   "author": "Delve Withrington, Dave Bailey",
+   "year": 2015,
+   "added": "2017-01-06",
+   "license": "SIL OFL",
+   "description": "An open source font family inspired by Highway Gothic.",
+   "website": "http://overpassfont.org",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "overpass/overpass.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "overpass/overpass-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "oxygen",
+   "name": "Oxygen Mono",
+   "author": "Vernon Adams",
+   "year": 2012,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "Oxygen was created to work well in KDE, and this mono variation is a great choice for programmers on Linux.",
+   "website": "https://fonts.google.com/specimen/Oxygen+Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "oxygen/oxygen.woff2"
+    }
+   ]
+  },
+  {
    "id": "paper",
    "name": "Paper Mono",
    "author": "Guido Ferreyra, Javier Quintana Godoy",
@@ -2500,6 +3695,22 @@
      "weight": 400,
      "style": "normal",
      "file": "paper/paper.woff2"
+    }
+   ]
+  },
+  {
+   "id": "press-start-2p",
+   "name": "Press Start 2P",
+   "author": "Cody Boisclair",
+   "year": 2012,
+   "added": "2017-07-28",
+   "description": "",
+   "website": "https://github.com/codeman38/PressStart2P",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "press-start-2p/press-start-2p.woff2"
     }
    ]
   },
@@ -2587,6 +3798,28 @@
    ]
   },
   {
+   "id": "pt",
+   "name": "PT Mono",
+   "author": "Alexandra Korolkova, Isabella Chaeva",
+   "year": 2011,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "PT Mono was developed for the special needs -- for use in forms, tables, work sheets etc.",
+   "website": "https://www.paratype.com/fonts/pt/pt-mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "pt/pt.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "pt/pt-bold.woff2"
+    }
+   ]
+  },
+  {
    "id": "quinze",
    "name": "Quinze",
    "author": "James Kilfiger",
@@ -2600,6 +3833,92 @@
      "weight": 400,
      "style": "normal",
      "file": "quinze/quinze.woff2"
+    }
+   ]
+  },
+  {
+   "id": "recursive-mono-linear",
+   "name": "Recursive",
+   "author": "Arrow Type",
+   "year": 2018,
+   "added": "2020-04-12",
+   "license": "SIL OFL",
+   "description": "Built to maximize versatility, control, and performance, Recursive is a five-axis variable font.",
+   "website": "https://www.recursive.design",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "recursive-mono-linear/recursive-mono-linear-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "recursive-mono-linear/recursive-mono-linear.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "recursive-mono-linear/recursive-mono-linear-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "recursive-mono-linear/recursive-mono-linear-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "redhat",
+   "name": "Red Hat Mono",
+   "author": "Jeremy Mickel",
+   "year": 2019,
+   "added": "2022-01-12",
+   "license": "SIL OFL",
+   "description": "In our font family, each character is made up of perfect circles and straight, even lines.",
+   "website": "https://www.redhat.com/en/about/brand/standards/typography",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "redhat/redhat-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "redhat/redhat.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "redhat/redhat-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "redhat/redhat-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "reddit-sans",
+   "name": "Reddit Mono",
+   "author": "Stephen Hutchings",
+   "year": 2020,
+   "added": "2023-10-23",
+   "license": "SIL OFL",
+   "description": "Reddit Sans is built for the Internet, with clear, understandable letterforms that still maintain some of the warm eclectic nature of online discourse.",
+   "website": "https://redditsans.s-ings.com",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "reddit-sans/reddit-sans.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "reddit-sans/reddit-sans-bold.woff2"
     }
    ]
   },
@@ -2632,6 +3951,38 @@
      "weight": 700,
      "style": "normal",
      "file": "ricty-diminished/ricty-diminished-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "roboto",
+   "name": "Roboto Mono",
+   "author": "Christian Robertson",
+   "year": 2015,
+   "added": "2015-06-27",
+   "license": "Apache",
+   "description": "Roboto Mono is a monospaced member of the Roboto family. It was designed by Christian Robertson and released as open-source through Google Fonts",
+   "website": "https://fonts.google.com/specimen/Roboto+Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "roboto/roboto-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "roboto/roboto.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "roboto/roboto-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "roboto/roboto-bold.woff2"
     }
    ]
   },
@@ -2793,6 +4144,23 @@
    ]
   },
   {
+   "id": "share-tech",
+   "name": "Share Tech Mono",
+   "author": "Ralph Oliver du Carrois",
+   "year": 2012,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "Share Tech Mono is a monospaced sans serif, based on the Share family. There is also Share Tech , a proportionally spaced version.",
+   "website": "https://fonts.google.com/specimen/Share+Tech+Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "share-tech/share-tech.woff2"
+    }
+   ]
+  },
+  {
    "id": "sinclair-ql",
    "name": "Sinclair QL",
    "author": "Damien Guard",
@@ -2857,6 +4225,124 @@
      "weight": 400,
      "style": "normal",
      "file": "sligoil/sligoil.woff2"
+    }
+   ]
+  },
+  {
+   "id": "sometype-mono",
+   "name": "Sometype Mono",
+   "author": "Ryoichi Tsunekawa",
+   "year": 2018,
+   "added": "2019-05-25",
+   "license": "SIL OFL",
+   "description": "Sometype Mono is a monospaced font family for coding and tabular layout. Consists of 6 styles so far.",
+   "website": "http://monospacedfont.com/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "sometype-mono/sometype-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "sometype-mono/sometype-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "sometype-mono/sometype-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "sometype-mono/sometype-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "sono",
+   "name": "Sono",
+   "author": "Tyler Finck",
+   "year": 2020,
+   "added": "2023-11-18",
+   "license": "SIL OFL",
+   "description": "A soft monospace or proportional typeface.",
+   "website": "https://etceteratype.co/pages/sono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "sono/sono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "sono/sono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "source-code-pro",
+   "name": "Source Code Pro",
+   "author": "Paul D. Hunt, Teo Tuominen",
+   "year": 2012,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "Source Code Pro is a set of OpenType fonts that have been designed to work well in user interface (UI) environments.",
+   "website": "https://github.com/adobe-fonts/source-code-pro",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "source-code-pro/source-code-pro-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "source-code-pro/source-code-pro.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "source-code-pro/source-code-pro-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "source-code-pro/source-code-pro-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "space",
+   "name": "Space Mono",
+   "author": "Colophon Foundry / Benjamin Critton",
+   "year": 2016,
+   "added": "2017-01-06",
+   "license": "SIL OFL",
+   "description": "Commissioned for the 2016 update of Google Fonts. The evergreen touchstone for Space Mono is Aldo Novarese’s Microgramma, 1952 (and later Eurostile, 1962).",
+   "website": "https://fonts.google.com/specimen/Space+Mono",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "space/space-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "space/space.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "space/space-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "space/space-bold.woff2"
     }
    ]
   },
@@ -3111,6 +4597,55 @@
    ]
   },
   {
+   "id": "ubuntu",
+   "name": "Ubuntu Mono",
+   "author": "Dalton Maag Ltd",
+   "year": 2010,
+   "added": "bc",
+   "license": "Ubuntu Font Licence",
+   "description": "The way typography is used says as much about our brand as the words themselves. The Ubuntu typeface has been specially created to complement the Ubuntu tone o…",
+   "website": "http://font.ubuntu.com",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "ubuntu/ubuntu-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "ubuntu/ubuntu.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "ubuntu/ubuntu-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "ubuntu/ubuntu-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "unifontex",
+   "name": "UnifontEX",
+   "author": "stgiga",
+   "year": 2023,
+   "added": "2023-09-17",
+   "license": "GNU GPL",
+   "description": "An extended fork of GNU Unifont with a focus on high compatibility.",
+   "website": "https://github.com/stgiga/UnifontEX",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "unifontex/unifontex.woff2"
+    }
+   ]
+  },
+  {
    "id": "verily",
    "name": "Verily Serif Mono",
    "author": "Stephen G. Hartke",
@@ -3124,6 +4659,55 @@
      "weight": 400,
      "style": "normal",
      "file": "verily/verily.woff2"
+    }
+   ]
+  },
+  {
+   "id": "victor-mono",
+   "name": "Victor Mono",
+   "author": "Rune Bjørnerås",
+   "year": 2019,
+   "added": "2019-06-06",
+   "license": "MIT",
+   "description": "Victor Mono is a programming font with semi-connected cursive italics and some symbol ligatures",
+   "website": "https://rubjo.github.io/victor-mono/",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "italic",
+     "file": "victor-mono/victor-mono-italic.woff2"
+    },
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "victor-mono/victor-mono.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "italic",
+     "file": "victor-mono/victor-mono-bold-italic.woff2"
+    },
+    {
+     "weight": 700,
+     "style": "normal",
+     "file": "victor-mono/victor-mono-bold.woff2"
+    }
+   ]
+  },
+  {
+   "id": "vt323",
+   "name": "VT323",
+   "author": "Peter Hull",
+   "year": 2014,
+   "added": "bc",
+   "license": "SIL OFL",
+   "description": "This font was created from the glyphs of the DEC VT320 text terminal.",
+   "website": "https://fedoraproject.org/wiki/VT323_Fonts",
+   "faces": [
+    {
+     "weight": 400,
+     "style": "normal",
+     "file": "vt323/vt323.woff2"
     }
    ]
   },

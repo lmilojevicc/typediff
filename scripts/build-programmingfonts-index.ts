@@ -2,11 +2,10 @@
  * Regenerates src/data/programmingfonts.json from programmingfonts.org
  * (github.com/braver/programmingfonts, MIT) at a pinned commit.
  *
- * - fonts: the families to add as the "Programming Fonts" source, with their faces
- *   as paths under fileBase (raw.githubusercontent.com at the pinned commit). A
- *   family Google Fonts, Fontsource, Fontshare or the Code fonts source already carries
- *   is left out: it keeps that source (better hosting, more weights) and only takes the
- *   tags below.
+ * - fonts: every family on the site with files, as the "Programming Fonts" source, its
+ *   faces as paths under fileBase (raw.githubusercontent.com at the pinned commit). A
+ *   family another source also carries is listed too: the app folds them into one card,
+ *   which opens on the better-hosted source, and the source filter shows this copy.
  * - tags: style, zero, rendering and ligatures for every family on the site, keyed by
  *   matching name (lowercase alnum), so the copies from other sources are tagged too.
  * - widths: the advance of "0" in em for every monospace family we can reach (the site's
@@ -17,8 +16,6 @@
  */
 import { writeFileSync } from "node:fs";
 import { brotliDecompressSync, inflateSync } from "node:zlib";
-import rawCodeFonts from "../src/data/codefonts.json";
-import rawFontshare from "../src/data/fontshare.json";
 
 const REPO = "braver/programmingfonts";
 const BRANCH = "gh-pages";
@@ -298,11 +295,6 @@ interface FontsourceItem {
   defSubset?: string;
 }
 const fontsource = await getJson<FontsourceItem[]>("https://api.fontsource.org/v1/fonts");
-const elsewhere = new Set<string>([
-  ...fontsource.map((f) => matchName(f.family)),
-  ...(rawCodeFonts as Array<{ name: string }>).map((f) => matchName(f.name)),
-  ...(rawFontshare as Array<{ name: string }>).map((f) => matchName(f.name)),
-]);
 
 /* ---------- Output ---------- */
 
@@ -326,8 +318,9 @@ for (const [id, font] of Object.entries(site)) {
   );
   const regular = faces.find((f) => f.weight === 400 && f.style === "normal") ?? faces[0];
   if (regular) toMeasure.push({ key, url: fileBase + regular.file });
-  // No files (MonoLisa is commercial) or already in a better-hosted source.
-  if (faces.length === 0 || elsewhere.has(key)) continue;
+  // No files: MonoLisa is commercial. A family another source also carries is still
+  // listed; the app folds it into that family's card as one more source.
+  if (faces.length === 0) continue;
   const description = (font.description ?? "").replace(/\s+/g, " ").trim();
   fonts.push({
     id,
@@ -383,6 +376,6 @@ writeFileSync(
   )}\n`,
 );
 process.stdout.write(
-  `wrote ${fonts.length} families (${Object.keys(site).length - fonts.length} left to other sources or without files), ` +
+  `wrote ${fonts.length} families (${Object.keys(site).length - fonts.length} without files), ` +
     `${Object.keys(tags).length} tag sets, ${Object.keys(widths).length} widths (${failed} unmeasured) to ${OUT.pathname}\n`,
 );

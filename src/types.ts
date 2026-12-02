@@ -7,6 +7,8 @@ type FontSource =
   | "fontsource"
   | "programmingfonts"
   | "codefonts"
+  | "collletttivo"
+  | "openfoundry"
   | "system"
   | "local";
 

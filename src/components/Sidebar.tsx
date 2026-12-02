@@ -64,6 +64,8 @@ interface SidebarProps {
   fontsourceCount: number;
   programmingfontsCount: number;
   codefontsCount: number;
+  collletttivoCount: number;
+  openfoundryCount: number;
   systemCount: number;
   localCount: number;
   categoryFilter: CategoryFilter;
@@ -151,6 +153,8 @@ export function Sidebar({
   fontsourceCount,
   programmingfontsCount,
   codefontsCount,
+  collletttivoCount,
+  openfoundryCount,
   systemCount,
   localCount,
   categoryFilter,
@@ -381,8 +385,18 @@ export function Sidebar({
                       count: programmingfontsCount,
                     },
                     { id: "codefonts", label: "Code fonts", count: codefontsCount },
-                    { id: "system", label: "On this device", count: systemCount },
-                    { id: "local", label: "Local", count: localCount },
+                    {
+                      id: "collletttivo",
+                      label: "Collletttivo",
+                      count: collletttivoCount,
+                    },
+                    {
+                      id: "openfoundry",
+                      label: "Open Foundry",
+                      count: openfoundryCount,
+                    },
+                    { id: "system", label: "System", count: systemCount },
+                    { id: "local", label: "Uploaded", count: localCount },
                   ] as const
                 ).map((opt) => (
                   <button

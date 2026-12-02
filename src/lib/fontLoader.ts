@@ -3,6 +3,7 @@ import { loadGoogleFont } from "./bunny";
 import { loadFontshareFont } from "./fontshare";
 import { loadFontsourceFont } from "./fontsource";
 import { loadCodeFont } from "./codefonts";
+import { loadCollletttivoFont, loadOpenFoundryFont } from "./foundries";
 
 export function loadRemoteFont(font: FontEntry): Promise<void> {
   if (font.source === "google") return loadGoogleFont(font);
@@ -13,6 +14,8 @@ export function loadRemoteFont(font: FontEntry): Promise<void> {
     return import("./programmingfonts").then((m) => m.loadProgrammingFont(font));
   }
   if (font.source === "codefonts") return loadCodeFont(font);
+  if (font.source === "collletttivo") return loadCollletttivoFont(font);
+  if (font.source === "openfoundry") return loadOpenFoundryFont(font);
   return Promise.resolve();
 }
 
@@ -28,10 +31,14 @@ export function formatSourceLabel(font: FontEntry): string {
       return "Programming Fonts";
     case "codefonts":
       return "Code fonts";
+    case "collletttivo":
+      return "Collletttivo";
+    case "openfoundry":
+      return "Open Foundry";
     case "system":
-      return "On this device";
+      return "System";
     case "local":
-      return font.localOrigin === "system" ? "System" : "Local";
+      return font.localOrigin === "system" ? "System" : "Uploaded";
     default: {
       // Exhaustive over FontSource; the assignment fails to compile if a source is added.
       const unreachable: never = font.source;

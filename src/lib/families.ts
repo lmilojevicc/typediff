@@ -12,6 +12,8 @@ const HOSTED: ReadonlySet<FontEntry["source"]> = new Set([
   "fontshare",
   "programmingfonts",
   "codefonts",
+  "collletttivo",
+  "openfoundry",
 ]);
 
 /** Which source a family opens on when nothing else is asked for. */
@@ -21,8 +23,10 @@ const SOURCE_RANK: Record<FontEntry["source"], number> = {
   fontshare: 2,
   programmingfonts: 3,
   codefonts: 4,
-  system: 5,
-  local: 6,
+  collletttivo: 5,
+  openfoundry: 6,
+  system: 7,
+  local: 8,
 };
 
 export interface FontFamily {
@@ -139,6 +143,15 @@ export function oneVariantPerFamily(
   return next.length === ids.length ? ids : next;
 }
 
+/**
+ * The source filter a font answers to. Fonts imported through the browser's font access
+ * are stored with the uploads, but to the person filtering they are installed fonts, so
+ * "System" finds them and "Uploaded" holds only the files they dropped in.
+ */
+export function filterSource(font: FontEntry): FontEntry["source"] {
+  return font.source === "local" && font.localOrigin === "system" ? "system" : font.source;
+}
+
 /** The variant a card shows: the active source filter first, then the operator's pick. */
 export function pickFamilyEntry(
   family: FontFamily,
@@ -163,8 +176,10 @@ const SHORT_SOURCE: Record<FontEntry["source"], string> = {
   fontsource: "Fontsource",
   programmingfonts: "Programming",
   codefonts: "Code",
-  system: "Device",
-  local: "Local",
+  collletttivo: "Collletttivo",
+  openfoundry: "Open Foundry",
+  system: "System",
+  local: "Uploaded",
 };
 
 export function shortSourceLabel(source: FontEntry["source"]): string {

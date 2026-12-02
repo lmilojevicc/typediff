@@ -1,0 +1,1229 @@
+[
+  {
+    "slug": "aileron",
+    "name": "Aileron",
+    "category": "sans-serif",
+    "license": "CC0-1.0",
+    "homepage": "https://www.open-foundry.com/fonts/aileron",
+    "designers": [
+      "Sori Sagano"
+    ],
+    "faces": [
+      {
+        "weight": 100,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-ultralight-italic.woff2"
+      },
+      {
+        "weight": 100,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-ultralight.woff2"
+      },
+      {
+        "weight": 200,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-thin-italic.woff2"
+      },
+      {
+        "weight": 200,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-thin.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-light-italic.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-light.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-regular.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-semibold-italic.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-semibold.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-bold.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-heavy-italic.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-black-italic.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-heavy.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/aileron/aileron-black.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "archivo",
+    "name": "Archivo",
+    "category": "sans-serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/archivo",
+    "designers": [
+      "Hector Gatti"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/archivo/archivo-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/archivo/archivo-regular.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/archivo/archivo-medium-italic.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/archivo/archivo-medium.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/archivo/archivo-semibold-italic.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/archivo/archivo-semibold.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/archivo/archivo-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/archivo/archivo-bold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "bagnard",
+    "name": "Bagnard",
+    "category": "serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/bagnard",
+    "designers": [
+      "Sebastien Sanfilippo"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/bagnard/bagnard.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "bluu-next",
+    "name": "Bluu Next",
+    "category": "serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/bluu-next",
+    "designers": [
+      "Jean-Baptiste Morizot"
+    ],
+    "faces": [
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/bluu-next/bluu-next-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/bluu-next/bluu-next-bold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "cooper-hewitt",
+    "name": "Cooper Hewitt",
+    "category": "sans-serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/cooper-hewitt",
+    "designers": [
+      "Chester Jenkins"
+    ],
+    "faces": [
+      {
+        "weight": 100,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-thin-italic.woff2"
+      },
+      {
+        "weight": 100,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-thin.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-light-italic.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-light.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-book-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-book.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-medium-italic.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-medium.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-semibold-italic.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-semibold.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-bold.woff2"
+      },
+      {
+        "weight": 800,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-heavy-italic.woff2"
+      },
+      {
+        "weight": 800,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/cooper-hewitt/cooper-hewitt-heavy.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "cotham-sans",
+    "name": "Cotham Sans",
+    "category": "sans-serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/cotham-sans",
+    "designers": [
+      "Sebastien Sanfilippo"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/cotham-sans/cotham-sans.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "eb-garamond",
+    "name": "EB Garamond",
+    "category": "serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/eb-garamond",
+    "designers": [
+      "Georg Duffner"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/eb-garamond/eb-garamond-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/eb-garamond/eb-garamond-regular.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/eb-garamond/eb-garamond-medium-italic.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/eb-garamond/eb-garamond-medium.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/eb-garamond/eb-garamond-semibold-italic.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/eb-garamond/eb-garamond-semibold.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/eb-garamond/eb-garamond-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/eb-garamond/eb-garamond-bold.woff2"
+      },
+      {
+        "weight": 800,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/eb-garamond/eb-garamond-extrabold-italic.woff2"
+      },
+      {
+        "weight": 800,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/eb-garamond/eb-garamond-extrabold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "gap-sans",
+    "name": "Gap Sans",
+    "category": "display",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/gap-sans",
+    "designers": [
+      "Alexandre Liziard",
+      "Étienne Ozeray"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/gap-sans/gap-sans.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/gap-sans/gap-sans-bold.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/gap-sans/gap-sans-black.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "inter",
+    "name": "Inter",
+    "category": "sans-serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/inter",
+    "designers": [
+      "Rasmus Andersson"
+    ],
+    "faces": [
+      {
+        "weight": 100,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/inter/inter-thin-italic.woff2"
+      },
+      {
+        "weight": 100,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/inter/inter-thin.woff2"
+      },
+      {
+        "weight": 200,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/inter/inter-extralight-italic.woff2"
+      },
+      {
+        "weight": 200,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/inter/inter-extralight.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/inter/inter-light-italic.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/inter/inter-light.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/inter/inter-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/inter/inter-regular.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/inter/inter-medium-italic.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/inter/inter-medium.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/inter/inter-semibold-italic.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/inter/inter-semibold.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/inter/inter-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/inter/inter-bold.woff2"
+      },
+      {
+        "weight": 800,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/inter/inter-extrabold-italic.woff2"
+      },
+      {
+        "weight": 800,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/inter/inter-extrabold.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/inter/inter-black-italic.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/inter/inter-black.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "junicode",
+    "name": "Junicode",
+    "category": "serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/junicode",
+    "designers": [
+      "Peter Baker"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/junicode/junicode-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/junicode/junicode.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/junicode/junicode-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/junicode/junicode-bold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "league-gothic",
+    "name": "League Gothic",
+    "category": "sans-serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/league-gothic",
+    "designers": [
+      "Tyler Finck",
+      "Caroline Hadilaksono",
+      "Micah Rich"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/league-gothic/league-gothic-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/league-gothic/league-gothic-condensed-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/league-gothic/league-gothic-regular.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/league-gothic/league-gothic-condensed.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "liberation-sans",
+    "name": "Liberation Sans",
+    "category": "sans-serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/liberation-sans",
+    "designers": [
+      "Steve Matteson"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/liberation-sans/liberation-sans-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/liberation-sans/liberation-sans.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/liberation-sans/liberation-sans-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/liberation-sans/liberation-sans-bold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "libre-baskerville",
+    "name": "Libre Baskerville",
+    "category": "serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/libre-baskerville",
+    "designers": [
+      "Pablo Impallari",
+      "Rodrigo Fuenzalida"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/libre-baskerville/libre-baskerville-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/libre-baskerville/libre-baskerville-regular.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/libre-baskerville/libre-baskerville-bold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "mplus-mtype-1",
+    "name": "M+ M Type-1",
+    "category": "monospace",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/mplus-mtype-1",
+    "designers": [
+      "Coji Morishita"
+    ],
+    "faces": [
+      {
+        "weight": 100,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/mplus-mtype-1/mplus-mtype-1-thin.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/mplus-mtype-1/mplus-mtype-1-light.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/mplus-mtype-1/mplus-mtype-1-regular.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/mplus-mtype-1/mplus-mtype-1-medium.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/mplus-mtype-1/mplus-mtype-1-bold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "nimbus-sans-l",
+    "name": "Nimbus Sans L",
+    "category": "sans-serif",
+    "license": "GPL-3.0",
+    "homepage": "https://www.open-foundry.com/fonts/nimbus-sans-l",
+    "designers": [
+      "URW Type Foundry"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/nimbus-sans-l/nimbus-sans-l-regular-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/nimbus-sans-l/nimbus-sans-l-regular.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/nimbus-sans-l/nimbus-sans-l-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/nimbus-sans-l/nimbus-sans-l-bold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "office-code-pro",
+    "name": "Office Code Pro",
+    "category": "monospace",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/office-code-pro",
+    "designers": [
+      "Nathan Rutzky"
+    ],
+    "faces": [
+      {
+        "weight": 300,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/office-code-pro/office-code-pro-light-italic.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/office-code-pro/office-code-pro-light.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/office-code-pro/office-code-pro-regular-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/office-code-pro/office-code-pro-regular.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/office-code-pro/office-code-pro-medium-italic.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/office-code-pro/office-code-pro-medium.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/office-code-pro/office-code-pro-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/office-code-pro/office-code-pro-bold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "ostrich-sans",
+    "name": "Ostrich Sans",
+    "category": "display",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/ostrich-sans",
+    "designers": [
+      "Tyler Finck"
+    ],
+    "faces": [
+      {
+        "weight": 300,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/ostrich-sans/ostrich-sans-light.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/ostrich-sans/ostrich-sans-medium.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/ostrich-sans/ostrich-sans-bold.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/ostrich-sans/ostrich-sans-black.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/ostrich-sans/ostrich-sans-heavy.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "oswald",
+    "name": "Oswald",
+    "category": "sans-serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/oswald",
+    "designers": [
+      "Vernon Adams",
+      "Cyreal",
+      "Kalapi Gajjar"
+    ],
+    "faces": [
+      {
+        "weight": 200,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/oswald/oswald-extralight.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/oswald/oswald-light.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/oswald/oswald-regular.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/oswald/oswald-medium.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/oswald/oswald-semibold.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/oswald/oswald-bold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "poppins",
+    "name": "Poppins",
+    "category": "sans-serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/poppins",
+    "designers": [
+      "Jonny Pinhorn",
+      "ITF"
+    ],
+    "faces": [
+      {
+        "weight": 100,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-thin-italic.woff2"
+      },
+      {
+        "weight": 100,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-thin.woff2"
+      },
+      {
+        "weight": 200,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-extralight-italic.woff2"
+      },
+      {
+        "weight": 200,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-extralight.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-light-italic.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-light.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-regular.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-medium-italic.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-medium.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-semibold-italic.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-semibold.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-bold.woff2"
+      },
+      {
+        "weight": 800,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-extrabold-italic.woff2"
+      },
+      {
+        "weight": 800,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-extrabold.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-black-italic.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/poppins/poppins-black.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "reglo",
+    "name": "Reglo",
+    "category": "sans-serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/reglo",
+    "designers": [
+      "Sebastien Sanfilippo"
+    ],
+    "faces": [
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/reglo/reglo-bold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "roboto",
+    "name": "Roboto",
+    "category": "sans-serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/roboto",
+    "designers": [
+      "Christian Robertson"
+    ],
+    "faces": [
+      {
+        "weight": 100,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-thin-italic.woff2"
+      },
+      {
+        "weight": 100,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-thin.woff2"
+      },
+      {
+        "weight": 200,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-extralight-italic.woff2"
+      },
+      {
+        "weight": 200,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-extralight.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-light-italic.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-light.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-regular.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-medium-italic.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-medium.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-semibold-italic.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-semibold.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-bold.woff2"
+      },
+      {
+        "weight": 800,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-extrabold-italic.woff2"
+      },
+      {
+        "weight": 800,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-extrabold.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-black-italic.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/roboto/roboto-black.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "terminal-grotesque-open",
+    "name": "Terminal Grotesque",
+    "category": "display",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/terminal-grotesque-open",
+    "designers": [
+      "Raphaël Bastide",
+      "Jérémy Landes"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/terminal-grotesque-open/terminal-grotesque-open.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "tex-gyre-heros",
+    "name": "Tex Gyre Heros",
+    "category": "sans-serif",
+    "license": "GUST-Font-License",
+    "homepage": "https://www.open-foundry.com/fonts/tex-gyre-heros",
+    "designers": [
+      "Boguslaw Jackowski",
+      "Janusz Nowacki"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/tex-gyre-heros/tex-gyre-heros-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/tex-gyre-heros/tex-gyre-heros-regular.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/tex-gyre-heros/tex-gyre-heros-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/tex-gyre-heros/tex-gyre-heros-bold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "tex-gyre-heros-condensed",
+    "name": "Tex Gyre Heros Condensed",
+    "category": "sans-serif",
+    "license": "GUST-Font-License",
+    "homepage": "https://www.open-foundry.com/fonts/tex-gyre-heros",
+    "designers": [
+      "Boguslaw Jackowski",
+      "Janusz Nowacki"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/tex-gyre-heros/tex-gyre-heros-condensed-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/tex-gyre-heros/tex-gyre-heros-condensed-regular.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/tex-gyre-heros/tex-gyre-heros-condensed-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/tex-gyre-heros/tex-gyre-heros-condensed-bold.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "work-sans",
+    "name": "Work Sans",
+    "category": "sans-serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/work-sans",
+    "designers": [
+      "Wei Huang"
+    ],
+    "faces": [
+      {
+        "weight": 100,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-thin-italic.woff2"
+      },
+      {
+        "weight": 100,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-thin.woff2"
+      },
+      {
+        "weight": 200,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-extralight-italic.woff2"
+      },
+      {
+        "weight": 200,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-extralight.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-light-italic.woff2"
+      },
+      {
+        "weight": 300,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-light.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-italic.woff2"
+      },
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-regular.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-medium-italic.woff2"
+      },
+      {
+        "weight": 500,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-medium.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-semibold-italic.woff2"
+      },
+      {
+        "weight": 600,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-semibold.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-bold-italic.woff2"
+      },
+      {
+        "weight": 700,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-bold.woff2"
+      },
+      {
+        "weight": 800,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-extrabold-italic.woff2"
+      },
+      {
+        "weight": 800,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-extrabold.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "italic",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-black-italic.woff2"
+      },
+      {
+        "weight": 900,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/work-sans/work-sans-black.woff2"
+      }
+    ]
+  },
+  {
+    "slug": "young-serif",
+    "name": "Young Serif",
+    "category": "serif",
+    "license": "OFL-1.1",
+    "homepage": "https://www.open-foundry.com/fonts/young-serif",
+    "designers": [
+      "Bastien Sozeau"
+    ],
+    "faces": [
+      {
+        "weight": 400,
+        "style": "normal",
+        "url": "https://fonts.open-foundry.com/young-serif/young-serif-regular.woff2"
+      }
+    ]
+  }
+]

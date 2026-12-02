@@ -10,7 +10,7 @@ import { buildZip } from "./zip";
  *   from a CORS-open bucket, so the app can fetch it, name it and save it.
  * - Fontshare builds the zip per request and answers only its own origin, so the browser
  *   downloads it directly; its `Content-Disposition` keeps the page where it is.
- * - Programming Fonts and Code fonts are loose files on CORS-open CDNs, so the faces the
+ * - Programming Fonts, Code fonts, Collletttivo and Open Foundry are loose files on CORS-open CDNs, so the faces the
  *   app already knows are packed in the browser.
  * Device and uploaded fonts have no file to hand out, and say so.
  */
@@ -32,6 +32,13 @@ export const NETWORK_TIMEOUT_MS = 60_000;
 function timedFetch(url: string): Promise<Response> {
   return fetch(url, { signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS) });
 }
+
+const PACK_ORIGIN: Partial<Record<FontEntry["source"], string>> = {
+  programmingfonts: "the Programming Fonts collection",
+  codefonts: "the Code fonts CDN",
+  collletttivo: "Collletttivo's repositories",
+  openfoundry: "Open Foundry's webfont host",
+};
 
 export function fontDownload(font: FontEntry): FontDownload {
   switch (font.source) {
@@ -57,7 +64,9 @@ export function fontDownload(font: FontEntry): FontDownload {
         note: "Fontshare builds this zip on its own server, so the browser downloads it directly.",
       };
     case "programmingfonts":
-    case "codefonts": {
+    case "codefonts":
+    case "collletttivo":
+    case "openfoundry": {
       const files = faceFilesFor(font);
       if (files.length === 0) {
         return {
@@ -70,7 +79,7 @@ export function fontDownload(font: FontEntry): FontDownload {
         kind: "pack",
         files,
         filename: `${font.slug}.zip`,
-        note: `${files.length} ${files.length === 1 ? "file" : "files"}, packed in this browser from ${font.source === "codefonts" ? "the Code fonts CDN" : "the Programming Fonts collection"}.`,
+        note: `${files.length} ${files.length === 1 ? "file" : "files"}, packed in this browser from ${PACK_ORIGIN[font.source]}.`,
       };
     }
     case "system":

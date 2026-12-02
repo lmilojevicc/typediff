@@ -1,10 +1,12 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { hasSpareColumn } from "./columns";
+import { faceFilesFor } from "./faceFiles";
 import { ensureFontReady, knownFontState, retryFont, subscribeFontState } from "./fontReady";
 import { pickClosestWeight, rewriteFontFamilyCss } from "./bunny";
 import { DEFAULT_SCALE_SLOTS } from "./defaults";
 import { formatSourceLabel, getCommercialBadge } from "./fontLoader";
 import { getFontshareCatalog } from "./fontshare";
+import { getCollletttivoCatalog, getOpenFoundryCatalog } from "./foundries";
 import {
   countStyleOptions,
   hasItalicStyle,
@@ -19,6 +21,7 @@ import {
 } from "./urlState";
 import {
   familyKey,
+  filterSource,
   groupFontFamilies,
   normalizeCategory,
   oneVariantPerFamily,
@@ -183,6 +186,54 @@ describe("default scale order", () => {
       "numerals",
       "glyphs",
     ]);
+  });
+});
+
+describe("system and uploaded fonts", () => {
+  test("imported installed fonts filter as System, dropped files as Uploaded", () => {
+    const imported = familyEntry({ id: "local:sys:arial", source: "local", localOrigin: "system" });
+    const dropped = familyEntry({ id: "local:file:brand", source: "local", localOrigin: "file" });
+    const probed = familyEntry({ id: "system:arial", source: "system" });
+    expect(filterSource(imported)).toBe("system");
+    expect(filterSource(probed)).toBe("system");
+    expect(filterSource(dropped)).toBe("local");
+    expect(formatSourceLabel(dropped)).toBe("Uploaded");
+    expect(formatSourceLabel(imported)).toBe("System");
+  });
+});
+
+describe("foundry catalogs", () => {
+  test("Collletttivo lists each width as its own family, pinned to a commit", () => {
+    const fonts = getCollletttivoCatalog();
+    const ronzino = fonts.find((f) => f.slug === "ronzino");
+    expect(ronzino?.source).toBe("collletttivo");
+    expect(ronzino?.weights).toEqual([400, 500, 700]);
+    expect(ronzino?.styles).toEqual(["normal", "italic"]);
+    expect(ronzino?.commercialStatus).toBe("commercial");
+    expect(fonts.some((f) => f.familyName === "Sprat Condensed")).toBe(true);
+    // Fontsource also carries Apfel Grotezk; the foundry still lists its own copy.
+    expect(fonts.some((f) => f.familyName === "Apfel Grotezk")).toBe(true);
+    const files = ronzino ? faceFilesFor(ronzino) : [];
+    expect(files.length).toBe(6);
+    expect(files.every((f) => /^https:\/\/cdn\.jsdelivr\.net\/gh\/collletttivo\/ronzino@[0-9a-f]{40}\//.test(f.url))).toBe(true);
+  });
+
+  test("Open Foundry lists every family, and a shared one folds into one card", () => {
+    const fonts = getOpenFoundryCatalog();
+    const inter = fonts.find((f) => f.familyName === "Inter");
+    expect(inter).toBeDefined();
+    if (inter) {
+      const google = familyEntry({ id: "google:inter", familyName: "Inter", source: "google" });
+      const { families } = groupFontFamilies([google, inter]);
+      expect(families.length).toBe(1);
+      // The card opens on Google; the Open Foundry filter shows the foundry's copy.
+      expect(families[0].defaultEntry.id).toBe("google:inter");
+      expect(pickFamilyEntry(families[0], "openfoundry", {}).id).toBe(inter.id);
+    }
+    const gap = fonts.find((f) => f.slug === "gap-sans");
+    expect(gap ? formatSourceLabel(gap) : "").toBe("Open Foundry");
+    expect(gap?.weights).toEqual([400, 700, 900]);
+    expect(fonts.some((f) => f.familyName === "Tex Gyre Heros Condensed")).toBe(true);
   });
 });
 

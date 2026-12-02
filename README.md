@@ -130,6 +130,8 @@ A few things that come along:
 | [Fontshare](https://www.fontshare.com) | Indian Type Foundry's free commercial families |
 | [Fontsource](https://fontsource.org) | Open-source families that aren't on Google Fonts |
 | [Programming Fonts](https://www.programmingfonts.org) | Coding fonts, tagged by zero style, ligatures and Nerd Font builds |
+| [Collletttivo](https://www.collletttivo.it) | An Italian type collective's OFL families, each width as a family of its own |
+| [Open Foundry](https://www.open-foundry.com) | A curated libre foundry's open families |
 | Your computer | Drop in `.ttf`, `.otf`, `.woff` or `.woff2` files, or use fonts already installed (Chromium) |
 
 Each font keeps the licence its source publishes. [LICENSES.md](LICENSES.md) explains

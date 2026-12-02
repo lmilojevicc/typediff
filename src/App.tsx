@@ -30,6 +30,7 @@ import { LazyCodeCompare, LazyCodeControls } from "./components/code/LazyCode";
 import { fetchBunnyCatalog } from "./lib/bunny";
 import { DEFAULT_CODE_SETTINGS, sanitizeCodeSettings } from "./lib/code/catalog";
 import { getCodeFontsCatalog } from "./lib/codefonts";
+import { getCollletttivoCatalog, getOpenFoundryCatalog } from "./lib/foundries";
 import {
   DEFAULT_CODE_FILTERS,
   buildCodeTags,
@@ -47,6 +48,8 @@ import {
 } from "./lib/defaults";
 import { countStyleOptions, matchesStyleFilters } from "./lib/filters";
 import {
+  familyKey,
+  filterSource,
   groupFontFamilies,
   normalizeFontCategory,
   oneVariantPerFamily,
@@ -143,8 +146,10 @@ const SOURCE_LABELS: Record<Exclude<SourceFilter, "all">, string> = {
   fontsource: "Fontsource",
   programmingfonts: "Programming Fonts",
   codefonts: "Code fonts",
-  system: "On this device",
-  local: "Local",
+  collletttivo: "Collletttivo",
+  openfoundry: "Open Foundry",
+  system: "System",
+  local: "Uploaded",
 };
 const LICENSE_LABELS: Record<Exclude<LicenseFilter, "all">, string> = {
   commercial: "Commercial",
@@ -294,6 +299,8 @@ export function App(): JSX.Element {
   }, []);
   const programmingFonts = programmingData?.fonts ?? EMPTY_FONTS;
   const codeFonts = useMemo(() => getCodeFontsCatalog(), []);
+  const collletttivoFonts = useMemo(() => getCollletttivoCatalog(), []);
+  const openFoundryFonts = useMemo(() => getOpenFoundryCatalog(), []);
   // Probed once: canvas widths, no permission prompt (unlike "Import system fonts").
   const [systemFonts, setSystemFonts] = useState<FontEntry[]>([]);
   const [systemProbed, setSystemProbed] = useState(false);
@@ -309,6 +316,28 @@ export function App(): JSX.Element {
     };
   }, []);
   const [localFonts, setLocalFonts] = useState<FontEntry[]>([]);
+  // Installed fonts imported through the browser count as System, not Uploaded, and
+  // replace the probed copy of the same family: the import carries the real files.
+  const importedSystemNames = useMemo(
+    () =>
+      new Set(
+        localFonts
+          .filter((font) => filterSource(font) === "system")
+          .map((font) => familyKey(font.familyName)),
+      ),
+    [localFonts],
+  );
+  const importedSystemCount = useMemo(
+    () => localFonts.filter((font) => filterSource(font) === "system").length,
+    [localFonts],
+  );
+  const shownSystemFonts = useMemo(
+    () =>
+      importedSystemNames.size === 0
+        ? systemFonts
+        : systemFonts.filter((font) => !importedSystemNames.has(familyKey(font.familyName))),
+    [systemFonts, importedSystemNames],
+  );
   // Fonts kept from earlier visits are still being read back from this browser.
   const [restoringLocal, setRestoringLocal] = useState(true);
   const [systemRecords, setSystemRecords] = useState<StoredSystemFont[]>([]);
@@ -802,7 +831,9 @@ export function App(): JSX.Element {
       ...fontsourceFonts,
       ...programmingFonts,
       ...codeFonts,
-      ...systemFonts,
+      ...collletttivoFonts,
+      ...openFoundryFonts,
+      ...shownSystemFonts,
     ].toSorted((a, b) => a.familyName.localeCompare(b.familyName));
     // One classification pass over every catalog: providers disagree on category, and a
     // monospaced face must never be listed as sans-serif.
@@ -814,7 +845,9 @@ export function App(): JSX.Element {
     fontsourceFonts,
     programmingFonts,
     codeFonts,
-    systemFonts,
+    collletttivoFonts,
+    openFoundryFonts,
+    shownSystemFonts,
   ]);
 
   const fontById = useMemo(() => {
@@ -1008,7 +1041,7 @@ export function App(): JSX.Element {
       const font = activeEntryByFamily.get(family.key) ?? family.defaultEntry;
       if (
         sourceFilter !== "all" &&
-        !family.variants.some((variant) => variant.source === sourceFilter)
+        !family.variants.some((variant) => filterSource(variant) === sourceFilter)
       ) {
         return false;
       }
@@ -2250,8 +2283,10 @@ export function App(): JSX.Element {
           fontsourceCount={fontsourceFonts.length}
           programmingfontsCount={programmingFonts.length}
           codefontsCount={codeFonts.length}
-          systemCount={systemFonts.length}
-          localCount={localFonts.length}
+          collletttivoCount={collletttivoFonts.length}
+          openfoundryCount={openFoundryFonts.length}
+          systemCount={shownSystemFonts.length + importedSystemCount}
+          localCount={localFonts.length - importedSystemCount}
           categoryFilter={categoryFilter}
           onCategoryChange={(val) => {
             setCategoryFilter(val);
