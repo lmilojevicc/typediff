@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://lmilojevicc.github.io/typediff/"><strong>Open typediff</strong></a> ·
+  <a href="https://typediff.app"><strong>Open typediff</strong></a> ·
   <a href="#run-it">Run it</a> ·
   <a href="#where-the-fonts-come-from">Font sources</a> ·
   <a href="LICENSES.md">Licences</a>
