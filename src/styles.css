@@ -5485,46 +5485,100 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   }
 }
 
+/* Reset joins Edit on the right when the snippet has been changed. */
+.code-pane__reset + .code-pane__edit {
+  margin-inline-start: 0;
+}
+
 .code-pane__edit[aria-pressed="true"] {
   background-color: color-mix(in oklab, var(--code-fg, #ccc) 14%, transparent);
   color: var(--code-fg);
 }
 
-.code-pane__highlight {
+/* The snippet editor: a textarea laid exactly over the highlighted code, in the same
+   grid cell, so the highlight sizes both. Its text is transparent while the highlight
+   underneath is up to date; the caret and the selection stay the textarea's own. */
+.code-editor {
+  display: grid;
   cursor: text;
 }
 
-/* The pane's own snippet, typed in place: same face, size and leading as the
-   highlighted view it replaces, so nothing moves when editing starts. */
-.code-pane__editor {
+.code-editor > * {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+.code-editor__input {
   display: block;
-  inline-size: 100%;
-  min-height: 16em;
   margin: 0;
-  padding: 0;
+  /* The gutter: a line number (3ch) and its gap (2ch), as .code-block--numbered draws. */
+  padding: 0 0 0 5ch;
   border: 0;
   background: transparent;
-  color: inherit;
+  color: var(--code-fg);
   font: inherit;
   font-variant-ligatures: inherit;
   font-feature-settings: inherit;
+  font-kerning: inherit;
   line-height: inherit;
   white-space: pre;
   tab-size: 4;
-  resize: vertical;
+  overflow: hidden;
+  resize: none;
   outline: none;
   caret-color: var(--code-fg);
 }
 
-/* The textarea strips every UA affordance, so it draws the ring the pane's
-   focus-visible cannot: focus sits on the editor, not on the pane. */
-.code-pane__editor:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
+.code-editor__plain {
+  margin: 0;
+  font: inherit;
+  white-space: pre;
+  tab-size: 4;
+  visibility: hidden;
 }
 
-.code-pane__editor::selection {
+.code-editor:has(.code-editor__plain) .code-editor__input {
+  padding-inline-start: 0;
+}
+
+.code-editor.is-highlighted .code-editor__input {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* A keystroke the highlight has not caught up with stays invisible for a moment, which
+   reads as instant; a highlight still missing after that (a theme or language loading)
+   hands the text to the textarea instead of hiding what was typed. */
+.code-editor:not(.is-highlighted):has(.code-block) .code-editor__input {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: code-editor-reveal 0s 160ms forwards;
+}
+
+.code-editor:not(.is-highlighted) .code-editor__highlight:has(.code-block) {
+  animation: code-editor-hide 0s 160ms forwards;
+}
+
+@keyframes code-editor-reveal {
+  to {
+    color: var(--code-fg);
+    -webkit-text-fill-color: var(--code-fg);
+  }
+}
+
+@keyframes code-editor-hide {
+  to {
+    visibility: hidden;
+  }
+}
+
+.code-editor__input::selection {
   background-color: color-mix(in oklab, var(--code-fg, #ccc) 25%, transparent);
+}
+
+.code-pane:has(.code-editor__input:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
 }
 
 .code-pane__body {
@@ -5584,13 +5638,12 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   overflow-wrap: anywhere;
 }
 
-/* A textarea's own wrap attribute is overruled by white-space, so the editor needs it
-   too: soft wrap on, and the same hanging indent the highlighted view uses. */
-.code-pane__body.is-wrap .code-pane__editor {
+/* A textarea's own wrap attribute is overruled by white-space, so the editor wraps
+   like the highlight under it: the same width after the gutter. */
+.code-editor.is-wrap .code-editor__input,
+.code-editor.is-wrap .code-editor__plain {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  padding-inline-start: 5ch;
-  text-indent: -5ch;
 }
 
 .code-pane__body.is-wrap .code-block--numbered .line {
@@ -5899,4 +5952,55 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   .dock-chip__remove {
     min-width: 44px;
   }
+}
+
+/* ---------- Backup dialog ---------- */
+.backup-dialog {
+  max-width: min(480px, calc(100vw - 32px));
+}
+
+.backup-summary {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+.backup-summary__note {
+  color: var(--color-text-muted);
+}
+
+.backup-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.backup-check input {
+  flex: none;
+  margin-block-start: 3px;
+}
+
+.backup-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+  text-wrap: pretty;
+}
+
+.backup-actions {
+  display: flex;
+  gap: 8px;
+  margin-block-start: 10px;
 }

@@ -6,7 +6,7 @@ import {
   type CodeFilters,
   type CodeTags,
 } from "../lib/codeTags";
-import { CATEGORY_OPTIONS, DEFAULT_SCALE_SLOTS } from "../lib/defaults";
+import { CATEGORY_OPTIONS } from "../lib/defaults";
 import type {
   CategoryFilter,
   CollectionFilter,
@@ -21,7 +21,7 @@ import type {
 } from "../types";
 import type { FontFamily } from "../lib/families";
 import { AddFontsPanel } from "./AddFontsPanel";
-import { CloseIcon, SearchIcon, StarIcon, UploadIcon } from "./Icons";
+import { CloseIcon, DownloadIcon, SearchIcon, StarIcon, UploadIcon } from "./Icons";
 
 /* The reader's own choice for the Filters disclosure; absent means the responsive
    default below. */
@@ -112,13 +112,18 @@ interface SidebarProps {
   }>;
   onRemoveLocalFont: (fontId: string) => void;
   onReconnectSystemFonts: () => void;
+  onExportBackup: () => void;
+  onImportBackup: (file: File) => void;
   comparisonMode: ComparisonMode;
   specimen: SpecimenSettings;
   onSpecimenChange: (
     updater: (prev: SpecimenSettings) => SpecimenSettings,
   ) => void;
   scaleSlots: ScaleSlot[];
-  onScaleSlotsReset: (slots: ScaleSlot[]) => void;
+  /** Back to the shipped scale and copy, phone sizes on a phone. */
+  onScaleSlotsReset: () => void;
+  /** Size, weight, line height, tracking and italic back to the defaults. */
+  onSpecimenReset: () => void;
   /** In Compare the sidebar is the Add fonts panel instead of the Browse controls. */
   addPanel?: {
     families: FontFamily[];
@@ -185,6 +190,8 @@ export function Sidebar({
   onFilesSelected,
   importingSystem,
   onSystemImport,
+  onExportBackup,
+  onImportBackup,
   localStatus,
   localFontList,
   onRemoveLocalFont,
@@ -192,11 +199,13 @@ export function Sidebar({
   comparisonMode,
   specimen,
   onSpecimenChange,
+  onSpecimenReset,
   scaleSlots,
   onScaleSlotsReset,
   addPanel,
 }: SidebarProps): JSX.Element {
   const sidebarRef = useRef<HTMLDivElement>(null);
+  const backupInputRef = useRef<HTMLInputElement>(null);
   // Open on a desktop, folded in the phone drawer, unless the reader has said otherwise.
   // A 300px column holding search, a collection switch and two closed rows left ~600px
   // of empty paper, so the column read as broken rather than folded.
@@ -860,6 +869,15 @@ export function Sidebar({
                       Italic
                     </button>
                   </div>
+                  <div className="scale-summary__actions">
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={onSpecimenReset}
+                    >
+                      Reset size &amp; style
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="scale-summary">
@@ -882,13 +900,57 @@ export function Sidebar({
                     <button
                       type="button"
                       className="btn btn--ghost btn--sm"
-                      onClick={() => onScaleSlotsReset(DEFAULT_SCALE_SLOTS)}
+                      onClick={onScaleSlotsReset}
                     >
                       Reset scale &amp; text
                     </button>
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        </details>
+
+        <details className="sidebar-disclosure">
+          <summary className="sidebar-disclosure__summary">
+            <span>Backup</span>
+          </summary>
+          <div className="sidebar-disclosure__body">
+            <div className="sidebar-group">
+              <p className="sidebar-hint">
+                Favourites, local fonts and settings.
+              </p>
+              <div className="backup-actions">
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm btn--icon-left"
+                  onClick={onExportBackup}
+                >
+                  <DownloadIcon size={16} />
+                  <span>Export</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm btn--icon-left"
+                  onClick={() => backupInputRef.current?.click()}
+                >
+                  <UploadIcon size={16} />
+                  <span>Import…</span>
+                </button>
+              </div>
+              <input
+                ref={backupInputRef}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                onChange={(e) => {
+                  const input = e.target as HTMLInputElement;
+                  const file = input.files?.[0];
+                  // Cleared so choosing the same file again still fires.
+                  input.value = "";
+                  if (file) onImportBackup(file);
+                }}
+              />
             </div>
           </div>
         </details>

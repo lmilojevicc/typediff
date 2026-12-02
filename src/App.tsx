@@ -44,6 +44,7 @@ import {
   DEFAULT_SAMPLE_TEXT,
   DEFAULT_SCALE_SLOTS,
   DEFAULT_SPECIMEN_SETTINGS,
+  PHONE_SLOT_PX,
   defaultSlotText,
 } from "./lib/defaults";
 import { countStyleOptions, matchesStyleFilters } from "./lib/filters";
@@ -64,6 +65,20 @@ import { matchName, rankByName } from "./lib/search";
 import { getCommercialBadge } from "./lib/fontLoader";
 import { buildLanguageIndex, countScripts, scriptLabel } from "./lib/languages";
 import { fetchFontsourceCommunityCatalog } from "./lib/fontsource";
+import {
+  BackupError,
+  MAX_BACKUP_BYTES,
+  SETTINGS_KEYS,
+  backupFileName,
+  buildBackup,
+  includedFilesBytes,
+  parseBackup,
+  planImport,
+  type ImportMode,
+  type ImportPlan,
+} from "./lib/backup";
+import { saveBlob } from "./lib/download";
+import { BackupDialog, type BackupDialogState } from "./components/BackupDialog";
 import {
   collectDroppedFontFiles,
   importSystemFonts,
@@ -119,6 +134,27 @@ import type {
 const CLEAR_ALL_CHIP = "__clear-all";
 const getChipKey = (chip: { key: string }): string => chip.key;
 const FAVORITES_KEY = "typediff:favorites-v1";
+/* Family names of imported favourites, until the catalogs have placed each one: a
+   favourite whose source no longer lists it falls back to the same family elsewhere. */
+const FAVORITE_NAMES_KEY = "typediff:favorite-names-v1";
+const BACKUP_NOTICE_KEY = "typediff:backup-notice";
+
+function readPendingFavoriteNames(): Record<string, string> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(FAVORITE_NAMES_KEY) ?? "{}");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function writePendingFavoriteNames(names: Record<string, string>): void {
+  if (Object.keys(names).length === 0) localStorage.removeItem(FAVORITE_NAMES_KEY);
+  else localStorage.setItem(FAVORITE_NAMES_KEY, JSON.stringify(names));
+}
 const COMPARE_KEY = "typediff:compare-v1";
 const SCALE_KEY = "typediff:scale-slots-v2";
 const SAMPLE_KEY = "typediff:sample-text-v2";
@@ -202,9 +238,7 @@ function readSavedStringList(key: string, fallback: string[]): string[] {
   }
 }
 
-/* A phone sets display type smaller: a 44px H1 broke words mid-line at 320px. Only a
-   size still at the shipped default moves; one somebody chose is kept. */
-const PHONE_SLOT_PX: Record<string, number> = { h1: 32, h2: 24 };
+/* On a phone only a size still at the shipped default moves; one somebody chose is kept. */
 function phoneSizes(slots: ScaleSlot[]): ScaleSlot[] {
   if (!isPhone()) return slots;
   return slots.map((slot) => {
@@ -409,6 +443,12 @@ export function App(): JSX.Element {
   });
   // The first render's value is the default or what was saved: nothing to write yet.
   const specimenChangedRef = useRef(false);
+  // A reset goes back to "never chosen", so the default keeps following the screen size.
+  const specimenResetRef = useRef(false);
+  const resetSpecimen = useCallback((): void => {
+    specimenResetRef.current = true;
+    setSpecimen(defaultSpecimen());
+  }, []);
   const [sampleText, setSampleText] = useState(
     () => localStorage.getItem(SAMPLE_KEY) ?? DEFAULT_SAMPLE_TEXT,
   );
@@ -758,6 +798,11 @@ export function App(): JSX.Element {
       return;
     }
     try {
+      if (specimenResetRef.current) {
+        specimenResetRef.current = false;
+        localStorage.removeItem(SPECIMEN_KEY);
+        return;
+      }
       localStorage.setItem(SPECIMEN_KEY, JSON.stringify(specimen));
     } catch {
       // ignore
@@ -863,14 +908,22 @@ export function App(): JSX.Element {
     [allFonts],
   );
 
-  /** The entry a family's card shows right now: source filter, operator's pick, default. */
+  /** The entry a family's card shows right now: source filter, operator's pick, default.
+   *  A favourite's card opens on the source it was starred on; a switch this session
+   *  still wins (and moves the star with it). */
   const activeEntryByFamily = useMemo(() => {
+    const choices: Record<string, string> = {};
+    for (const id of favorites) {
+      const family = familyByFontId.get(id);
+      if (family && family.variants.length > 1) choices[family.key] = id;
+    }
+    Object.assign(choices, sourceChoices);
     const map = new Map<string, FontEntry>();
     for (const family of families) {
-      map.set(family.key, pickFamilyEntry(family, sourceFilter, sourceChoices));
+      map.set(family.key, pickFamilyEntry(family, sourceFilter, choices));
     }
     return map;
-  }, [families, sourceFilter, sourceChoices]);
+  }, [families, familyByFontId, favorites, sourceFilter, sourceChoices]);
 
   // A link waits for the catalogs it names (a Google id looks unknown until Bunny
   // answers), but never longer than the deadline.
@@ -1312,9 +1365,21 @@ export function App(): JSX.Element {
     [familyVariantIds],
   );
 
-  const chooseSource = useCallback((familyKey: string, fontId: string): void => {
-    setSourceChoices((prev) => ({ ...prev, [familyKey]: fontId }));
-  }, []);
+  const chooseSource = useCallback(
+    (key: string, fontId: string): void => {
+      setSourceChoices((prev) => ({ ...prev, [key]: fontId }));
+      // A starred family remembers the source it is shown from.
+      setFavorites((prev) => {
+        const ids = familyVariantIds(fontId);
+        if (prev.has(fontId) || !ids.some((id) => prev.has(id))) return prev;
+        const next = new Set(prev);
+        for (const id of ids) next.delete(id);
+        next.add(fontId);
+        return next;
+      });
+    },
+    [familyVariantIds],
+  );
 
   // Switching the text layout from the toolbar; the choice is remembered and shared.
   const chooseScaleLayout = (next: ScaleLayout): void => {
@@ -1621,6 +1686,182 @@ export function App(): JSX.Element {
     );
   };
 
+  /* ---------- Backup: favourites, local fonts and settings as one JSON file ---------- */
+
+  const [backupDialog, setBackupDialog] = useState<BackupDialogState | null>(null);
+  const closeBackupDialog = useCallback(() => setBackupDialog(null), []);
+
+  const writeBackup = async (includeFiles: boolean): Promise<void> => {
+    const uploads = localFonts.filter((font) => font.localOrigin === "file");
+    let files: StoredFontFile[] = [];
+    try {
+      files = await readStoredFontFiles();
+    } catch {
+      // Without storage the uploads are listed by name, as when the files are left out.
+    }
+    const backup = buildBackup({
+      favorites: Array.from(favorites, (id) => ({
+        id,
+        family:
+          fontById.get(id)?.familyName ??
+          systemRecords.find((r) => r.fontId === id)?.familyName ??
+          readPendingFavoriteNames()[id] ??
+          id.split(":").pop() ??
+          id,
+      })),
+      uploads: uploads.map((font) => ({ id: font.id, family: font.familyName })),
+      installed: systemRecords,
+      files,
+      includeFiles,
+      storage: localStorage,
+    });
+    saveBlob(
+      new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }),
+      backupFileName(),
+    );
+    setBackupDialog(null);
+    showToast(
+      `Exported ${backup.favorites.length} ${backup.favorites.length === 1 ? "favourite" : "favourites"}, ${backup.localFonts.length} local ${backup.localFonts.length === 1 ? "font" : "fonts"} and your settings.`,
+    );
+  };
+
+  const exportBackup = async (): Promise<void> => {
+    let files: StoredFontFile[] = [];
+    try {
+      files = await readStoredFontFiles();
+    } catch {
+      // Nothing to offer; export names only.
+    }
+    if (files.length === 0) {
+      await writeBackup(false);
+      return;
+    }
+    setBackupDialog({
+      kind: "export",
+      uploadCount: new Set(files.map((file) => file.fontId)).size,
+      uploadBytes: includedFilesBytes(files),
+    });
+  };
+
+  const openBackupFile = async (file: File): Promise<void> => {
+    if (file.size > MAX_BACKUP_BYTES) {
+      showToast("That file is too large to be a typediff backup.");
+      return;
+    }
+    try {
+      const backup = parseBackup(await file.text());
+      setBackupDialog({ kind: "import", backup, fileName: file.name });
+    } catch (err: unknown) {
+      showToast(
+        err instanceof BackupError ? err.message : "Couldn’t read that file.",
+        undefined,
+        8000,
+      );
+    }
+  };
+
+  const localIds = useMemo(
+    () =>
+      new Set([
+        ...localFonts.map((font) => font.id),
+        ...systemRecords.map((record) => record.fontId),
+      ]),
+    [localFonts, systemRecords],
+  );
+  const previewImport = (mode: ImportMode, withSettings: boolean): ImportPlan | null => {
+    if (backupDialog?.kind !== "import") return null;
+    return planImport(backupDialog.backup, mode, withSettings, {
+      favorites: Array.from(favorites),
+      familyKeyOf: (id) => familyByFontId.get(id)?.key,
+      keyOfName: familyKey,
+      localIds,
+    });
+  };
+
+  /* Everything is written to storage and the page reloads: each setting is read by its
+     own component on mount, so a reload applies them all the way a visit would. */
+  const applyImport = async (mode: ImportMode, withSettings: boolean): Promise<void> => {
+    const plan = previewImport(mode, withSettings);
+    if (!plan) return;
+    const notes: string[] = [];
+    if (plan.files.length > 0) {
+      try {
+        const { unsaved, quotaExceeded } = await saveFontFiles(plan.files);
+        if (unsaved.length > 0) {
+          notes.push(
+            quotaExceeded
+              ? `${unsaved.length} font files didn’t fit in this browser’s storage`
+              : `${unsaved.length} font files couldn’t be saved`,
+          );
+        }
+      } catch {
+        notes.push("the uploaded fonts couldn’t be saved");
+      }
+    }
+    if (plan.installed.length > 0) {
+      try {
+        await saveSystemFonts(plan.installed);
+      } catch {
+        notes.push("the installed fonts couldn’t be saved");
+      }
+    }
+    try {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(plan.favorites));
+      writePendingFavoriteNames({ ...readPendingFavoriteNames(), ...plan.favoriteNames });
+      if (plan.settings) {
+        if (mode === "replace") {
+          for (const key of SETTINGS_KEYS) localStorage.removeItem(key);
+        }
+        for (const [key, value] of Object.entries(plan.settings)) {
+          localStorage.setItem(key, value);
+        }
+      }
+    } catch {
+      showToast("Couldn’t write to this browser’s storage, so nothing was imported.", undefined, 8000);
+      return;
+    }
+    const parts = [
+      mode === "replace"
+        ? `Favourites replaced (${plan.favorites.length})`
+        : `${plan.addedFavorites} ${plan.addedFavorites === 1 ? "favourite" : "favourites"} added`,
+    ];
+    if (plan.installed.length > 0) parts.push(`${plan.installed.length} to reconnect`);
+    if (plan.needsUpload.length > 0) parts.push(`${plan.needsUpload.length} to upload again`);
+    if (plan.settings) parts.push("settings restored");
+    try {
+      sessionStorage.setItem(
+        BACKUP_NOTICE_KEY,
+        `Backup imported: ${parts.join(" · ")}.${notes.length > 0 ? ` Note: ${notes.join("; ")}.` : ""}`,
+      );
+    } catch {
+      // The import still happened; only the note after the reload is lost.
+    }
+    // The address carries the specimen settings too; with settings restored only the
+    // view, mode and comparison stay, so the link does not put the old ones back.
+    if (plan.settings) {
+      const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const kept = new URLSearchParams();
+      for (const key of ["v1", "v", "m", "f"]) {
+        const value = params.get(key);
+        if (value !== null) kept.set(key, value);
+      }
+      history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${kept.toString()}`);
+    }
+    window.location.reload();
+  };
+
+  // The note an import left before its reload.
+  useEffect(() => {
+    try {
+      const notice = sessionStorage.getItem(BACKUP_NOTICE_KEY);
+      if (!notice) return;
+      sessionStorage.removeItem(BACKUP_NOTICE_KEY);
+      showToast(notice, undefined, 10000);
+    } catch {
+      // No session storage: nothing to say.
+    }
+  }, [showToast]);
+
   const mergeLocalRef = useRef(mergeLocalEntries);
   useEffect(() => {
     let alive = true;
@@ -1780,6 +2021,42 @@ export function App(): JSX.Element {
   // faces are ready, then appears once. Capped, so a slow source never blanks the page.
   const catalogSettled =
     !loadingCatalog && programmingData !== null && systemProbed && !restoringLocal;
+
+  // Places imported favourites once every catalog has answered: an id the catalogs
+  // know is done; a hosted id they don't falls back to the same family from another
+  // source. Local and system ids wait for their font (an upload, a reconnect, another
+  // device), so their names stay for the next export.
+  useEffect(() => {
+    if (!catalogSettled || catalogError) return;
+    const pending = readPendingFavoriteNames();
+    if (Object.keys(pending).length === 0) return;
+    const keyed = new Map(families.map((family) => [family.key, family]));
+    const swaps = new Map<string, string>();
+    const left: Record<string, string> = {};
+    for (const [id, name] of Object.entries(pending)) {
+      if (fontById.has(id)) continue;
+      if (id.startsWith("local:") || id.startsWith("system:")) {
+        left[id] = name;
+        continue;
+      }
+      const family = keyed.get(familyKey(name));
+      if (family) swaps.set(id, family.defaultEntry.id);
+    }
+    try {
+      writePendingFavoriteNames(left);
+    } catch {
+      return;
+    }
+    if (swaps.size === 0) return;
+    setFavorites((prev) => {
+      const next = new Set(prev);
+      for (const [from, to] of swaps) {
+        if (!next.delete(from)) continue;
+        if (!familyVariantIds(to).some((id) => next.has(id))) next.add(to);
+      }
+      return next;
+    });
+  }, [catalogSettled, catalogError, families, fontById, familyVariantIds]);
   const [listRevealed, setListRevealed] = useState(false);
   useEffect(() => {
     if (listRevealed) return undefined;
@@ -2349,11 +2626,14 @@ export function App(): JSX.Element {
           localFontList={localFontList}
           onRemoveLocalFont={(id) => void removeStoredFont(id)}
           onReconnectSystemFonts={() => void reconnectSystemFonts()}
+          onExportBackup={() => void exportBackup()}
+          onImportBackup={(file) => void openBackupFile(file)}
           comparisonMode={comparisonMode}
           specimen={specimen}
           onSpecimenChange={setSpecimen}
+          onSpecimenReset={resetSpecimen}
           scaleSlots={scaleSlots}
-          onScaleSlotsReset={(next) => setScaleSlots(next.map((s) => ({ ...s })))}
+          onScaleSlotsReset={() => setScaleSlots(freshScaleSlots())}
           addPanel={
             viewMode === "compare"
               ? {
@@ -2632,6 +2912,13 @@ export function App(): JSX.Element {
         </div>
       </div>
 
+      <BackupDialog
+        state={backupDialog}
+        onClose={closeBackupDialog}
+        onExport={(includeFiles) => void writeBackup(includeFiles)}
+        previewImport={previewImport}
+        onImport={(mode, withSettings) => void applyImport(mode, withSettings)}
+      />
       <MetricsDialog
         open={metricsOpen}
         onClose={() => setMetricsOpen(false)}

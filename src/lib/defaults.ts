@@ -84,6 +84,28 @@ export const DEFAULT_SCALE_SLOTS: ScaleSlot[] = [
 ];
 
 /** The shipped copy for a role, so a specimen's text can be reset to it. */
+/* A phone sets display type smaller: a 44px H1 broke words mid-line at 320px. */
+export const PHONE_SLOT_PX: Record<string, number> = { h1: 32, h2: 24 };
+
+const isPhoneViewport = (): boolean =>
+  typeof window !== "undefined" && window.matchMedia("(max-width: 40em)").matches;
+
+/** A role's shipped size, weight, line height, tracking and italic (phone sizes on a phone). */
+export function defaultSlotStyle(
+  slotId: string,
+): Pick<ScaleSlot, "sizePx" | "weight" | "lineHeight" | "letterSpacingEm" | "italic"> | null {
+  const slot = DEFAULT_SCALE_SLOTS.find((s) => s.id === slotId);
+  if (!slot) return null;
+  const phonePx = isPhoneViewport() ? PHONE_SLOT_PX[slot.id] : undefined;
+  return {
+    sizePx: phonePx ?? slot.sizePx,
+    weight: slot.weight,
+    lineHeight: slot.lineHeight,
+    letterSpacingEm: slot.letterSpacingEm,
+    italic: slot.italic,
+  };
+}
+
 export function defaultSlotText(slotId: string): string {
   return DEFAULT_SCALE_SLOTS.find((slot) => slot.id === slotId)?.text ?? "";
 }

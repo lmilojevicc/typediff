@@ -1,6 +1,6 @@
 import type { JSX } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-import { defaultSlotText } from "../lib/defaults";
+import { defaultSlotStyle, defaultSlotText } from "../lib/defaults";
 import type { ScaleSlot } from "../types";
 import { SlidersIcon } from "./Icons";
 
@@ -191,6 +191,16 @@ export function SlotLabel({
                 <span>Italic</span>
               </label>
             )}
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => {
+                const style = defaultSlotStyle(slot.id);
+                if (style) onChange(style);
+              }}
+            >
+              Reset style
+            </button>
             <button
               type="button"
               className="btn btn--ghost btn--sm"

@@ -17,7 +17,6 @@ import type { CodeSettings, FontEntry } from "../../types";
 import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, InfoIcon, PinIcon } from "../Icons";
 import { LoadFailedBadge, useFontFailures } from "../LoadFailedBadge";
 import {
-  CodeBlock,
   CodeControls,
   CodeSkeleton,
   GlyphStrip,
@@ -28,6 +27,7 @@ import {
   useHighlighted,
 } from "./CodeParts";
 import { zeroNote } from "../../lib/code/zero";
+import { CodeEditor } from "./CodeEditor";
 import { snippetFor } from "./CodeSample";
 
 const AB_KEY = "typediff:code-ab-v1";
@@ -146,23 +146,18 @@ export function CodeCompare({
   // This view is handed down as one element, so a parent re-render does not reach it.
   useFontFailures();
   const code = snippetFor(settings);
-  const { result, failed } = useHighlighted(code, settings.language, settings.theme);
+  const { result, failed, current: highlightCurrent } = useHighlighted(
+    code,
+    settings.language,
+    settings.theme,
+  );
 
   const [pair, setPair] = useState<Pair>(readPair);
   // Single: B is showing. Side by side: B sits first.
   const [flipped, setFlipped] = useState(false);
-  // The pane whose code is being typed into; the snippet is shared, so the other pane
-  // keeps showing it highlighted and updates as it is edited.
+  // The pane whose code has the caret; the snippet is shared, so the other pane follows
+  // every keystroke.
   const [editing, setEditing] = useState<Role | null>(null);
-  // The editor is mounted on demand, so the focus has to be taken here: the autoFocus
-  // attribute gives up on a textarea that joins after the page has settled.
-  const editorRef = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    const el = editorRef.current;
-    if (!el) return;
-    el.focus();
-    el.setSelectionRange(el.value.length, el.value.length);
-  }, [editing]);
   useEffect(() => {
     try {
       localStorage.setItem(AB_KEY, JSON.stringify(pair));
@@ -413,6 +408,11 @@ export function CodeCompare({
   });
 
   const editedSnippet = settings.snippets[settings.language] !== undefined;
+  const resetSnippet = (): void => {
+    const next = { ...settings.snippets };
+    delete next[settings.language];
+    onSettingsChange({ snippets: next });
+  };
   const colors = result?.colors;
 
   if (isEmpty || !a) {
@@ -443,19 +443,6 @@ export function CodeCompare({
     <div ref={rootRef} className="code-compare">
       <div className="code-compare__bar">
         <CodeControls settings={settings} onChange={onSettingsChange} />
-        {editedSnippet && (
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            onClick={() => {
-              const next = { ...settings.snippets };
-              delete next[settings.language];
-              onSettingsChange({ snippets: next });
-            }}
-          >
-            Reset snippet
-          </button>
-        )}
         <fieldset className="segmented segmented--sm" disabled={!canCompare}>
           <legend className="sr-only">Layout</legend>
           {CODE_LAYOUTS.map((l) => (
@@ -686,13 +673,28 @@ export function CodeCompare({
                 {!single && role === "a" && canCompare && (
                   <PinIcon size={12} filled className="code-pane__pin" />
                 )}
+                {editedSnippet && (
+                  <button
+                    type="button"
+                    className="code-pane__edit code-pane__reset"
+                    title="Put the language's sample back"
+                    onClick={resetSnippet}
+                  >
+                    Reset
+                  </button>
+                )}
                 <button
                   type="button"
                   className="code-pane__edit"
                   aria-pressed={editing === role}
                   aria-label={`Edit the code snippet shown in ${font.familyName}, or click the code`}
                   title="Edit the snippet in place"
-                  onClick={() => setEditing(editing === role ? null : role)}
+                  onClick={(e) =>
+                    e.currentTarget
+                      .closest(".code-pane")
+                      ?.querySelector<HTMLTextAreaElement>(".code-editor__input")
+                      ?.focus()
+                  }
                 >
                   Edit
                 </button>
@@ -719,48 +721,24 @@ export function CodeCompare({
                 <div
                   className={`code-pane__body ${settings.wrap ? "is-wrap" : ""}`}
                 >
-                  {editing === role ? (
-                    <textarea
-                      ref={editorRef}
-                      className="code-pane__editor"
-                      aria-label={`Code snippet, edited in ${font.familyName}`}
-                      spellcheck={false}
-                      wrap={settings.wrap ? "soft" : "off"}
-                      rows={Math.min(30, code.split("\n").length + 1)}
-                      value={code}
-                      onInput={(e) =>
+                  {result || failed ? (
+                    <CodeEditor
+                      code={code}
+                      result={result}
+                      current={highlightCurrent}
+                      wrap={settings.wrap}
+                      label={`Code snippet, shown in ${font.familyName}`}
+                      onChange={(next) =>
                         onSettingsChange({
-                          snippets: {
-                            ...settings.snippets,
-                            [settings.language]: (e.target as HTMLTextAreaElement)
-                              .value,
-                          },
+                          snippets: { ...settings.snippets, [settings.language]: next },
                         })
                       }
-                      onKeyDown={(e) => {
-                        if (e.key !== "Escape") return;
-                        e.stopPropagation();
-                        // Escape ends the edit onto the pane, not onto the page body, so
-                        // F and the arrow keys keep working straight afterwards.
-                        e.currentTarget
-                          .closest<HTMLElement>(".code-pane")
-                          ?.focus();
-                        setEditing(null);
-                      }}
+                      onFocus={() => setEditing(role)}
                       onBlur={() => setEditing(null)}
+                      // Escape leaves the code onto the pane, not the page body, so F and
+                      // the arrow keys keep working straight afterwards.
+                      onEscape={(el) => el.closest<HTMLElement>(".code-pane")?.focus()}
                     />
-                  ) : result ? (
-                    // A click anywhere in the code starts editing it there; the
-                    // header's Edit button is the keyboard path to the same thing.
-                    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-                    <div
-                      className="code-pane__highlight"
-                      onClick={() => setEditing(role)}
-                    >
-                      <CodeBlock html={result.html} />
-                    </div>
-                  ) : failed ? (
-                    <pre className="code-card__plain">{code}</pre>
                   ) : (
                     <CodeSkeleton lines={14} />
                   )}

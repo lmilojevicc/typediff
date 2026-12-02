@@ -28,7 +28,7 @@ export function useHighlighted(
   code: string,
   lang: string,
   theme: string,
-): { result: Highlighted | null; failed: boolean } {
+): { result: Highlighted | null; failed: boolean; current: boolean } {
   const [state, setState] = useState<{
     key: string;
     result: Highlighted | null;
@@ -59,8 +59,13 @@ export function useHighlighted(
     };
   }, [code, lang, theme, key]);
   // While a new language or theme loads, keep showing the previous result rather than
-  // flashing the skeleton on every keystroke in the snippet editor.
-  return { result: state.result, failed: state.failed && state.key === key };
+  // flashing the skeleton on every keystroke in the snippet editor. `current` says
+  // whether the result is for this exact code, for the editor's overlay.
+  return {
+    result: state.result,
+    failed: state.failed && state.key === key,
+    current: state.key === key || (state.key === "" && state.result !== null),
+  };
 }
 
 /** Theme colours as custom properties, so CSS can paint panes without re-rendering. */
