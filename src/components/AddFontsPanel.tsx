@@ -6,6 +6,8 @@ import {
   useRef,
   useState,
 } from "preact/hooks";
+import { CodeFilterGrid } from "./CodeFilterGrid";
+import { FilterDisclosure } from "./FilterDisclosure";
 import { pickClosestWeight } from "../lib/bunny";
 import {
   codeFilterRows,
@@ -15,7 +17,7 @@ import {
   type CodeFilters,
   type CodeTags,
 } from "../lib/codeTags";
-import { DEFAULT_SAMPLE_TEXT } from "../lib/defaults";
+import { CATEGORY_OPTIONS, DEFAULT_SAMPLE_TEXT } from "../lib/defaults";
 import { familySourceList, type FontFamily } from "../lib/families";
 import { quoteFamily } from "../lib/family";
 import { formatSourceLabel, loadRemoteFont } from "../lib/fontLoader";
@@ -28,33 +30,23 @@ import {
 import { matchName } from "../lib/search";
 import { MOTION } from "../lib/motion";
 import type { ComparisonMode, FontCategory, FontEntry, ScaleSlot } from "../types";
-import { ChevronIcon, CloseIcon, SearchIcon } from "./Icons";
+import { CloseIcon, SearchIcon } from "./Icons";
 import { HighlightedName } from "./HighlightedName";
 
 /** Enough to browse, few enough to stay quick with thousands of families. */
-const RESULT_CAP = 60;
+/* Rows render a page at a time; the next page joins as the list nears its end, or as
+   the arrow keys walk past the last row. Faces still load only for rows on screen. */
+const RESULT_PAGE = 60;
 /* Arrowing through the list only loads and previews the face it comes to rest on. */
 const PREVIEW_SETTLE_MS = MOTION.quick;
-const CODE_SAMPLE = "0O1lI => != {}";
 const SCALE_BODY_SAMPLE = "Body text sets the rhythm of a page.";
 const LIST_ID = "add-fonts-results";
-const FILTERS_ID = "add-fonts-filters";
-const FILTERS_OPEN_KEY = "typediff:add-filters-open-v1";
 
-function readFiltersOpen(): boolean {
-  try {
-    return localStorage.getItem(FILTERS_OPEN_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
 
-const CATEGORY_CHIPS: Array<{ id: FontCategory; label: string }> = [
-  { id: "sans-serif", label: "Sans" },
-  { id: "serif", label: "Serif" },
-  { id: "monospace", label: "Mono" },
-  { id: "display", label: "Display" },
-];
+// The sidebar's own category list, without its "All": no chip set means all.
+const CATEGORY_CHIPS = CATEGORY_OPTIONS.filter(
+  (c): c is { id: FontCategory; label: string } => c.id !== "all",
+);
 
 /* Chips and options leave the caret in the search field, so the arrows keep working. */
 const keepFocus = (e: Event): void => e.preventDefault();
@@ -72,8 +64,9 @@ function sampleLines(
   sampleWeight: number,
 ): SampleLine[] {
   const at = (weight: number): number => pickClosestWeight(font.weights, weight);
+  // Code: the name in its own face is the specimen; the details sit under it.
   if (mode === "code") {
-    return [{ text: CODE_SAMPLE, weight: at(400), className: "is-code" }];
+    return [{ text: font.familyName, weight: at(400), className: "is-name" }];
   }
   if (mode === "sample") {
     return [
@@ -238,20 +231,12 @@ export function AddFontsPanel({
   // pointer, which makes a new one active; scrolling to it would fight the wheel.
   const followActiveRef = useRef(false);
   const isCode = mode === "code";
-  const [filtersOpen, setFiltersOpen] = useState(readFiltersOpen);
-  const activeCodeFilters =
-    Object.values(codeFilters).filter((value) => value !== "all").length +
-    (allCategories ? 1 : 0);
-
-  const toggleFilters = (): void => {
-    const next = !filtersOpen;
-    setFiltersOpen(next);
-    try {
-      localStorage.setItem(FILTERS_OPEN_KEY, String(next));
-    } catch {
-      // Storage blocked: the section still opens for this visit.
-    }
-  };
+  const activeFilters = isCode
+    ? Object.values(codeFilters).filter((value) => value !== "all").length +
+      (allCategories ? 1 : 0)
+    : category === null
+      ? 0
+      : 1;
 
   useEffect(() => {
     if (searchRef) searchRef.current = inputRef.current;
@@ -280,7 +265,11 @@ export function AddFontsPanel({
       return x.name.localeCompare(y.name);
     });
   }, [families, query, isCode, allCategories, codeTags, codeFilters, category]);
-  const results = useMemo(() => matches.slice(0, RESULT_CAP), [matches]);
+  const [limit, setLimit] = useState(RESULT_PAGE);
+  // A new search or filter starts again from the first page.
+  useEffect(() => setLimit(RESULT_PAGE), [matches]);
+  const results = useMemo(() => matches.slice(0, limit), [matches, limit]);
+  const hasMore = matches.length > results.length;
   const active = Math.min(activeIndex, results.length - 1);
   const activeFont =
     active >= 0 ? (results[active]?.defaultEntry ?? undefined) : undefined;
@@ -359,6 +348,54 @@ export function AddFontsPanel({
     }
   }, [activeFont?.id]);
 
+  /* The rows not rendered yet still take their room: a spacer as tall as they would be,
+     from the average row so far. The scrollbar shows the whole list from the start, and
+     as rows replace the spacer the thumb neither shrinks nor jumps. Rows are added up to
+     wherever the view is, so a dragged thumb lands on rows, not on blank space. */
+  const moreRef = useRef<HTMLLIElement>(null);
+  const [rowHeight, setRowHeight] = useState(80);
+  const remaining = matches.length - results.length;
+  const fillToView = (): void => {
+    const list = listRef.current;
+    const more = moreRef.current;
+    if (!list || !more || remaining <= 0) return;
+    // Rows counted on the page, not from this render's list: the two can differ by a page.
+    const rows = list.querySelectorAll<HTMLElement>(".picker-item");
+    const first = rows[0];
+    let row = rowHeight;
+    if (first && rows.length > 0) {
+      row = (more.offsetTop - first.offsetTop) / rows.length;
+      // Whole pixels, so a measurement that wobbles by a fraction does not re-render.
+      if (Math.abs(row - rowHeight) >= 1) setRowHeight(Math.round(row));
+    }
+    // Rows enough to cover the view and a screen beyond it.
+    const want = list.scrollTop + list.clientHeight * 2 - more.offsetTop;
+    if (want <= 0) return;
+    const pages = Math.ceil(Math.ceil(want / row) / RESULT_PAGE);
+    setLimit((n) => Math.min(matches.length, n + pages * RESULT_PAGE));
+  };
+  const fillRef = useRef(fillToView);
+  // Layout, and declared first, so the fill below always runs this render's version.
+  useLayoutEffect(() => {
+    fillRef.current = fillToView;
+  });
+  // After each render, before paint: a page that did not reach the view adds another.
+  useLayoutEffect(() => fillRef.current(), [results.length]);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return undefined;
+    let frame = 0;
+    const onScroll = (): void => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => fillRef.current());
+    };
+    list.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      list.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
   const onKeyDown = (e: KeyboardEvent): void => {
     if (e.isComposing) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -367,7 +404,13 @@ export function AddFontsPanel({
       const dir = e.key === "ArrowDown" ? 1 : -1;
       const from = active < 0 && dir < 0 ? 0 : active;
       followActiveRef.current = true;
-      setActiveIndex((from + dir + results.length) % results.length);
+      if (dir > 0 && from === results.length - 1 && hasMore) {
+        // Past the last loaded row: the next page joins instead of wrapping to the top.
+        setLimit((n) => n + RESULT_PAGE);
+        setActiveIndex(from + 1);
+      } else {
+        setActiveIndex((from + dir + results.length) % results.length);
+      }
       setPreviewing(true);
     } else if (e.key === "Enter") {
       e.preventDefault();
@@ -384,6 +427,30 @@ export function AddFontsPanel({
       }
     }
   };
+
+  /* The list answers the arrow keys while the pointer rests on it, wherever the focus
+     is, as Code's panes answer ← →: hover the families, then walk them with ↑ ↓ and add
+     with Enter. Typing in a field, the field's own keys win. */
+  const hoverRef = useRef(false);
+  const keysRef = useRef(onKeyDown);
+  useEffect(() => {
+    keysRef.current = onKeyDown;
+  });
+  useEffect(() => {
+    const onDocKey = (e: KeyboardEvent): void => {
+      if (!hoverRef.current || e.defaultPrevented) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter") return;
+      const target = e.target as HTMLElement;
+      if (target.closest("input, textarea, select, [contenteditable]")) return;
+      // Enter on a focused button presses that button.
+      if (e.key === "Enter" && target.closest("button")) return;
+      if (document.querySelector("dialog[open]")) return;
+      keysRef.current(e);
+    };
+    document.addEventListener("keydown", onDocKey);
+    return () => document.removeEventListener("keydown", onDocKey);
+  }, []);
 
   return (
     <section className="add-panel" aria-label="Add fonts to the comparison">
@@ -436,115 +503,75 @@ export function AddFontsPanel({
         )}
       </div>
 
-      {isCode ? (
-        // Six rows of chips: folded away by default, so they never read as results.
-        <div className="add-filters">
-          <div className="add-filters__head">
-            <button
-              type="button"
-              className="add-filters__toggle"
-              aria-expanded={filtersOpen}
-              aria-controls={FILTERS_ID}
-              onClick={toggleFilters}
-            >
-              <ChevronIcon size={12} className="add-filters__chevron" />
-              <span>Filters</span>
-              {activeCodeFilters > 0 && (
-                <span className="count-pill tabular">
-                  {activeCodeFilters}
-                  <span className="sr-only"> active</span>
-                </span>
-              )}
-            </button>
-            {activeCodeFilters > 0 && (
-              <button
-                type="button"
-                className="link-btn add-filters__clear"
-                aria-label="Clear the filters"
-                onClick={() => {
-                  setAllCategories(false);
-                  onCodeFiltersChange(DEFAULT_CODE_FILTERS);
+      <FilterDisclosure
+        activeCount={activeFilters}
+        onClear={() => {
+          setAllCategories(false);
+          setCategory(null);
+          onCodeFiltersChange(DEFAULT_CODE_FILTERS);
+          restart();
+          inputRef.current?.focus();
+        }}
+      >
+        {isCode ? (
+          <>
+            <div className="toggle-row">
+              <input
+                id="add-include-all"
+                type="checkbox"
+                className="toggle-row__input"
+                checked={allCategories}
+                onMouseDown={keepFocus}
+                onChange={() => {
+                  setAllCategories((v) => !v);
                   restart();
-                  inputRef.current?.focus();
                 }}
-              >
-                Clear
-              </button>
-            )}
-          </div>
-          <fieldset
-            id={FILTERS_ID}
-            className="chip-group picker-chips add-filters__body"
-            hidden={!filtersOpen}
-          >
-            <legend className="sr-only">Filter these results</legend>
-            <button
-              type="button"
-              className={`filter-chip ${allCategories ? "is-active" : ""}`}
-              aria-pressed={allCategories}
-              title="Also list fonts that are not monospace, after the monospace ones"
-              onMouseDown={keepFocus}
-              onClick={() => {
-                setAllCategories((v) => !v);
+              />
+              <label htmlFor="add-include-all" className="toggle-row__text">
+                Include non-monospace
+                <span className="toggle-row__hint">Listed after monospace fonts.</span>
+              </label>
+            </div>
+            <CodeFilterGrid
+              rows={codeFilterRows(codeCounts)}
+              filters={codeFilters}
+              onButtonMouseDown={keepFocus}
+              onChange={(patch) => {
+                onCodeFiltersChange(patch);
                 restart();
               }}
-            >
-              Show all
-            </button>
-            {/* The same rows, options and state the Browse sidebar shows, captioned
-                inline: the panel has to stay short to leave the results room. */}
-            {codeFilterRows(codeCounts).map((row) => (
-              <span key={row.key} className="picker-chips__group">
-                <span className="picker-chips__label">{row.label}</span>
-                {row.options.map((option) => {
-                  const on = codeFilters[row.key] === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      className={`filter-chip ${on ? "is-active" : ""}`}
-                      aria-pressed={on}
-                      aria-label={`${row.label}: ${option.label}`}
-                      title={`${row.label}: ${option.label}`}
-                      onMouseDown={keepFocus}
-                      onClick={() => {
-                        onCodeFiltersChange({
-                          [row.key]: on ? "all" : option.id,
-                        } as Partial<CodeFilters>);
-                        restart();
-                      }}
-                    >
-                      {option.label}
-                    </button>
-                  );
-                })}
-              </span>
-            ))}
-          </fieldset>
-        </div>
-      ) : (
-        <fieldset className="chip-group picker-chips">
-          <legend className="sr-only">Filter these results</legend>
+            />
+            <p className="code-filters__hint">
+              Tags from programmingfonts.org; width is measured from the “0”.
+            </p>
+          </>
+        ) : (
+          <div className="sidebar-group">
+            <span className="sidebar-label">Category</span>
+            <fieldset className="chip-group">
+              <legend className="sr-only">Font category filter</legend>
           {CATEGORY_CHIPS.map((chip) => {
-          const on = category === chip.id;
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              className={`filter-chip ${on ? "is-active" : ""}`}
-              aria-pressed={on}
-              onMouseDown={keepFocus}
-              onClick={() => {
-                setCategory(on ? null : chip.id);
-                restart();
-              }}
-            >
-              {chip.label}
-            </button>
-          );
-        })}
-        </fieldset>
-      )}
+                const on = category === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    className={`filter-chip ${on ? "is-active" : ""}`}
+                    aria-pressed={on}
+                    onMouseDown={keepFocus}
+                    onClick={() => {
+                      setCategory(on ? null : chip.id);
+                      restart();
+                    }}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </fieldset>
+          </div>
+        )}
+      </FilterDisclosure>
 
       <div className="add-panel__results">
         <output className="tabular">
@@ -555,7 +582,7 @@ export function AddFontsPanel({
 
       {/* A grid, not a listbox: a listbox may own only options, and an added row also
           holds a remove button. aria-selected follows the combobox's active cell; being
-          in the comparison is said in the cell's own text ("Added"). */}
+          in the comparison is said in the cell's own text ("Comparing"). */}
       <ul
         ref={listRef}
         id={LIST_ID}
@@ -564,7 +591,11 @@ export function AddFontsPanel({
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role
         role="grid"
         aria-label="Fonts"
+        onPointerEnter={() => {
+          hoverRef.current = true;
+        }}
         onPointerLeave={() => {
+          hoverRef.current = false;
           setPreviewing(false);
           setActiveIndex(-1);
         }}
@@ -601,24 +632,47 @@ export function AddFontsPanel({
                   inputRef.current?.focus();
                 }}
               >
-                <span className="picker-item__head">
-                  <span className="picker-item__name" title={font.familyName}>
-                    <HighlightedName name={family.name} query={query} />
-                  </span>
-                  <span
-                    className={`picker-item__meta ${added ? "picker-item__meta--added" : ""}`}
-                  >
-                    {added
-                      ? `Added · ${formatSourceLabel(font)}`
-                      : `${familySourceList(family)} · ${font.weights.length} ${
-                          font.weights.length === 1 ? "weight" : "weights"
-                        }`}
-                  </span>
-                </span>
-                <PickerSample
-                  font={font}
-                  lines={sampleLines(font, mode, sampleText, sampleWeight)}
-                />
+                {mode === "code" ? (
+                  <>
+                    <span className="sr-only">{family.name}</span>
+                    <PickerSample
+                      font={font}
+                      lines={sampleLines(font, mode, sampleText, sampleWeight)}
+                    />
+                    <span className="picker-item__head">
+                      <span
+                        className={`picker-item__meta ${added ? "picker-item__meta--added" : ""}`}
+                      >
+                        {added
+                          ? `Comparing · ${formatSourceLabel(font)}`
+                          : `${familySourceList(family)} · ${font.weights.length} ${
+                              font.weights.length === 1 ? "weight" : "weights"
+                            }`}
+                      </span>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="picker-item__head">
+                      <span className="picker-item__name" title={font.familyName}>
+                        <HighlightedName name={family.name} query={query} />
+                      </span>
+                      <span
+                        className={`picker-item__meta ${added ? "picker-item__meta--added" : ""}`}
+                      >
+                        {added
+                          ? `Comparing · ${formatSourceLabel(font)}`
+                          : `${familySourceList(family)} · ${font.weights.length} ${
+                              font.weights.length === 1 ? "weight" : "weights"
+                            }`}
+                      </span>
+                    </span>
+                    <PickerSample
+                      font={font}
+                      lines={sampleLines(font, mode, sampleText, sampleWeight)}
+                    />
+                  </>
+                )}
               </div>
               {added && (
                 // eslint-disable-next-line jsx-a11y/prefer-tag-over-role
@@ -641,15 +695,20 @@ export function AddFontsPanel({
             </li>
           );
         })}
+        {hasMore && (
+          <li
+            ref={moreRef}
+            className="picker-more"
+            aria-hidden="true"
+            style={{ height: `${remaining * rowHeight}px` }}
+          />
+        )}
       </ul>
       {results.length === 0 && (
-        <p className="picker-empty">No families match that search.</p>
+        <p className="picker-empty">No matching fonts. Try another search, or clear a filter.</p>
       )}
 
       <div className="add-panel__foot">
-        {matches.length > RESULT_CAP && (
-          <span className="tabular">First {RESULT_CAP} shown. Type to refine.</span>
-        )}
         <span className="add-panel__hint keyboard-hint">
           <kbd>↵</kbd> add · <kbd>⇧↵</kbd> remove added
         </span>

@@ -205,7 +205,7 @@ const CODE_FILTER_LABELS: {
   zero: { slashed: "Slashed zero", dotted: "Dotted zero", plain: "Plain zero" },
   rendering: { vector: "Vector", bitmap: "Bitmap" },
   ligatures: { yes: "Ligatures", no: "No ligatures" },
-  nerd: { yes: "Nerd Font version" },
+  nerd: { preview: "Nerd Font, previewable", download: "Nerd Font, download only" },
   width: { narrow: "Narrow", normal: "Normal width", wide: "Wide" },
 };
 const EMPTY_FONTS: FontEntry[] = [];
@@ -2355,17 +2355,14 @@ export function App(): JSX.Element {
       return (
         <div className="empty-state">
           <h2>No matching fonts</h2>
-          <p>
-            Try clearing a category filter, switching source, or adjusting your
-            search query.
-          </p>
+          <p>Try another search, or clear a filter.</p>
           {activeFilters.length > 0 && (
             <button
               type="button"
               className="btn btn--secondary"
               onClick={clearAllFilters}
             >
-              Clear All Filters
+              Clear filters
             </button>
           )}
         </div>
@@ -2605,6 +2602,9 @@ export function App(): JSX.Element {
           codeFilters={codeFilters}
           onCodeFiltersChange={(patch) => {
             setCodeFilters((prev) => ({ ...prev, ...patch }));
+            // Asking for Nerd Fonts is asking to see them: the previews switch to the
+            // patched faces, visibly, through the same toggle the toolbar shows.
+            if (patch.nerd === "preview") updateCodeSettings({ nerdGlyphs: true });
             resetPaging();
           }}
           codeCounts={codeCounts}

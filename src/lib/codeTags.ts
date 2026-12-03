@@ -24,7 +24,8 @@ export interface CodeFilters {
   zero: "all" | "slashed" | "dotted" | "plain";
   rendering: "all" | "vector" | "bitmap";
   ligatures: "all" | "yes" | "no";
-  nerd: "all" | "yes";
+  /** Previewable: patched files the browser can load. Download: a release zip only. */
+  nerd: "all" | "preview" | "download";
   width: "all" | WidthClass;
 }
 
@@ -116,7 +117,8 @@ export function matchesCodeFilters(
     if (tags?.ligatures === undefined) return false;
     if (tags.ligatures !== (filters.ligatures === "yes")) return false;
   }
-  if (filters.nerd === "yes" && !tags?.nerd) return false;
+  if (filters.nerd === "preview" && !tags?.nerdFolder) return false;
+  if (filters.nerd === "download" && !(tags?.nerd && !tags.nerdFolder)) return false;
   if (filters.width !== "all" && tags?.width !== filters.width) return false;
   return true;
 }
@@ -131,7 +133,8 @@ export interface CodeFilterCounts {
   bitmap: number;
   ligatures: number;
   noLigatures: number;
-  nerd: number;
+  nerdPreview: number;
+  nerdDownload: number;
   narrow: number;
   normal: number;
   wide: number;
@@ -194,7 +197,8 @@ export function codeFilterRows(counts: CodeFilterCounts): CodeFilterRow[] {
       key: "nerd",
       label: "Nerd Font",
       options: [
-        { id: "yes", label: "Has a Nerd Font version", count: counts.nerd },
+        { id: "preview", label: "Previewable", count: counts.nerdPreview },
+        { id: "download", label: "Download only", count: counts.nerdDownload },
       ],
     },
   ];
@@ -214,7 +218,8 @@ export function countCodeOptions(
     bitmap: 0,
     ligatures: 0,
     noLigatures: 0,
-    nerd: 0,
+    nerdPreview: 0,
+    nerdDownload: 0,
     narrow: 0,
     normal: 0,
     wide: 0,
@@ -231,7 +236,8 @@ export function countCodeOptions(
     if (t.rendering) c[t.rendering] += 1;
     if (t.ligatures === true) c.ligatures += 1;
     else if (t.ligatures === false) c.noLigatures += 1;
-    if (t.nerd) c.nerd += 1;
+    if (t.nerdFolder) c.nerdPreview += 1;
+    else if (t.nerd) c.nerdDownload += 1;
     if (t.width) c[t.width] += 1;
     else if (font.category === "monospace") c.unmeasured += 1;
   }

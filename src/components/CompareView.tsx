@@ -44,6 +44,7 @@ import { SlotLabel } from "./SlotSettings";
 import { MOTION } from "../lib/motion";
 import { hasSpareColumn } from "../lib/columns";
 import { useFlipList } from "../lib/useFlip";
+import { categoryLabel } from "../lib/defaults";
 
 interface CompareViewProps {
   fonts: FontEntry[];
@@ -802,10 +803,10 @@ export function CompareView({
                         ? [
                             {
                               key: "category",
-                              label: `Category: ${font.category}`,
+                              label: `Category: ${categoryLabel(font.category)}`,
                               node: (
                                 <span className="badge badge--subtle">
-                                  {font.category}
+                                  {categoryLabel(font.category)}
                                 </span>
                               ),
                             },
@@ -822,6 +823,17 @@ export function CompareView({
                             },
                           ]
                         : []),
+                      {
+                        key: "weights",
+                        label: `${font.weights.length} ${font.weights.length === 1 ? "weight" : "weights"}`,
+                        node: (
+                          // As on a Browse card: the same words, the same mono line.
+                          <span className="font-card__weights tabular">
+                            {font.weights.length}{" "}
+                            {font.weights.length === 1 ? "weight" : "weights"}
+                          </span>
+                        ),
+                      },
                       // Only the exceptions: a licence label on every column said
                       // "Commercial OK" beside each of them and read as a control.
                       ...(commercialBadge.status !== "commercial"

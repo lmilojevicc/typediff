@@ -11,6 +11,7 @@ import {
   codeFontStyle,
   themeVars,
   useHighlighted,
+  useNerdFamily,
 } from "./CodeParts";
 
 const CARD_LINES = 9;
@@ -35,6 +36,8 @@ export function CodeSample({
 }): JSX.Element {
   const head = snippetFor(settings).split("\n").slice(0, CARD_LINES).join("\n");
   const { result, failed } = useHighlighted(head, settings.language, settings.theme);
+  // With Nerd Font on, the code itself is drawn in the patched release, not just the icons.
+  const { family: nerdFamily } = useNerdFamily(font, tags, settings.nerdGlyphs);
   // The preview clips instead of scrolling, so a wide line is cut at the card edge with
   // nothing to show for it. The mark is refreshed on every render: the size, the features
   // and a late face all change the width without changing the card's own box.
@@ -66,7 +69,11 @@ export function CodeSample({
     <div
       ref={cardRef}
       className={`code-card ${settings.wrap ? "is-wrap" : ""}`}
-      style={{ ...themeVars(result?.colors), ...codeFontStyle(font, settings) }}
+      style={{
+        ...themeVars(result?.colors),
+        ...codeFontStyle(font, settings),
+        fontFamily: nerdFamily,
+      }}
       data-scheme={result?.colors.dark === false ? "light" : "dark"}
     >
       {result ? (

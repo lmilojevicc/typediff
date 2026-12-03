@@ -31,6 +31,7 @@ import { LoadFailedBadge } from "./LoadFailedBadge";
 import { SampleField } from "./SampleField";
 import { ScalePreview } from "./ScalePreview";
 import { SpecimenSkeleton } from "./SpecimenSkeleton";
+import { categoryLabel } from "../lib/defaults";
 
 interface BrowseCardProps {
   /** The family this card stands for; `font` is the variant it is showing. */
@@ -205,7 +206,7 @@ export const BrowseCard = memo(function BrowseCard({
               <span className="badge">{sourceLabel}</span>
             )}
             {font.category !== "unknown" && (
-              <span className="badge badge--subtle">{font.category}</span>
+              <span className="badge badge--subtle">{categoryLabel(font.category)}</span>
             )}
             {font.isVariable && (
               <span className="badge badge--subtle">Variable</span>

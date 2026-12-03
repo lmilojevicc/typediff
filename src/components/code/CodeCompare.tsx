@@ -15,6 +15,7 @@ import { MOTION } from "../../lib/motion";
 import { useAnimatedList, useWidthPresence } from "../../lib/usePresence";
 import type { CodeSettings, FontEntry } from "../../types";
 import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, InfoIcon, PinIcon } from "../Icons";
+import type { Highlighted } from "../../lib/code/highlight";
 import { LoadFailedBadge, useFontFailures } from "../LoadFailedBadge";
 import {
   CodeControls,
@@ -25,6 +26,7 @@ import {
   codeFontStyle,
   themeVars,
   useHighlighted,
+  useNerdFamily,
 } from "./CodeParts";
 import { zeroNote } from "../../lib/code/zero";
 import { CodeEditor } from "./CodeEditor";
@@ -71,42 +73,131 @@ interface Tab {
 
 const tabKey = (tab: Tab): string => tab.font.id;
 
-interface PaneSwitchProps {
-  side: Role;
+interface CodePaneProps {
+  role: Role;
   font: FontEntry;
-  shown: boolean;
-  preview?: boolean;
-  onShow: () => void;
+  /** The pinned font: F comes back to it. */
+  isRef: boolean;
+  isGhost: boolean;
+  settings: CodeSettings;
+  tags: CodeTags | undefined;
+  code: string;
+  result: Highlighted | null;
+  failed: boolean;
+  highlightCurrent: boolean;
+  scheme: "light" | "dark";
+  edited: boolean;
+  onEditing: (on: boolean) => void;
+  onReset: () => void;
+  onCode: (code: string) => void;
+  onOpenFontDetail: (fontId: string) => void;
 }
 
-/** One side in Single's title bar: the shown font stands out, the other flips to it. */
-function PaneSwitch({
-  side,
+function CodePane({
+  role,
   font,
-  shown,
-  preview = false,
-  onShow,
-}: PaneSwitchProps): JSX.Element {
+  isRef,
+  isGhost,
+  settings,
+  tags,
+  code,
+  result,
+  failed,
+  highlightCurrent,
+  scheme,
+  edited,
+  onEditing,
+  onReset,
+  onCode,
+  onOpenFontDetail,
+}: CodePaneProps): JSX.Element {
+  const zero = settings.slashedZero ? zeroNote(font, tags) : null;
+  // With Nerd Font on, the code itself is drawn in the patched release, not just the icons.
+  const { family: nerdFamily } = useNerdFamily(font, tags, settings.nerdGlyphs);
+  const what = isGhost ? "Preview" : isRef ? "Pinned" : "Compared";
   return (
-    <button
-      type="button"
-      className={`code-pane__switch is-${side}`}
-      aria-pressed={shown}
-      title={
-        shown
-          ? `Showing ${side.toUpperCase()}: ${font.familyName}`
-          : `Show ${side.toUpperCase()}: ${font.familyName}`
-      }
-      onClick={onShow}
+    <section
+      className={`code-pane is-${role} ${isRef ? "is-ref" : ""} ${isGhost ? "is-ghost" : ""}`}
+      data-role={role}
+      data-scheme={scheme}
+      aria-label={`${what}: code in ${font.familyName}`}
+      aria-describedby="code-edit-hint"
+      // A scrolling region has to be reachable from the keyboard (WCAG 2.1.1).
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
     >
-      <span className={`code-pane__badge ${preview ? "code-pane__badge--text" : ""}`}>
-        <span className="code-badge__letter">
-          {preview ? "Preview" : side.toUpperCase()}
-        </span>
-      </span>
-      <span className="code-pane__family">{font.familyName}</span>
-      {side === "a" && <PinIcon size={12} filled className="code-pane__pin" />}
-    </button>
+      <header className="code-pane__head">
+        <div className="code-pane__title">
+          {isGhost ? (
+            <span className="code-pane__tag">Preview</span>
+          ) : (
+            isRef && (
+              <span className="code-pane__ref" title="Pinned: F comes back to it">
+                <PinIcon size={12} filled />
+                <span className="sr-only">Pinned</span>
+              </span>
+            )
+          )}
+          <span className="code-pane__family">{font.familyName}</span>
+          <span className="code-pane__source">{formatSourceLabel(font)}</span>
+          {knownFontState(font) === "failed" && <LoadFailedBadge font={font} />}
+        </div>
+        <div className="code-pane__actions">
+          {edited && (
+            <button
+              type="button"
+              className="code-pane__edit"
+              title="Put the language's sample back"
+              onClick={onReset}
+            >
+              Reset
+            </button>
+          )}
+          {!isGhost && (
+            <button
+              type="button"
+              className="icon-btn code-pane__details"
+              aria-label={`Details, licence and download for ${font.familyName}`}
+              title="Details, licence and download"
+              onClick={() => onOpenFontDetail(font.id)}
+            >
+              <InfoIcon size={16} />
+            </button>
+          )}
+        </div>
+      </header>
+      <div
+        className="code-pane__font"
+        style={{ ...codeFontStyle(font, settings), fontFamily: nerdFamily }}
+      >
+        {settings.nerdGlyphs && (
+          <>
+            <GlyphStrip font={font} tags={tags} />
+            <NerdNote tags={tags} />
+          </>
+        )}
+        {zero && <p className="code-zero__note">{zero}</p>}
+        <div className={`code-pane__body ${settings.wrap ? "is-wrap" : ""}`}>
+          {result || failed ? (
+            <CodeEditor
+              code={code}
+              result={result}
+              current={highlightCurrent}
+              wrap={settings.wrap}
+              label={`Code snippet, shown in ${font.familyName}`}
+              onChange={onCode}
+              onFocus={() => onEditing(true)}
+              onBlur={() => onEditing(false)}
+              // Escape leaves the code onto the pane, so the shortcuts work straight away.
+              onEscape={(el) => el.closest<HTMLElement>(".code-pane")?.focus()}
+            />
+          ) : (
+            <CodeSkeleton lines={14} />
+          )}
+          {settings.nerdGlyphs && <NerdExtras font={font} tags={tags} />}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -126,11 +217,12 @@ interface CodeCompareProps {
 }
 
 /**
- * A reference font (A, pinned) against a candidate (B). One tab strip lists every font:
- * a tab makes that font B, its pin makes it A. Single shows one pane and F flips it in
- * place, which is the most exact comparison: the eye stays on the same spot. Side by
- * side shows both, A first. Arrow keys step B through the list, so a pinned favourite
- * can be held against every other font in turn.
+ * A pinned font (A) against the one being looked at (B). One tab strip lists every font:
+ * a tab shows that font, its pin makes it the reference. Single shows one pane: ← → walk
+ * through every font, the pinned one included, and F flips between the shown font and
+ * the pinned one in place, which is the most exact comparison: the eye stays on the same
+ * spot. Side by side keeps the pinned font on one side and walks the other through the
+ * rest. The shortcuts work anywhere on the page except while the snippet is being typed.
  */
 export function CodeCompare({
   fonts,
@@ -257,7 +349,18 @@ export function CodeCompare({
     if (single) setFlipped(true);
   };
 
+  // Single walks every font in strip order, the pinned one first; side by side walks the
+  // other pane through the rest.
+  const order = pinned ? [pinned, ...candidates] : [];
+  const singleAt = !bUp || !b ? 0 : order.indexOf(b);
   const step = (dir: -1 | 1): void => {
+    if (single) {
+      if (order.length < 2) return;
+      const next = order[(singleAt + dir + order.length) % order.length];
+      if (next === pinned) setFlipped(false);
+      else showB(next.id);
+      return;
+    }
     if (candidates.length === 0) return;
     const at = bIndex < 0 ? 0 : bIndex;
     const next = candidates[(at + dir + candidates.length) % candidates.length];
@@ -281,6 +384,23 @@ export function CodeCompare({
   useEffect(() => {
     latestRef.current = { step, assign, flip };
   });
+  // Stepping from a focused tab takes the focus along, so its ring never marks a font
+  // that is no longer on screen.
+  const shownId = single ? (bUp ? shownB?.id : a?.id) : shownB?.id;
+  useEffect(() => {
+    const active = document.activeElement;
+    if (!active?.classList.contains("code-tab__pick")) return;
+    const tab = active.closest<HTMLElement>(".code-tab");
+    if (!shownId || !tab || tab.dataset.fontId === shownId) return;
+    // By id: the strip's classes catch up a render after the pair changes.
+    for (const el of rootRef.current?.querySelectorAll<HTMLElement>(".code-tab") ?? []) {
+      if (el.dataset.fontId === shownId) {
+        el.querySelector<HTMLElement>(".code-tab__pick")?.focus();
+        return;
+      }
+    }
+  }, [shownId]);
+
   // Empty only once the last tab has finished leaving.
   const isEmpty = fonts.length === 0 && !ghost && tabs.length === 0;
   useEffect(() => {
@@ -307,7 +427,9 @@ export function CodeCompare({
     };
     const onKeyDown = (e: KeyboardEvent): void => {
       const target = e.target as HTMLElement;
-      if (e.altKey || e.ctrlKey || e.metaKey || isTypingTarget(target)) return;
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      // Typing goes to the field; a dialog or the drawer has the keys to itself.
+      if (isTypingTarget(target) || document.querySelector("dialog[open]")) return;
       if (e.key === "ArrowLeft" || e.key === "[") {
         e.preventDefault();
         latestRef.current.step(-1);
@@ -315,9 +437,10 @@ export function CodeCompare({
         e.preventDefault();
         latestRef.current.step(1);
       } else if (
-        (e.key === "f" || e.key === "F" || e.key === " ") &&
-        // Only on a pane: Space on a button keeps pressing the button.
-        target.classList.contains("code-pane")
+        e.key === "f" ||
+        e.key === "F" ||
+        // Space only on a pane: on a button it presses the button, elsewhere it scrolls.
+        (e.key === " " && target.classList.contains("code-pane"))
       ) {
         e.preventDefault();
         latestRef.current.flip();
@@ -360,7 +483,7 @@ export function CodeCompare({
       latestRef.current.assign(role, id);
     };
     root.addEventListener("scroll", onScroll, true);
-    root.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown);
     root.addEventListener("dragstart", onDragStart);
     root.addEventListener("dragover", onDragOver);
     root.addEventListener("drop", onDrop);
@@ -368,7 +491,7 @@ export function CodeCompare({
     return () => {
       window.cancelAnimationFrame(release);
       root.removeEventListener("scroll", onScroll, true);
-      root.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onKeyDown);
       root.removeEventListener("dragstart", onDragStart);
       root.removeEventListener("dragover", onDragOver);
       root.removeEventListener("drop", onDrop);
@@ -418,8 +541,8 @@ export function CodeCompare({
   if (isEmpty || !a) {
     return (
       <div className="empty-state">
-        <h2>No fonts selected for comparison</h2>
-        <p>Add a font to compare its code rendering.</p>
+        <h2>Nothing to compare yet</h2>
+        <p>Search the Add fonts panel and click a font to see its code.</p>
       </div>
     );
   }
@@ -443,29 +566,13 @@ export function CodeCompare({
     <div ref={rootRef} className="code-compare">
       <div className="code-compare__bar">
         <CodeControls settings={settings} onChange={onSettingsChange} />
-        <fieldset className="segmented segmented--sm" disabled={!canCompare}>
-          <legend className="sr-only">Layout</legend>
-          {CODE_LAYOUTS.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              className={`segmented__btn ${settings.layout === l.id ? "is-active" : ""}`}
-              aria-pressed={settings.layout === l.id}
-              onClick={() => {
-                setFlipped(false);
-                onSettingsChange({ layout: l.id });
-              }}
-            >
-              {l.label}
-            </button>
-          ))}
-        </fieldset>
       </div>
 
       <div className="code-ab">
         <fieldset ref={tabsRef} className="code-tabs">
           <legend className="sr-only">
-            Fonts: a tab picks B, its pin makes it A, Shift+Enter opens its details
+            Fonts: a tab shows the font, its pin keeps it to compare against, Shift+Enter
+            opens its details
           </legend>
           {tabs.map(({ item: { font: f, isA, isB, showing }, exiting }) => (
             <div
@@ -529,11 +636,7 @@ export function CodeCompare({
                 className="code-tab__pick"
                 aria-pressed={showing}
                 aria-keyshortcuts="Shift+Enter"
-                title={
-                  isA
-                    ? `${f.familyName} is A, the reference`
-                    : `Compare ${f.familyName} as B · ${formatSourceLabel(f)}`
-                }
+                title={`${f.familyName} · ${formatSourceLabel(f)}`}
                 onClick={() => pickTab(f)}
                 onKeyDown={(e) => {
                   // Right-click and long press are the pointer doors to a tab's details;
@@ -543,11 +646,6 @@ export function CodeCompare({
                   onOpenFontDetail(f.id);
                 }}
               >
-                {(isA || isB) && (
-                  <span className="code-tab__badge" aria-hidden="true">
-                    <span className="code-badge__letter">{isA ? "A" : "B"}</span>
-                  </span>
-                )}
                 <span className="code-tab__name">{f.familyName}</span>
               </button>
               <button
@@ -556,10 +654,10 @@ export function CodeCompare({
                 aria-pressed={isA}
                 aria-label={
                   isA
-                    ? `${f.familyName} is pinned as A`
-                    : `Pin ${f.familyName} as A`
+                    ? `${f.familyName} is pinned`
+                    : `Pin ${f.familyName}`
                 }
-                title={isA ? "Pinned as A, the reference" : "Pin as A, the reference"}
+                title={isA ? "Pinned: F comes back to it" : "Pin: keep it to compare against"}
                 onClick={() => assign("a", f.id)}
               >
                 <PinIcon size={12} filled={isA} />
@@ -576,33 +674,56 @@ export function CodeCompare({
             </div>
           ))}
         </fieldset>
+        {/* How the fonts in the strip are shown sits with the strip. */}
+        <fieldset className="segmented segmented--sm" disabled={!canCompare}>
+          <legend className="sr-only">Layout</legend>
+          {CODE_LAYOUTS.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              className={`segmented__btn ${settings.layout === l.id ? "is-active" : ""}`}
+              aria-pressed={settings.layout === l.id}
+              onClick={() => {
+                setFlipped(false);
+                onSettingsChange({ layout: l.id });
+              }}
+            >
+              {l.label}
+            </button>
+          ))}
+        </fieldset>
         <div className="code-ab__step">
           <button
             type="button"
             className="icon-btn"
-            aria-label="Previous font as B"
-            title="Previous B (← or [)"
-            disabled={candidates.length < 2}
+            aria-label="Previous font"
+            title="Previous font (← or [)"
+            disabled={single ? order.length < 2 : candidates.length < 2}
             onClick={() => step(-1)}
           >
             <ArrowLeftIcon size={16} />
           </button>
           <span className="code-ab__pos tabular" aria-live="polite">
-            {canCompare ? (
+            {!canCompare ? (
+              "–"
+            ) : single ? (
               <>
-                <span className="sr-only">B is font </span>
-                {bIndex + 1} / {candidates.length}
+                <span className="sr-only">Showing font </span>
+                {singleAt + 1} / {order.length}
               </>
             ) : (
-              "–"
+              <>
+                <span className="sr-only">Compared font </span>
+                {bIndex + 1} / {candidates.length}
+              </>
             )}
           </span>
           <button
             type="button"
             className="icon-btn"
-            aria-label="Next font as B"
-            title="Next B (→ or ])"
-            disabled={candidates.length < 2}
+            aria-label="Next font"
+            title="Next font (→ or ])"
+            disabled={single ? order.length < 2 : candidates.length < 2}
             onClick={() => step(1)}
           >
             <ArrowRightIcon size={16} />
@@ -617,157 +738,56 @@ export function CodeCompare({
         style={themeVars(colors)}
       >
         {panes.map(({ role, font }) => {
-          const tags = codeTags.get(font.id);
-          const zero = settings.slashedZero ? zeroNote(font, tags) : null;
-          const isGhost =
-            font.id === ghost?.id && (role === "b" || !pinned);
-          const roleName = isGhost ? "Preview" : role.toUpperCase();
+          const isGhost = font.id === ghost?.id && (role === "b" || !pinned);
           return (
-            <section
-              // Single keeps one element across flips, so focus (and with it F),
-              // and the scroll position survive.
+            <CodePane
+              // Single keeps one element across flips, so focus and the scroll survive.
               key={single ? "single" : role}
-              className={`code-pane is-${role} ${isGhost ? "is-ghost" : ""}`}
-              data-role={role}
-              data-scheme={colors?.dark === false ? "light" : "dark"}
-              aria-label={`${roleName}: code in ${font.familyName}`}
-              aria-keyshortcuts="F"
-              aria-describedby="code-edit-hint"
-              // A scrolling region has to be reachable from the keyboard (WCAG 2.1.1),
-              // and focus on it is where F flips or swaps the fonts.
-              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-              tabIndex={0}
-            >
-              <div className="code-pane__name">
-                {single && shownB ? (
-                  <>
-                    <PaneSwitch
-                      side="a"
-                      font={a}
-                      shown={role === "a"}
-                      onShow={() => setFlipped(false)}
-                    />
-                    <span className="code-pane__swap" aria-hidden="true">
-                      ⇄
-                    </span>
-                    <PaneSwitch
-                      side="b"
-                      font={shownB}
-                      preview={Boolean(preview)}
-                      shown={role === "b"}
-                      onShow={() => setFlipped(true)}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <span
-                      className={`code-pane__badge ${isGhost ? "code-pane__badge--text" : ""}`}
-                    >
-                      <span className="code-badge__letter">{roleName}</span>
-                    </span>
-                    <span className="code-pane__family">{font.familyName}</span>
-                  </>
-                )}
-                <span className="code-pane__source">{formatSourceLabel(font)}</span>
-                {knownFontState(font) === "failed" && <LoadFailedBadge font={font} />}
-                {!single && role === "a" && canCompare && (
-                  <PinIcon size={12} filled className="code-pane__pin" />
-                )}
-                {editedSnippet && (
-                  <button
-                    type="button"
-                    className="code-pane__edit code-pane__reset"
-                    title="Put the language's sample back"
-                    onClick={resetSnippet}
-                  >
-                    Reset
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="code-pane__edit"
-                  aria-pressed={editing === role}
-                  aria-label={`Edit the code snippet shown in ${font.familyName}, or click the code`}
-                  title="Edit the snippet in place"
-                  onClick={(e) =>
-                    e.currentTarget
-                      .closest(".code-pane")
-                      ?.querySelector<HTMLTextAreaElement>(".code-editor__input")
-                      ?.focus()
-                  }
-                >
-                  Edit
-                </button>
-                {!isGhost && (
-                  <button
-                    type="button"
-                    className="icon-btn code-pane__details"
-                    aria-label={`Details, licence and download for ${font.familyName}`}
-                    title="Details, licence and download"
-                    onClick={() => onOpenFontDetail(font.id)}
-                  >
-                    <InfoIcon size={16} />
-                  </button>
-                )}
-              </div>
-              <div className="code-pane__font" style={codeFontStyle(font, settings)}>
-                {settings.nerdGlyphs && (
-                  <>
-                    <GlyphStrip font={font} tags={tags} />
-                    <NerdNote tags={tags} />
-                  </>
-                )}
-                {zero && <p className="code-zero__note">{zero}</p>}
-                <div
-                  className={`code-pane__body ${settings.wrap ? "is-wrap" : ""}`}
-                >
-                  {result || failed ? (
-                    <CodeEditor
-                      code={code}
-                      result={result}
-                      current={highlightCurrent}
-                      wrap={settings.wrap}
-                      label={`Code snippet, shown in ${font.familyName}`}
-                      onChange={(next) =>
-                        onSettingsChange({
-                          snippets: { ...settings.snippets, [settings.language]: next },
-                        })
-                      }
-                      onFocus={() => setEditing(role)}
-                      onBlur={() => setEditing(null)}
-                      // Escape leaves the code onto the pane, not the page body, so F and
-                      // the arrow keys keep working straight afterwards.
-                      onEscape={(el) => el.closest<HTMLElement>(".code-pane")?.focus()}
-                    />
-                  ) : (
-                    <CodeSkeleton lines={14} />
-                  )}
-                  {settings.nerdGlyphs && <NerdExtras font={font} tags={tags} />}
-                </div>
-              </div>
-            </section>
+              role={role}
+              font={font}
+              isRef={role === "a" && canCompare && !isGhost}
+              isGhost={isGhost}
+              settings={settings}
+              tags={codeTags.get(font.id)}
+              code={code}
+              result={result}
+              failed={failed}
+              highlightCurrent={highlightCurrent}
+              scheme={colors?.dark === false ? "light" : "dark"}
+              edited={editedSnippet}
+              onEditing={(on) => setEditing(on ? role : null)}
+              onReset={resetSnippet}
+              onCode={(next) =>
+                onSettingsChange({
+                  snippets: { ...settings.snippets, [settings.language]: next },
+                })
+              }
+              onOpenFontDetail={onOpenFontDetail}
+            />
           );
         })}
       </div>
-      <p className="code-compare__hint" id="code-edit-hint">
+      <p className="code-compare__hint" id="code-edit-hint" aria-live="polite">
         {!canCompare ? (
-          "Add another font to compare A against B."
-        ) : single ? (
-          <>
-            <span className="keyboard-hint">
-              Focus the pane and press <kbd>F</kbd> or <kbd>Space</kbd> to flip between A
-              and B. <kbd>←</kbd> <kbd>→</kbd> step B through the list.
-            </span>
-            <span className="touch-hint">Tap the code to edit it.</span>
-          </>
+          "Add another font to compare against."
+        ) : editing ? (
+          <span className="keyboard-hint">
+            Editing the snippet, every pane follows. <kbd>Esc</kbd> stops editing.
+          </span>
         ) : (
-          <>
-            <span className="keyboard-hint">
-              Scrolling is synchronised. <kbd>F</kbd> or <kbd>Space</kbd> in a pane swaps
-              the sides; <kbd>←</kbd> <kbd>→</kbd> step B. Click the code to edit it.
-            </span>
-            <span className="touch-hint">Scrolling is synchronised. Tap the code to edit it.</span>
-          </>
+          <span className="keyboard-hint">
+            <kbd>←</kbd> <kbd>→</kbd>{" "}
+            {single ? "step through every font" : "step the other side through the rest"}
+            <span className="code-compare__sep" aria-hidden="true">·</span>
+            <kbd>F</kbd> {single ? "flip to the pinned font and back" : "swap sides"}
+            <span className="code-compare__sep" aria-hidden="true">·</span>
+            Click the code to edit it
+          </span>
+        )}
+        {canCompare && (
+          <span className="touch-hint">
+            {single ? "" : "Scrolling is linked. "}Tap the code to edit it.
+          </span>
         )}
       </p>
     </div>

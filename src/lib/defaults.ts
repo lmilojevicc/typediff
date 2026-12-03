@@ -133,3 +133,8 @@ export const CATEGORY_OPTIONS: Array<{
   { id: "display", label: "Display" },
   { id: "handwriting", label: "Handwriting" },
 ];
+
+/** A category as every label in the app writes it: "Sans Serif", never "sans-serif". */
+export function categoryLabel(category: string): string {
+  return CATEGORY_OPTIONS.find((c) => c.id === category)?.label ?? category;
+}

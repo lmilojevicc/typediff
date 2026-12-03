@@ -546,7 +546,7 @@ export function FontTable({
                 className="btn btn--ghost btn--sm"
                 onClick={() => updateShortlist(() => ({ pinned: null, marks: {} }))}
               >
-                Reset
+                Reset marks
               </button>
             </>
           )}

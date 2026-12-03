@@ -964,10 +964,6 @@ html {
   scale: 0.96;
 }
 
-.filter-chip--italic {
-  font-style: italic;
-}
-
 .filter-chip.is-active {
   background-color: var(--color-bg-hover);
   color: var(--color-text-primary);
@@ -1007,23 +1003,105 @@ html {
   gap: 10px;
 }
 
-/* Coding-font filters: one labelled chip row per tag. */
-.code-filters__row {
+/* Coding-font filters: a caption over one segmented row per tag, every row the full
+   width of the panel so the choices line up in columns down the list. */
+.code-filter-grid {
   display: grid;
-  gap: 6px;
+  gap: 12px;
+  container-type: inline-size;
+}
+
+.code-filter {
+  display: grid;
+  gap: 5px;
   margin: 0;
   padding: 0;
   border: 0;
   min-inline-size: 0;
 }
 
-.code-filters__legend {
+.code-filter__label {
   float: inline-start;
   padding: 0;
-  margin-block-end: 6px;
+  margin-block-end: 5px;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--color-text-muted);
+}
+
+.code-filter__options {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  background-color: var(--color-bg-control);
+}
+
+.code-filter__btn {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 26px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 24px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard);
+}
+
+/* "Any" is the quiet default: as narrow as its word. */
+.code-filter__btn:first-child {
+  flex: none;
+}
+
+.code-filter__btn.is-active {
+  background-color: var(--color-bg-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-card);
+}
+
+.code-filter__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.code-filter__btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -1px;
+}
+
+/* Counts only where the row has room for them; the tooltip always carries them. */
+.code-filter__count {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+}
+
+@container (min-width: 22rem) {
+  .code-filter__count {
+    display: inline;
+  }
+}
+
+@media (hover: hover) {
+  .code-filter__btn:not(.is-active):not(:disabled):hover {
+    color: var(--color-text-primary);
+  }
 }
 
 .code-filters__hint {
@@ -1163,22 +1241,6 @@ html {
   width: 100%;
   accent-color: var(--color-fill-solid);
   cursor: pointer;
-}
-
-.checkbox-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.8125rem;
-  color: var(--color-text-primary);
-  cursor: pointer;
-}
-
-.checkbox-inline input[type="checkbox"] {
-  width: 15px;
-  height: 15px;
-  accent-color: var(--color-fill-solid);
-  margin: 0;
 }
 
 .scale-summary {
@@ -2003,37 +2065,14 @@ button.badge--license {
   text-align: center;
 }
 
+/* Room held for the rows not rendered yet; see AddFontsPanel. */
+.picker-more {
+  flex: none;
+  list-style: none;
+}
+
 .picker-list:empty {
   display: none;
-}
-
-.picker-chips {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-inline-size: 0;
-}
-
-.picker-chips .filter-chip {
-  min-height: 26px;
-  padding-block: 2px;
-  padding-inline: 9px;
-  font-size: 0.75rem;
-}
-
-/* Code's filters as one row of captioned groups: the panel keeps its results room. */
-.picker-chips__group {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.picker-chips__label {
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  margin-inline-start: 2px;
 }
 
 .picker-item {
@@ -2130,63 +2169,6 @@ button.badge--license {
   flex: 1;
 }
 
-/* Filters, a divider and a count, then the results: chips never read as list rows. */
-.add-filters {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.add-filters__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.add-filters__toggle {
-  display: inline-flex;
-  flex: 1;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 2px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  text-align: start;
-  cursor: pointer;
-}
-
-.add-filters__chevron {
-  transition: rotate var(--dur-quick) var(--ease-standard);
-}
-
-.add-filters__toggle[aria-expanded="true"] .add-filters__chevron {
-  rotate: 90deg;
-}
-
-/* Same reason as the sidebar summaries: a disclosure row has to answer the pointer. */
-@media (hover: hover) {
-  .add-filters__toggle:hover {
-    background-color: var(--color-bg-hover);
-    color: var(--color-text-primary);
-  }
-}
-
-/* Two classes: .link-btn is declared later and sets `font: inherit`. */
-.link-btn.add-filters__clear {
-  min-height: 28px;
-  font-size: 0.75rem;
-}
-
-.add-filters__body[hidden] {
-  display: none;
-}
-
 .add-panel__results {
   display: flex;
   padding-block: 8px 0;
@@ -2220,13 +2202,14 @@ button.badge--license {
 .picker-item__head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: 8px;
   min-width: 0;
 }
 
+/* The name wins the row: the details beside it give way and clip first. */
 .picker-item__name {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -2236,7 +2219,7 @@ button.badge--license {
 
 .picker-item__meta {
   color: var(--color-text-muted);
-  flex: 0 1 auto;
+  flex: 1 1 0;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2271,16 +2254,22 @@ button.badge--license {
   opacity: 1;
 }
 
-.picker-sample__line.is-code {
-  height: 24px;
-  font-size: 1rem;
-  line-height: 24px;
-}
-
 .picker-sample__line.is-line {
   height: 28px;
   font-size: 1.125rem;
   line-height: 28px;
+}
+
+/* Code: the name, in its own face, is the row's title and specimen at once. */
+.picker-sample__line.is-name {
+  height: 30px;
+  font-size: 1.25rem;
+  line-height: 30px;
+}
+
+/* Its details follow under it, as on a Browse card. */
+.picker-sample + .picker-item__head {
+  margin-block-start: 2px;
 }
 
 .picker-sample__line.is-heading {
@@ -4843,13 +4832,118 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   gap: 8px 12px;
 }
 
-.code-controls__range input {
-  width: 88px;
+/* − 14px +: a label, two square buttons and a value that never changes width. */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 0 0 10px;
+  min-inline-size: 0;
+  height: 30px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 7px;
+  background-color: var(--color-bg-surface);
+  font-size: 0.8125rem;
 }
 
-.code-controls__range output {
-  min-width: 4ch;
+.stepper__label {
+  margin-inline-end: 4px;
   color: var(--color-text-muted);
+}
+
+.stepper__value {
+  min-width: 4.5ch;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-text-primary);
+}
+
+.stepper__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.stepper__btn:last-child {
+  border-start-end-radius: 6px;
+  border-end-end-radius: 6px;
+}
+
+.stepper__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.stepper__btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+@media (hover: hover) {
+  .stepper__btn:not(:disabled):hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
+}
+
+/* Four independent switches drawn as one joined bar; each lights up on its own. */
+.toggle-group {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 7px;
+  background-color: var(--color-bg-surface);
+  overflow: hidden;
+}
+
+.toggle-group__btn {
+  min-height: 28px; /* + the group's 1px border: 30px, as the selects and steppers */
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard);
+}
+
+.toggle-group__btn + .toggle-group__btn {
+  border-inline-start: 1px solid var(--color-border-subtle);
+}
+
+/* The app's one "on" look (as .mini-toggle and .filter-chip): a raised surface step and
+   primary text. Joined buttons cannot each carry a ring, so the step does the work. */
+.toggle-group__btn.is-active {
+  background-color: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.toggle-group__btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .toggle-group__btn:not(.is-active):hover {
+    background-color: var(--color-bg-hover);
+    color: var(--color-text-primary);
+  }
 }
 
 .code-controls__more {
@@ -4904,10 +4998,10 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
     border: 1px solid var(--color-border-subtle);
     border-radius: 10px;
   }
-  .code-controls__more .code-controls__range {
+  .code-controls__more .toggle-group {
     flex-basis: 100%;
   }
-  .code-controls__more .code-controls__range input {
+  .code-controls__more .toggle-group__btn {
     flex: 1;
   }
 }
@@ -5062,8 +5156,16 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
+}
+
+.code-ab > .segmented {
+  flex: none;
+}
+
+.code-compare__sep {
+  margin-inline: 8px;
+  opacity: 0.5;
 }
 
 /* A and B: one strip of every compared font. A tab makes its font B, its pin makes it
@@ -5115,13 +5217,11 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   color: var(--color-text-primary);
 }
 
-.code-tab.is-a,
-.code-tab.is-b {
+/* Only what is on screen is marked: a tab is raised while its font has a pane. The pin
+   says which one is pinned; Single's next font is not marked until it is shown. */
+.code-tab.is-showing {
   color: var(--color-text-primary);
   border-color: var(--color-border-strong);
-}
-
-.code-tab.is-showing {
   background-color: var(--color-bg-control);
 }
 
@@ -5137,50 +5237,17 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   cursor: pointer;
 }
 
+.code-tab__name {
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+
 .code-tab__pick {
   gap: 6px;
   min-height: 30px;
   padding: 0 4px 0 8px;
   font-size: 0.8125rem;
   white-space: nowrap;
-}
-
-/* A and B are one box: same outer size and a 1px border on both, filled for A. The
-   border is real, not an inset shadow, so neither badge is optically larger. */
-.code-tab__badge,
-.code-pane__badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 18px;
-  height: 18px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  font: 500 0.75rem/1 var(--font-ui);
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-/* Trimmed to cap height and baseline, so flex centring centres the letters themselves,
-   and a badge sits on the middle of the capitals in the name beside it. */
-.code-badge__letter,
-.code-tab__name,
-.code-pane__family {
-  line-height: 1;
-  text-box: trim-both cap alphabetic;
-}
-
-.code-tab__badge {
-  border-color: var(--color-text-primary);
-  background-color: var(--color-text-primary);
-  color: var(--color-bg-surface);
-}
-
-.code-tab.is-b .code-tab__badge {
-  border-color: var(--color-border-strong);
-  background-color: var(--color-bg-control);
-  color: var(--color-text-primary);
 }
 
 .code-tab__remove {
@@ -5298,8 +5365,8 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 /* The flip itself is instant on purpose: a fade between two fonts hides exactly the
    difference the swap is meant to show. Only the frame marks which side is up. */
-.code-pane.is-b {
-  border-color: oklch(55% 0 0);
+.code-pane.is-ref {
+  border-color: color-mix(in oklch, var(--code-fg, #ccc) 34%, transparent);
 }
 
 .code-pane.is-ghost {
@@ -5321,79 +5388,6 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   opacity: 0.7;
 }
 
-.code-pane__name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px 0;
-  font: 500 0.8125rem/1.3 var(--font-ui);
-}
-
-.code-pane__badge {
-  /* As on the tabs: A is the neutral inverted badge. */
-  border-color: var(--code-fg);
-  background-color: var(--code-fg);
-  color: var(--code-bg);
-}
-
-/* "Preview" is a word, not a role letter: the same box, as wide as it needs. */
-.code-pane__badge--text {
-  width: auto;
-  padding-inline: 5px;
-}
-
-.code-pane.is-b .code-pane__name > .code-pane__badge,
-.code-pane__switch.is-b .code-pane__badge {
-  border-color: oklch(62% 0 0);
-  background-color: oklch(34% 0 0);
-  color: oklch(97% 0 0);
-}
-
-/* Single's title bar names both sides: the shown one is raised, the other muted. */
-.code-pane__switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 28px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  /* Muted, but it is a control: theme comment colours are too faint to read here. */
-  color: color-mix(in oklab, var(--code-fg, #ccc) 68%, var(--code-bg, #000));
-  font: inherit;
-  cursor: pointer;
-}
-
-.code-pane__switch[aria-pressed="true"] {
-  border-color: color-mix(in oklch, var(--code-fg, #ccc) 22%, transparent);
-  background-color: color-mix(in oklch, var(--code-fg, #ccc) 10%, transparent);
-  color: var(--code-fg);
-  cursor: default;
-}
-
-.code-pane__switch:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
-}
-
-@media (hover: hover) {
-  .code-pane__switch[aria-pressed="false"]:hover {
-    color: var(--code-fg);
-  }
-}
-
-.code-pane__swap {
-  color: var(--code-muted);
-  font-weight: 400;
-}
-
-.code-pane__pin {
-  align-self: center;
-  color: var(--code-muted);
-}
-
 .code-nerd__note {
   margin: 0;
   padding: 6px 14px 0;
@@ -5401,9 +5395,64 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   color: var(--code-muted);
 }
 
+/* One line: what the pane shows on the left, what you can do with it on the right. All
+   the text is trimmed to cap height and baseline, so centring lines the words up on one
+   baseline whatever their weight or colour. */
+.code-pane__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 8px 6px 14px;
+  border-bottom: 1px solid color-mix(in oklch, var(--code-fg, #ccc) 10%, transparent);
+  font: 500 0.8125rem/1 var(--font-ui);
+}
+
+.code-pane__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--code-fg);
+}
+
+.code-pane__family,
+.code-pane__source,
+.code-pane__tag {
+  text-box: trim-both cap alphabetic;
+  white-space: nowrap;
+}
+
+.code-pane__family {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .code-pane__source {
-  color: var(--code-muted);
+  color: color-mix(in oklab, var(--code-fg, #ccc) 55%, var(--code-bg, #000));
   font-weight: 400;
+}
+
+.code-pane__ref {
+  display: inline-flex;
+  color: var(--code-fg);
+}
+
+.code-pane__tag {
+  padding: 5px 6px;
+  border: 1px dashed currentColor;
+  border-radius: 4px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.code-pane__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
 }
 
 .code-pane__font {
@@ -5463,13 +5512,12 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 .code-pane__edit {
-  margin-inline-start: auto;
-  min-height: 24px;
+  min-height: 26px;
   padding: 0 8px;
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  color: var(--code-muted);
+  color: color-mix(in oklab, var(--code-fg, #ccc) 62%, var(--code-bg, #000));
   font: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -5485,15 +5533,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   }
 }
 
-/* Reset joins Edit on the right when the snippet has been changed. */
-.code-pane__reset + .code-pane__edit {
-  margin-inline-start: 0;
-}
 
-.code-pane__edit[aria-pressed="true"] {
-  background-color: color-mix(in oklab, var(--code-fg, #ccc) 14%, transparent);
-  color: var(--code-fg);
-}
 
 /* The snippet editor: a textarea laid exactly over the highlighted code, in the same
    grid cell, so the highlight sizes both. Its text is transparent while the highlight
@@ -5576,9 +5616,9 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   background-color: color-mix(in oklab, var(--code-fg, #ccc) 25%, transparent);
 }
 
-.code-pane:has(.code-editor__input:focus-visible) {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
+/* Typing: the caret says where; the frame only lifts a step, it does not shout. */
+.code-pane:has(.code-editor__input:focus) {
+  border-color: color-mix(in oklch, var(--code-fg, #ccc) 48%, transparent);
 }
 
 .code-pane__body {
@@ -5904,15 +5944,13 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   /* Two classes in the base rule, so the small segmented control needs naming here. */
   .segmented--sm .segmented__btn,
   .code-controls .select-control,
-  .code-controls__range input,
+  .stepper,
+  .toggle-group__btn,
+  .code-filter__btn,
   .code-tab__pick,
   .code-tab__pin,
   .code-tab__remove,
   .code-pane__edit,
-  .code-pane__switch,
-  .add-filters__toggle,
-  .link-btn.add-filters__clear,
-  .picker-chips .filter-chip,
   .picker-item__remove {
     min-height: 44px;
   }
