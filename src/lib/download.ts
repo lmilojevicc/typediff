@@ -86,7 +86,7 @@ export function fontDownload(font: FontEntry): FontDownload {
       return {
         kind: "none",
         reason:
-          "Installed with this device’s operating system, so there is no file for typediff to hand out. Export or install it through the system’s own font tools.",
+          "Installed with this device’s operating system, so there is no file for Typediff to hand out. Export or install it through the system’s own font tools.",
       };
     case "local":
       return {

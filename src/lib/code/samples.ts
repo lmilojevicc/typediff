@@ -134,7 +134,7 @@ func main() {
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>O0 lI1 | typediff</title>
+    <title>O0 lI1 | Typediff</title>
   </head>
   <body>
     <main id="app" data-count='0'>

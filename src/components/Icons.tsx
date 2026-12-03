@@ -660,7 +660,7 @@ export function ScaleIcon({
   );
 }
 
-/** The typediff mark: one T, sans on the left half and serif on the right. */
+/** The Typediff mark: one T, sans on the left half and serif on the right. */
 export function LogoMark({ size = 18, className }: Omit<IconProps, "strokeWidth">): JSX.Element {
   return (
     <svg

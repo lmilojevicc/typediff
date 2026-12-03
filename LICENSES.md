@@ -1,6 +1,6 @@
 # Font Sources & Commercial Licensing
 
-`typediff` reads the licence each source publishes and files every family under one of four statuses. Browse can filter by them, and the font details drawer explains each in plain language with a link to the full terms. Cards only carry a badge for the exceptions, since almost every family is free for commercial work:
+Typediff reads the licence each source publishes and files every family under one of four statuses. Browse can filter by them, and the font details drawer explains each in plain language with a link to the full terms. Cards only carry a badge for the exceptions, since almost every family is free for commercial work:
 
 - **Commercial** (no badge): cleared for personal and commercial use under an open-source licence or a free commercial licence.
 - **`Non-commercial`**: restricted to personal or non-commercial use. Read the terms before using it in client or product work.
@@ -37,4 +37,4 @@ Always verify the exact license text before redistributing font binaries or embe
 
 ## Code mode sample lines
 
-The `NUMERALS`, `SIMILAR` and `DIACRITICS_ETC` test lines in `src/lib/code/samples.ts` come from [programmingfonts.org](https://github.com/braver/programmingfonts) (`modules/samples.js`, MIT License). The code samples around them are typediff's own.
+The `NUMERALS`, `SIMILAR` and `DIACRITICS_ETC` test lines in `src/lib/code/samples.ts` come from [programmingfonts.org](https://github.com/braver/programmingfonts) (`modules/samples.js`, MIT License). The code samples around them are Typediff's own.

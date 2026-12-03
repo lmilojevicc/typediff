@@ -224,11 +224,11 @@ export function parseBackup(text: string): Backup {
     throw new BackupError("That file isn’t valid JSON.");
   }
   if (!isRecord(raw) || raw.app !== "typediff" || raw.kind !== "backup") {
-    throw new BackupError("That file isn’t a typediff backup.");
+    throw new BackupError("That file isn’t a Typediff backup.");
   }
   if (typeof raw.version !== "number" || raw.version > BACKUP_VERSION) {
     throw new BackupError(
-      "That backup was made by a newer typediff. Reload the page to get the latest version, then try again.",
+      "That backup was made by a newer Typediff. Reload the page to get the latest version, then try again.",
     );
   }
   return {

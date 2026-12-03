@@ -1,6 +1,6 @@
-# Contributing to typediff
+# Contributing to Typediff
 
-Thanks for wanting to help. typediff is maintained by one person, so the process is
+Thanks for wanting to help. Typediff is maintained by one person, so the process is
 kept small: open an issue, agree on the change, send a pull request.
 
 ## Before you start
@@ -51,5 +51,5 @@ same style as the history: `feat: …`, `fix: …`, `docs: …`, `style: …`, `
 
 ## Licence
 
-typediff is licensed under the [GNU General Public License v3.0 or later](LICENSE).
+Typediff is licensed under the [GNU General Public License v3.0 or later](LICENSE).
 By contributing, you agree that your contribution is licensed under the same terms.

@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- The link-preview card (public/og.png, 1200×630). Re-render with scripts/og/render.mjs. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="https://fonts.bunny.net/css?family=inter:500|bricolage-grotesque:600|instrument-serif:400i|jetbrains-mono:500&display=block" />
+<style>
+  @font-face { font-family: "Geist"; src: url(../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Geist Mono"; src: url(../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; }
+  body {
+    background: oklch(0.992 0 0); color: oklch(0.145 0 0);
+    font-family: "Geist", sans-serif;
+    display: grid; grid-template-columns: 470px 1fr; overflow: hidden;
+  }
+  .left { padding: 72px 40px 64px 80px; display: flex; flex-direction: column; }
+  .logo { height: 46px; width: auto; display: block; align-self: flex-start; }
+  h1 { margin-top: auto; font-size: 50px; line-height: 1.06; font-weight: 600; letter-spacing: -0.035em; }
+  p { margin-top: 22px; font-size: 22px; line-height: 1.4; color: oklch(0.42 0 0); letter-spacing: -0.01em; max-width: 340px; text-wrap: balance; }
+  .url { margin-top: 30px; font: 500 17px "Geist Mono", monospace; color: oklch(0.47 0 0); }
+  .sheet {
+    margin: 48px 0 48px 0; border-radius: 22px 0 0 22px; background: #fff;
+    box-shadow: 0 0 0 1px oklch(0 0 0 / 0.07), 0 12px 40px -8px oklch(0 0 0 / 0.10);
+    padding: 14px 0 14px 52px; display: flex; flex-direction: column;
+  }
+  .row { flex: 1; display: flex; flex-direction: column; justify-content: center; border-bottom: 1px solid oklch(0.922 0 0); white-space: nowrap; }
+  .row:last-child { border-bottom: 0; }
+  .label { font: 500 13px "Geist Mono", monospace; color: oklch(0.47 0 0); letter-spacing: 0.01em; margin-bottom: 4px; }
+  .label b { font-weight: 500; color: oklch(0.145 0 0); }
+  .s { font-size: 54px; line-height: 1.05; letter-spacing: -0.01em; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <img class="logo" src="../../assets/logotype-light.svg" alt="" />
+    <h1>One search across the free font libraries.</h1>
+    <p>2,000+ free families, plus your own fonts. Compare them your way.</p>
+    <div class="url">typediff.app</div>
+  </div>
+  <div class="sheet">
+    <div class="row"><div class="label"><b>Inter</b> · Sans · 500</div><div class="s" style="font-family:Inter;font-weight:500">Handgloves &amp; quartz</div></div>
+    <div class="row"><div class="label"><b>Bricolage Grotesque</b> · Sans · 600</div><div class="s" style="font-family:'Bricolage Grotesque';font-weight:600">Handgloves &amp; quartz</div></div>
+    <div class="row"><div class="label"><b>Instrument Serif</b> · Serif · Italic</div><div class="s" style="font-family:'Instrument Serif';font-style:italic">Handgloves &amp; quartz</div></div>
+    <div class="row"><div class="label"><b>JetBrains Mono</b> · Monospace · 500</div><div class="s" style="font-family:'JetBrains Mono';font-weight:500;font-size:47px">Handgloves &amp; quartz</div></div>
+  </div>
+</body>
+</html>

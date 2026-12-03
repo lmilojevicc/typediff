@@ -1270,8 +1270,8 @@ export function App(): JSX.Element {
   useEffect(() => {
     document.title =
       viewMode === "compare"
-        ? `Compare ${compareIds.length} ${compareIds.length === 1 ? "Font" : "Fonts"} — typediff`
-        : "Browse Fonts — typediff";
+        ? `Compare ${compareIds.length} ${compareIds.length === 1 ? "font" : "fonts"} · Typediff`
+        : "Typediff · Search free font libraries";
   }, [viewMode, compareIds.length]);
 
   const toggleTheme = (): void => {
@@ -1745,7 +1745,7 @@ export function App(): JSX.Element {
 
   const openBackupFile = async (file: File): Promise<void> => {
     if (file.size > MAX_BACKUP_BYTES) {
-      showToast("That file is too large to be a typediff backup.");
+      showToast("That file is too large to be a Typediff backup.");
       return;
     }
     try {
@@ -2469,7 +2469,7 @@ export function App(): JSX.Element {
           </button>
           <div className="brand">
             <LogoMark size={20} className="brand__mark" />
-            <h1 className="brand__name">typediff</h1>
+            <h1 className="brand__name">Typediff</h1>
           </div>
         </div>
 

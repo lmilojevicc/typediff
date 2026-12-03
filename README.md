@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logotype-dark.svg">
-    <img src="assets/logotype-light.svg" width="254" height="48" alt="typediff">
+    <img src="assets/logotype-light.svg" width="262" height="48" alt="Typediff">
   </picture>
 </p>
 
@@ -33,7 +33,7 @@ That is not how a choice gets made. You choose *between* fonts: the same headlin
 same size, the same paragraph at the same measure, until one of them is plainly right
 for the job.
 
-typediff is a workbench for that moment. It draws on over two thousand free families
+Typediff is a workbench for that moment. It draws on over two thousand free families
 and the fonts already on your machine, and every specimen shows your text, which you
 can edit in place.
 
@@ -135,7 +135,7 @@ A few things that come along:
 | Your computer | Drop in `.ttf`, `.otf`, `.woff` or `.woff2` files, or use fonts already installed (Chromium) |
 
 Each font keeps the licence its source publishes. [LICENSES.md](LICENSES.md) explains
-how typediff reads them.
+how Typediff reads them.
 
 ## Run it
 
@@ -162,6 +162,6 @@ first so we can agree on the approach.
 
 ## Licence
 
-typediff is free software under the [GNU General Public License v3.0 or later](LICENSE).
-The fonts it shows are not part of typediff and keep their own licences; see
+Typediff is free software under the [GNU General Public License v3.0 or later](LICENSE).
+The fonts it shows are not part of Typediff and keep their own licences; see
 [LICENSES.md](LICENSES.md).
