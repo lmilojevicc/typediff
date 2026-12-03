@@ -21,6 +21,7 @@ import type { NerdLookup } from "../lib/nerdfonts";
 import type { FontEntry } from "../types";
 import { CloseIcon, CopyIcon, DownloadIcon } from "./Icons";
 import { SampleField } from "./SampleField";
+import { categoryLabel } from "../lib/defaults";
 
 export type DetailSection = "details" | "license";
 
@@ -159,8 +160,8 @@ export function FontDetailDrawer({
                   .map((variant) => formatSourceLabel(variant))
                   .filter((label, index, all) => all.indexOf(label) === index)
                   .join(" · ")}
-                {current.category !== "unknown" ? ` · ${current.category}` : ""}
-                {current.isVariable ? " · variable" : ""}
+                {current.category !== "unknown" ? ` · ${categoryLabel(current.category)}` : ""}
+                {current.isVariable ? " · Variable" : ""}
               </p>
             </div>
             <button

@@ -178,18 +178,16 @@ export function SlotLabel({
           )}
           <div className="slot-settings__actions">
             {slot.kind !== "ramp" && (
-              <label className="checkbox-inline">
-                <input
-                  type="checkbox"
-                  checked={slot.italic}
-                  onChange={(e) =>
-                    onChange({
-                      italic: (e.target as HTMLInputElement).checked,
-                    })
-                  }
-                />
-                <span>Italic</span>
-              </label>
+              // One italic control across the app: the same toggle as the sidebar's
+              // and a Compare column's.
+              <button
+                type="button"
+                className={`mini-toggle ${slot.italic ? "is-active" : ""}`}
+                aria-pressed={slot.italic}
+                onClick={() => onChange({ italic: !slot.italic })}
+              >
+                Italic
+              </button>
             )}
             <button
               type="button"

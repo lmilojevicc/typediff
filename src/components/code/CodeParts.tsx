@@ -162,11 +162,12 @@ function nerdFaceState(family: string): "missing" | "loading" | "loaded" {
  * itself is used and the icons show as tofu, which is the honest answer; `ready` says
  * whether the patched face is really behind them, so the strip can mark the rest.
  */
-function useNerdFamily(
+export function useNerdFamily(
   font: FontEntry,
   tags: CodeTags | undefined,
+  enabled = true,
 ): { family: string; ready: boolean } {
-  const folder = tags?.nerdFolder;
+  const folder = enabled ? tags?.nerdFolder : undefined;
   const [ready, setReady] = useState(
     () => folder !== undefined && nerdFaceState(nerdCssFamily(folder)) === "loaded",
   );
@@ -285,6 +286,52 @@ export function GlyphStrip({ font, tags }: NerdProps): JSX.Element {
   );
 }
 
+interface StepperProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  format: (value: number) => string;
+  onChange: (value: number) => void;
+}
+
+/** A number with − and +: a third of a slider's width, and exact to the step. */
+function Stepper({ label, value, min, max, step, format, onChange }: StepperProps): JSX.Element {
+  // Rounded to the step, so 0.1 steps never drift into 1.5500000001.
+  const clamp = (v: number): number =>
+    Math.min(max, Math.max(min, Math.round(v / step) * step));
+  return (
+    <fieldset className="stepper">
+      <legend className="sr-only">{label}</legend>
+      <span className="stepper__label" aria-hidden="true">
+        {label}
+      </span>
+      <button
+        type="button"
+        className="stepper__btn"
+        aria-label={`${label}: less`}
+        disabled={value <= min}
+        onClick={() => onChange(clamp(value - step))}
+      >
+        −
+      </button>
+      <output className="stepper__value tabular" aria-live="polite">
+        {format(value)}
+      </output>
+      <button
+        type="button"
+        className="stepper__btn"
+        aria-label={`${label}: more`}
+        disabled={value >= max}
+        onClick={() => onChange(clamp(value + step))}
+      >
+        +
+      </button>
+    </fieldset>
+  );
+}
+
 interface CodeControlsProps {
   settings: CodeSettings;
   onChange: (patch: Partial<CodeSettings>) => void;
@@ -301,10 +348,28 @@ export function CodeControls({
   // and the wrapper dissolves into the row (see .code-controls__more).
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
+  const toggles: Array<{
+    key: "ligatures" | "wrap" | "slashedZero" | "nerdGlyphs";
+    label: string;
+    title: string;
+  }> = [
+    { key: "ligatures", label: "Ligatures", title: "Coding ligatures (calt, liga)" },
+    { key: "wrap", label: "Wrap", title: "Soft-wrap long lines instead of scrolling sideways" },
+    {
+      key: "slashedZero",
+      label: "Slashed 0",
+      title: "Ask for the slashed zero ('zero'); a face without the feature stays as it is",
+    },
+    {
+      key: "nerdGlyphs",
+      label: "Nerd Font",
+      title: "Draw each font's Nerd Font version, with icons, a prompt and a file tree",
+    },
+  ];
   return (
     <div className="code-controls">
       <label className="mini-control">
-        <span>Language</span>
+        <span className="sr-only">Language</span>
         <select
           className="select-control select-control--sm"
           value={settings.language}
@@ -320,7 +385,7 @@ export function CodeControls({
         </select>
       </label>
       <label className="mini-control">
-        <span>Theme</span>
+        <span className="sr-only">Theme</span>
         <select
           className="select-control select-control--sm"
           value={settings.theme}
@@ -350,72 +415,41 @@ export function CodeControls({
       <div id={moreId} className={`code-controls__more ${moreOpen ? "is-open" : ""}`}>
         {!compact && (
           <>
-            <label className="mini-control code-controls__range">
-              <span>Size</span>
-              <input
-                type="range"
-                min={9}
-                max={32}
-                step={1}
-                value={settings.fontSizePx}
-                onInput={(e) =>
-                  onChange({ fontSizePx: Number((e.target as HTMLInputElement).value) })
-                }
-              />
-              <output className="tabular">{settings.fontSizePx}px</output>
-            </label>
-            <label className="mini-control code-controls__range">
-              <span>Line height</span>
-              <input
-                type="range"
-                min={1}
-                max={2.4}
-                step={0.05}
-                value={settings.lineHeight}
-                onInput={(e) =>
-                  onChange({ lineHeight: Number((e.target as HTMLInputElement).value) })
-                }
-              />
-              <output className="tabular">{settings.lineHeight.toFixed(2)}</output>
-            </label>
+            <Stepper
+              label="Size"
+              value={settings.fontSizePx}
+              min={9}
+              max={32}
+              step={1}
+              format={(v) => `${v}px`}
+              onChange={(fontSizePx) => onChange({ fontSizePx })}
+            />
+            <Stepper
+              label="Line height"
+              value={settings.lineHeight}
+              min={1}
+              max={2.4}
+              step={0.05}
+              format={(v) => v.toFixed(2)}
+              onChange={(lineHeight) => onChange({ lineHeight })}
+            />
           </>
         )}
-        <button
-          type="button"
-          className={`mini-toggle ${settings.ligatures ? "is-active" : ""}`}
-          aria-pressed={settings.ligatures}
-          title="Ligatures (font-variant-ligatures, calt)"
-          onClick={() => onChange({ ligatures: !settings.ligatures })}
-        >
-          Ligatures
-        </button>
-        <button
-          type="button"
-          className={`mini-toggle ${settings.wrap ? "is-active" : ""}`}
-          aria-pressed={settings.wrap}
-          title="Soft-wrap long lines; off scrolls the panes sideways instead of clipping them"
-          onClick={() => onChange({ wrap: !settings.wrap })}
-        >
-          Wrap
-        </button>
-        <button
-          type="button"
-          className={`mini-toggle ${settings.slashedZero ? "is-active" : ""}`}
-          aria-pressed={settings.slashedZero}
-          title="Slashed zero: asks for font-feature-settings 'zero' 1. Many hosted files ship without the feature, so a face that does not change may simply not have it."
-          onClick={() => onChange({ slashedZero: !settings.slashedZero })}
-        >
-          Slashed zero
-        </button>
-        <button
-          type="button"
-          className={`mini-toggle ${settings.nerdGlyphs ? "is-active" : ""}`}
-          aria-pressed={settings.nerdGlyphs}
-          title="Icon strip, powerline prompt and file tree, drawn with each font's Nerd Font version"
-          onClick={() => onChange({ nerdGlyphs: !settings.nerdGlyphs })}
-        >
-          Nerd Font glyphs
-        </button>
+        <fieldset className="toggle-group">
+          <legend className="sr-only">Rendering</legend>
+          {toggles.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              className={`toggle-group__btn ${settings[t.key] ? "is-active" : ""}`}
+              aria-pressed={settings[t.key]}
+              title={t.title}
+              onClick={() => onChange({ [t.key]: !settings[t.key] })}
+            >
+              {t.label}
+            </button>
+          ))}
+        </fieldset>
       </div>
     </div>
   );

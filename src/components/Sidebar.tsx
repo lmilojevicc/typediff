@@ -1,5 +1,7 @@
 import type { JSX, RefObject } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
+import { CodeFilterGrid } from "./CodeFilterGrid";
+import { FilterDisclosure } from "./FilterDisclosure";
 import {
   codeFilterRows,
   type CodeFilterCounts,
@@ -25,17 +27,6 @@ import { CloseIcon, DownloadIcon, SearchIcon, StarIcon, UploadIcon } from "./Ico
 
 /* The reader's own choice for the Filters disclosure; absent means the responsive
    default below. */
-const FILTERS_OPEN_KEY = "typediff:sidebar-filters-open-v1";
-
-function readFiltersOpen(): boolean | null {
-  try {
-    const raw = localStorage.getItem(FILTERS_OPEN_KEY);
-    return raw === null ? null : raw === "true";
-  } catch {
-    return null;
-  }
-}
-
 /* Stand-ins the width of a count still on its way, so chips do not rewrap on arrival. */
 const PENDING_COUNTS: Partial<Record<string, string>> = {
   google: "0,000",
@@ -206,12 +197,6 @@ export function Sidebar({
 }: SidebarProps): JSX.Element {
   const sidebarRef = useRef<HTMLDivElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
-  // Open on a desktop, folded in the phone drawer, unless the reader has said otherwise.
-  // A 300px column holding search, a collection switch and two closed rows left ~600px
-  // of empty paper, so the column read as broken rather than folded.
-  const [initialFiltersOpen] = useState<boolean>(
-    () => readFiltersOpen() ?? !isMobileViewport,
-  );
   const activeFilterCount =
     (sourceFilter !== "all" ? 1 : 0) +
     (categoryFilter !== "all" ? 1 : 0) +
@@ -330,50 +315,7 @@ export function Sidebar({
           </fieldset>
         </div>
 
-        <details className="sidebar-filters" open={initialFiltersOpen}>
-          <summary
-            className="sidebar-filters__summary"
-            onClick={(e) => {
-              // Persist here, not on `toggle`: setting the open attribute at mount fires
-              // a toggle event too, and writing the responsive default would follow the
-              // reader to the other breakpoint as if they had chosen it. A click is
-              // always a choice. The browser flips `open` after this handler runs, and
-              // the Clear button inside the row stops propagation before it gets here.
-              const el = e.currentTarget.parentElement;
-              if (!(el instanceof HTMLDetailsElement)) return;
-              try {
-                localStorage.setItem(FILTERS_OPEN_KEY, String(!el.open));
-              } catch {
-                // Storage blocked: the section still opens for this visit.
-              }
-            }}
-          >
-            <span>Filters</span>
-            {activeFilterCount > 0 && (
-              <span
-                className="count-pill tabular"
-                aria-label={`${activeFilterCount} active`}
-              >
-                {activeFilterCount}
-              </span>
-            )}
-            {activeFilterCount > 0 && (
-              <button
-                type="button"
-                className="sidebar-filters__clear"
-                aria-label="Clear all filters"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onClearFilters();
-                }}
-              >
-                <CloseIcon size={12} />
-                <span>Clear</span>
-              </button>
-            )}
-          </summary>
-          <div className="sidebar-filters__body">
+        <FilterDisclosure activeCount={activeFilterCount} onClear={onClearFilters}>
             <div className="sidebar-group">
               <span className="sidebar-label">Source</span>
               <fieldset className="chip-group">
@@ -701,8 +643,7 @@ export function Sidebar({
                 )}
               </div>
             </div>
-          </div>
-        </details>
+        </FilterDisclosure>
 
         <details className="sidebar-disclosure">
           <summary className="sidebar-disclosure__summary">
@@ -726,34 +667,11 @@ export function Sidebar({
             <div className="sidebar-panel" key={comparisonMode}>
               {comparisonMode === "code" ? (
                 <div className="sidebar-group">
-                  <span className="sidebar-label">Code font filters</span>
-                  {codeRows.map((row) => (
-                    <fieldset key={row.key} className="code-filters__row">
-                      <legend className="code-filters__legend">
-                        {row.label}
-                      </legend>
-                      <div className="chip-group">
-                        {row.options.map((opt) => {
-                          const active = codeFilters[row.key] === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              className={`filter-chip tabular ${active ? "is-active" : ""}`}
-                              aria-pressed={active}
-                              onClick={() =>
-                                onCodeFiltersChange({
-                                  [row.key]: active ? "all" : opt.id,
-                                } as Partial<CodeFilters>)
-                              }
-                            >
-                              {opt.label} ({opt.count})
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </fieldset>
-                  ))}
+                  <CodeFilterGrid
+                    rows={codeRows}
+                    filters={codeFilters}
+                    onChange={onCodeFiltersChange}
+                  />
                   <p className="code-filters__hint">
                     Tags from programmingfonts.org; width is measured from the
                     “0”.
@@ -860,7 +778,7 @@ export function Sidebar({
                   <div className="chip-group">
                     <button
                       type="button"
-                      className={`filter-chip filter-chip--italic ${specimen.italic ? "is-active" : ""}`}
+                      className={`mini-toggle ${specimen.italic ? "is-active" : ""}`}
                       aria-pressed={specimen.italic}
                       onClick={() =>
                         onSpecimenChange((s) => ({ ...s, italic: !s.italic }))

@@ -233,7 +233,7 @@ export function describeLicense(font: FontEntry): LicenseDetails {
   // shown as it is, with the status that label already produced on the card.
   return {
     name: raw,
-    commercialUse: `The provider labels this font “${raw}”, without terms typediff can check. Read the foundry’s own terms before using it for client work.`,
+    commercialUse: `The provider labels this font “${raw}”, without terms Typediff can check. Read the foundry’s own terms before using it for client work.`,
     termsUrl: null,
     raw,
   };
@@ -247,7 +247,7 @@ export function licenseStatusMeaning(status: CommercialStatus): string {
     case "non-commercial":
       return "Non-commercial: the licence restricts use to personal or non-commercial projects. Get a commercial licence from the foundry before client work.";
     case "system":
-      return "System: the font is installed on this device. typediff cannot download or share it, and its licence depends on where it came from.";
+      return "System: the font is installed on this device. Typediff cannot download or share it, and its licence depends on where it came from.";
     case "verify":
     default:
       return "Check licence: the provider published no licence we can verify, or one with conditions we cannot check. Treat it as unusable for client work until you have read the foundry’s terms.";
