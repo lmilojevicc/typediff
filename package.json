@@ -1,5 +1,6 @@
 {
   "name": "typediff",
+  "description": "One search across the free font libraries. 2,000+ free families, plus your own fonts. Compare them your way.",
   "version": "0.1.0",
   "private": true,
   "license": "GPL-3.0-or-later",

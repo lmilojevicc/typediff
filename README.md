@@ -6,38 +6,54 @@
 </p>
 
 <p align="center">
-  <strong>Choose a typeface by setting it, not by scrolling past it.</strong><br>
-  Put a handful of fonts side by side at real sizes, in your own words,<br>
-  and keep the one that fits.
+  <strong>One search across the free font libraries.</strong><br>
+  2,000+ free families, plus your own fonts. Compare them your way.
 </p>
 
 <p align="center">
-  <a href="https://typediff.app"><strong>Open typediff</strong></a> ·
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/cover-dark.png">
+    <img src="assets/cover-light.png" width="1200" alt="Typediff. One search across the free font libraries. 2,000+ free families, plus your own fonts. Compare them your way. One phrase set in Inter, Bricolage Grotesque, Instrument Serif and JetBrains Mono.">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://typediff.app"><strong>Open Typediff</strong></a> ·
+  <a href="#one-search-across-the-free-font-libraries">Font sources</a> ·
   <a href="#run-it">Run it</a> ·
-  <a href="#where-the-fonts-come-from">Font sources</a> ·
   <a href="LICENSES.md">Licences</a>
 </p>
 
-<br>
+Typediff searches Google Fonts, Fontshare, Fontsource, Programming Fonts and independent
+foundries at once: over two thousand free families in one catalogue, with your own font
+files and installed fonts alongside them. Find the candidates in one place, then put
+them side by side and compare them your way.
+
+## One search across the free font libraries
+
+| Source | What it adds |
+| --- | --- |
+| [Google Fonts](https://fonts.google.com), via [Bunny Fonts](https://fonts.bunny.net) | The open-source catalogue, served without tracking |
+| [Fontshare](https://www.fontshare.com) | Indian Type Foundry's free commercial families |
+| [Fontsource](https://fontsource.org) | Open-source families that aren't on Google Fonts |
+| [Programming Fonts](https://www.programmingfonts.org) | Coding fonts, tagged by zero style, ligatures and Nerd Font builds |
+| [Collletttivo](https://www.collletttivo.it) | An Italian type collective's OFL families, each width as a family of its own |
+| [Open Foundry](https://www.open-foundry.com) | A curated libre foundry's open families |
+| Your computer | Drop in `.ttf`, `.otf`, `.woff` or `.woff2` files, or use fonts already installed (Chromium) |
+
+Each font keeps the licence its source publishes. [LICENSES.md](LICENSES.md) explains
+how Typediff reads them.
+
+## Compare them your way
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/bystyle-dark.webp">
   <img src="assets/screenshots/bystyle-light.webp" alt="Four typefaces, Inter, Fraunces, Satoshi and IBM Plex Serif, setting the same display heading one under another">
 </picture>
 
-<br>
-<br>
-
-A specimen page shows one font at a time, at its best, with words picked to flatter it.
-That is not how a choice gets made. You choose *between* fonts: the same headline at the
-same size, the same paragraph at the same measure, until one of them is plainly right
-for the job.
-
-Typediff is a workbench for that moment. It draws on over two thousand free families
-and the fonts already on your machine, and every specimen shows your text, which you
-can edit in place.
-
-## Same words, every font
+A specimen page shows one font at its best. A choice is made *between* fonts: the same
+headline at the same size, the same paragraph at the same measure, until one is plainly
+right for the job.
 
 Type over any specimen and every font in the comparison retypes with you. Click a
 style's label to change its size, weight, line height or tracking, for all of them at
@@ -121,21 +137,6 @@ A few things that come along:
   <img src="assets/screenshots/columns-light.webp" alt="Columns layout: Inter, Fraunces and Satoshi as three full pages">
 </picture>
 </details>
-
-## Where the fonts come from
-
-| Source | What it adds |
-| --- | --- |
-| [Google Fonts](https://fonts.google.com), via [Bunny Fonts](https://fonts.bunny.net) | The open-source catalogue, served without tracking |
-| [Fontshare](https://www.fontshare.com) | Indian Type Foundry's free commercial families |
-| [Fontsource](https://fontsource.org) | Open-source families that aren't on Google Fonts |
-| [Programming Fonts](https://www.programmingfonts.org) | Coding fonts, tagged by zero style, ligatures and Nerd Font builds |
-| [Collletttivo](https://www.collletttivo.it) | An Italian type collective's OFL families, each width as a family of its own |
-| [Open Foundry](https://www.open-foundry.com) | A curated libre foundry's open families |
-| Your computer | Drop in `.ttf`, `.otf`, `.woff` or `.woff2` files, or use fonts already installed (Chromium) |
-
-Each font keeps the licence its source publishes. [LICENSES.md](LICENSES.md) explains
-how Typediff reads them.
 
 ## Run it
 
