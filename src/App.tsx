@@ -15,6 +15,8 @@ import {
   LogoMark,
   MenuIcon,
   MoonIcon,
+  GridIcon,
+  ListIcon,
   ScaleIcon,
   SearchIcon,
   SlidersIcon,
@@ -125,6 +127,7 @@ import type {
   WeightFilter,
   ItalicFilter,
   LicenseFilter,
+  BrowseLayout,
   ScaleLayout,
   ScaleSlot,
   SourceFilter,
@@ -172,6 +175,7 @@ const SIDEBAR_KEY = "typediff:sidebar-collapsed-v1";
 const GROUP_LANGUAGES_KEY = "typediff:group-languages-v1";
 const CODE_KEY = "typediff:code-v1";
 const SCALE_LAYOUT_KEY = "typediff:scale-layout-v1";
+const BROWSE_LAYOUT_KEY = "typediff:browse-layout-v1";
 /* A link waits for the catalogs it names; this cap keeps a hung fetch from freezing
    hydration (and the address bar) for good. */
 const SHARE_WAIT_MS = 10000;
@@ -274,6 +278,15 @@ function readSavedScaleLayout(): ScaleLayout {
   }
   // List first: it holds any number of fonts, where Columns gets too narrow past four.
   return "table";
+}
+
+function readSavedBrowseLayout(): BrowseLayout {
+  try {
+    return localStorage.getItem(BROWSE_LAYOUT_KEY) === "grid" ? "grid" : "list";
+  } catch {
+    // Storage blocked: the list is still usable.
+    return "list";
+  }
 }
 
 /** Edited copy only: pinning the shipped copy in a link would outlive default changes. */
@@ -381,6 +394,10 @@ export function App(): JSX.Element {
   const [viewMode, setViewMode] = useState<ViewMode>("browse");
   const [comparisonMode, setComparisonMode] = useState<ComparisonMode>("sample");
   const [scaleLayout, setScaleLayout] = useState<ScaleLayout>(readSavedScaleLayout);
+  const [browseLayout, setBrowseLayout] = useState<BrowseLayout>(readSavedBrowseLayout);
+  // Only a one-line sample tiles well: Scale and Code need the full width, so they keep
+  // the list whatever the switch says.
+  const browseGrid = browseLayout === "grid" && comparisonMode === "sample";
   // The source a family's card was switched to. Display state: the link carries the
   // variant that was compared, not this preference.
   const [sourceChoices, setSourceChoices] = useState<Record<string, string>>({});
@@ -1381,6 +1398,17 @@ export function App(): JSX.Element {
     [familyVariantIds],
   );
 
+  // Browse's list/grid switch: remembered on this device, not put in shared links.
+  const chooseBrowseLayout = (next: BrowseLayout): void => {
+    if (next === browseLayout) return;
+    try {
+      localStorage.setItem(BROWSE_LAYOUT_KEY, next);
+    } catch {
+      // Storage blocked: the layout still switches for this visit.
+    }
+    runViewTransition(() => setBrowseLayout(next));
+  };
+
   // Switching the text layout from the toolbar; the choice is remembered and shared.
   const chooseScaleLayout = (next: ScaleLayout): void => {
     try {
@@ -2373,9 +2401,19 @@ export function App(): JSX.Element {
       <>
         {hiddenFavoritesNote}
 
-        <div className="font-list-stage">
+        <div
+          className="font-list-stage"
+          style={
+            browseGrid
+              ? { "--grid-sample-size": `${specimen.fontSizePx}px` }
+              : undefined
+          }
+        >
         {!listRevealed && (
-          <div className="font-list-placeholder" aria-hidden="true">
+          <div
+            className={`font-list-placeholder ${browseGrid ? "font-list--grid" : ""}`}
+            aria-hidden="true"
+          >
             {[0, 1, 2, 3, 4].map((index) => (
               <div key={index} className="font-card font-card--placeholder">
                 <span className="font-card__placeholder-name" />
@@ -2386,7 +2424,8 @@ export function App(): JSX.Element {
         )}
         <div
           ref={fontListRef}
-          className={`font-list ${listRevealed ? "" : "is-settling"}`}
+          className={`font-list ${browseGrid ? "font-list--grid" : ""} ${listRevealed ? "" : "is-settling"}`}
+
           aria-busy={!listRevealed || undefined}
         >
           {animatedFamilies.map(({ item: family, exiting }) => {
@@ -2789,6 +2828,29 @@ export function App(): JSX.Element {
                   )}
 
                   <div className="workspace-bar__right">
+                    {comparisonMode === "sample" && (
+                      <fieldset className="segmented segmented--sm browse-layout-switch">
+                        <legend className="sr-only">Card layout</legend>
+                        {(
+                          [
+                            { id: "list", label: "List", icon: <ListIcon size={16} /> },
+                            { id: "grid", label: "Grid", icon: <GridIcon size={16} /> },
+                          ] as const
+                        ).map((entry) => (
+                          <button
+                            key={entry.id}
+                            type="button"
+                            className={`segmented__btn ${browseLayout === entry.id ? "is-active" : ""}`}
+                            aria-pressed={browseLayout === entry.id}
+                            aria-label={`${entry.label} layout`}
+                            title={`${entry.label} layout`}
+                            onClick={() => chooseBrowseLayout(entry.id)}
+                          >
+                            {entry.icon}
+                          </button>
+                        ))}
+                      </fieldset>
+                    )}
                     {comparisonMode === "code" && (
                       <LazyCodeControls
                         settings={codeSettings}

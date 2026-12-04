@@ -273,6 +273,9 @@ function useBoxPresence(
         );
       } else if (!exiting && (!seen.has(key) || fresh.has(key))) {
         seen.add(key);
+        // Takes the place of an item that left in the same frame (one preview swapped
+        // for the next): the space is already there, so there is nothing to grow.
+        if (el.dataset.presenceInstant !== undefined) continue;
         fresh.add(key);
         if (reduced) continue;
         // A content-visibility:auto item that has not been painted yet measures as its

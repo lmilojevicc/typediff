@@ -43,6 +43,9 @@ export type ComparisonMode = "sample" | "scale" | "code";
 /** Compare's text layouts; Code is a comparison mode of its own. */
 export type ScaleLayout = "columns" | "styles" | "table";
 
+/** How Browse lays out its cards in Sample mode: one per row, or tiled. */
+export type BrowseLayout = "list" | "grid";
+
 export type ViewMode = "browse" | "compare";
 
 export type CollectionFilter = "all" | "favorites";

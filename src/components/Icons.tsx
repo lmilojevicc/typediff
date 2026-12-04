@@ -419,6 +419,58 @@ export function RowsIcon({
   );
 }
 
+/** Stacked full-width rows: Browse's list layout. */
+export function ListIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  className,
+}: IconProps): JSX.Element {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect x="3" y="4" width="18" height="7" rx="2" vectorEffect="non-scaling-stroke" />
+      <rect x="3" y="13" width="18" height="7" rx="2" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+/** Four tiles: Browse's grid layout. */
+export function GridIcon({
+  size = 16,
+  strokeWidth = 1.5,
+  className,
+}: IconProps): JSX.Element {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect x="3" y="4" width="8" height="7" rx="2" vectorEffect="non-scaling-stroke" />
+      <rect x="13" y="4" width="8" height="7" rx="2" vectorEffect="non-scaling-stroke" />
+      <rect x="3" y="13" width="8" height="7" rx="2" vectorEffect="non-scaling-stroke" />
+      <rect x="13" y="13" width="8" height="7" rx="2" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
 export function TableIcon({
   size = 16,
   strokeWidth = 1.5,

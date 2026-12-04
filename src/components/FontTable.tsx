@@ -196,6 +196,13 @@ export function FontTable({
   const markOf = (id: string): Mark | undefined =>
     id === ghostId || id === adoptedId ? undefined : shortlist.marks[id];
 
+  // Hovering down the Add panel swaps one preview for the next. Like By Style, the new
+  // face takes the old one's place: the leaving preview goes at once instead of folding
+  // while the next one grows in under it, which replayed the whole row on every step.
+  const swappedPreview =
+    ghostId !== undefined &&
+    rows.some((r) => r.exiting && r.key !== ghostId && previews.has(r.key));
+
   // Display order is the comparison order, partitioned: reference first, then the
   // live candidates, then the dropped group. Stable within each part.
   const { mainRows, droppedRows } = useMemo(() => {
@@ -203,6 +210,9 @@ export function FontTable({
     const main: AnimatedItem<FontEntry>[] = [];
     const dropped: AnimatedItem<FontEntry>[] = [];
     for (const row of rows) {
+      if (ghostId && row.exiting && row.key !== ghostId && previews.has(row.key)) {
+        continue;
+      }
       if (row.key === pinnedId) pinned.push(row);
       else if (
         row.key !== ghostId &&
@@ -213,6 +223,8 @@ export function FontTable({
       } else main.push(row);
     }
     return { mainRows: [...pinned, ...main], droppedRows: dropped };
+    // previews is a ref's Set, read fresh each time rows or ghostId change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, pinnedId, shortlist.marks, ghostId, adoptedId]);
   const displayRows = useMemo(
     () => [...mainRows, ...droppedRows],
@@ -429,6 +441,9 @@ export function FontTable({
         key={font.id}
         data-font-id={font.id}
         data-ghost={isGhost || undefined}
+        data-presence-instant={
+          (swappedPreview && font.id === ghostId) || undefined
+        }
         className={[
           "font-table__row",
           sortable ? "is-sortable" : "",
@@ -438,6 +453,7 @@ export function FontTable({
           // The panel waits for a preview's face before showing it.
           ready ? "is-ready" : "",
           isGhost ? "is-ghost" : "",
+          swappedPreview && font.id === ghostId ? "is-swapped" : "",
           exiting ? "is-exiting" : "",
         ].join(" ")}
       >

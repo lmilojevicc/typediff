@@ -534,8 +534,24 @@ export function Sidebar({
               </label>
             </div>
 
+        </FilterDisclosure>
+
+        {/* Adding fonts is not a filter: its own section, beside the catalogue's. The
+            Source filter's System and Uploaded chips still narrow the list to them. */}
+        <details className="sidebar-disclosure">
+          <summary className="sidebar-disclosure__summary">
+            <span>Your fonts</span>
+            {localFontList.length > 0 && (
+              <span
+                className="count-pill tabular"
+                aria-label={`${localFontList.length} saved`}
+              >
+                {localFontList.length}
+              </span>
+            )}
+          </summary>
+          <div className="sidebar-disclosure__body">
             <div className="sidebar-group">
-              <span className="sidebar-label">Local Fonts</span>
               <div className="local-box">
                 <p className="local-box__hint">
                   Drop <code>.ttf</code>, <code>.otf</code>, <code>.woff</code>,
@@ -643,7 +659,8 @@ export function Sidebar({
                 )}
               </div>
             </div>
-        </FilterDisclosure>
+          </div>
+        </details>
 
         <details className="sidebar-disclosure">
           <summary className="sidebar-disclosure__summary">

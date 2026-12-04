@@ -1669,6 +1669,74 @@ html {
   }
 }
 
+/* Browse's grid: Sample mode only. The size slider sets the density, since a column has
+   to hold a few words of the sample: 44px gives two or three columns, smaller sizes up
+   to four. Never more than four: past that a tile holds a word or two and the samples
+   stop reading as text. The last max() term is a quarter of the row less the three
+   gaps, so a fifth track never fits. Under ~18rem of room it is one column. */
+.font-list.font-list--grid,
+.font-list-placeholder.font-list--grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      min(
+        100%,
+        max(18rem, calc(var(--grid-sample-size, 44px) * 8), calc((100% - 3 * 16px) / 4))
+      ),
+      1fr
+    )
+  );
+  gap: 16px;
+}
+
+.font-list--grid .font-card {
+  gap: 12px;
+  contain-intrinsic-size: auto 200px;
+}
+
+/* A tile is too narrow for name, tags and actions on one line: name and actions share
+   the first, the tags get the second, as on a phone. */
+.font-list--grid .font-card__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.font-list--grid .font-card__identity {
+  display: contents;
+}
+
+.font-list--grid .font-card__name {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.font-list--grid .font-card__actions {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.font-list--grid .font-card__meta {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+/* Three lines at most, so a long sample does not make one tile tower over its row. The
+   0.4em is the ink padding .font-card__sample adds above and below. */
+.font-list--grid .font-card__sample {
+  max-block-size: calc(3lh + 0.4em);
+  overflow: hidden;
+}
+
+/* A phone fits one column either way, so the switch would change nothing there. */
+@media (max-width: 34em) {
+  .browse-layout-switch {
+    display: none;
+  }
+}
+
 /* One box for every badge: a fixed height and a border slot on all of them (transparent
    where unused), so filled, outlined and icon badges line up on a single row. */
 .badge {
@@ -2335,18 +2403,32 @@ button.badge--license {
 .style-ghost .style-row.is-ghost {
   padding-inline: 12px;
   border-radius: 10px;
-  animation: ghost-swap var(--dur-enter) var(--ease-standard);
+  animation: ghost-swap var(--dur-quick) var(--ease-standard);
 }
 
-/* The next hovered face replaces the last in place: a short fade, no movement. */
+/* The next hovered face replaces the last in place: a short, shallow fade, no movement.
+   From part-way, not from nothing: stepping down the panel should read as the text
+   changing face, not as a new card appearing each time. */
 @keyframes ghost-swap {
   from {
-    opacity: 0;
+    opacity: 0.4;
   }
 }
 
 .font-order__chip.is-ghost {
-  animation: ghost-swap var(--dur-enter) var(--ease-standard);
+  animation: ghost-swap var(--dur-quick) var(--ease-standard);
+}
+
+/* List: a preview swapped for the next keeps its place and only the new face fades. */
+.font-table__row.is-swapped {
+  animation: ghost-swap var(--dur-quick) var(--ease-standard);
+}
+
+@starting-style {
+  .font-table__row.is-swapped,
+  .font-table__row.is-swapped .font-stack__item {
+    opacity: 1;
+  }
 }
 
 .font-order__chip.is-ghost {
@@ -3706,6 +3788,12 @@ html {
   grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 16px;
   align-items: start;
+}
+
+/* The preview alone: auto-fit would stretch it across the whole row. It takes half,
+   the width it has beside a first font; a narrow grid still gives it the full row. */
+.compare-columns.is-preview-only {
+  grid-template-columns: minmax(min(300px, 100%), calc((100% - 16px) / 2));
 }
 
 .compare-columns > .compare-column {

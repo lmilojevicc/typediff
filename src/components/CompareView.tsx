@@ -295,8 +295,11 @@ export function CompareView({
       ? shownGhost
       : null;
   // Its own trailing column while the grid has room; a floating tray only once it is full.
+  // An empty comparison has every track free, so its preview is a column too.
   const ghostInSlot =
-    hasColumns && hasSpareColumn(columnsWidth, realColumns.length);
+    isColumns &&
+    (realColumns.length === 0 ||
+      (hasColumns && hasSpareColumn(columnsWidth, realColumns.length)));
   const ghostCard = showGhost && shownGhost && (
     <aside
       className={`compare-ghost ${ghostInSlot ? "is-slot" : ""} ${ghostTray.visible ? "is-open" : "is-closing"}`}
@@ -312,6 +315,18 @@ export function CompareView({
       </div>
     </aside>
   );
+
+  // Hovering the Add panel with nothing compared yet shows the layout with the preview
+  // alone, as it would sit beside a first font, instead of the empty state. Each check
+  // is that layout's own preview, so the empty state only returns once it has faded out.
+  const previewOnly =
+    mode === "scale" &&
+    realColumns.length === 0 &&
+    (layout === "table"
+      ? tableRows.length > 0
+      : layout === "styles"
+        ? styleGhostFont !== null
+        : showGhost);
 
   // Survivors slide into the gap a removed column leaves, and reorders from the arrow
   // buttons glide like drags do. Same for the By Style chips and rows.
@@ -542,7 +557,7 @@ export function CompareView({
         </div>
       )}
 
-      {mode === "scale" && realColumns.length === 0 ? (
+      {mode === "scale" && realColumns.length === 0 && !previewOnly ? (
         <div className="empty-state">
           <h2>Nothing to compare yet</h2>
           <p>
@@ -697,7 +712,10 @@ export function CompareView({
           ))}
         </div>
       ) : (
-        <div ref={columnsRef} className="compare-columns">
+        <div
+          ref={columnsRef}
+          className={`compare-columns ${previewOnly ? "is-preview-only" : ""}`}
+        >
           {realColumns.map(({ item: font, exiting }, index) => {
             const colOverride = overrides[font.id] ?? {};
             const isFav = favorites.has(font.id);
