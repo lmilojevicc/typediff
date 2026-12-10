@@ -132,6 +132,11 @@ html {
      font added, leaving Code); a reserved gutter keeps the centred tabs and the
      right-hand controls from shifting 10px under the pointer each time. */
   scrollbar-gutter: stable;
+  /* No grey tap flash on anything tappable (backdrop, summaries, labels, links), and no
+     iOS text inflation in landscape. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scroll-padding-block-start: calc(var(--topbar-height, 56px) + 10px);
@@ -164,10 +169,23 @@ textarea {
   color: inherit;
 }
 
-button {
-  -webkit-tap-highlight-color: transparent;
-  /* No double-tap zoom delay on controls. */
+/* No double-tap zoom delay on controls. */
+button,
+a,
+summary,
+label,
+[role="button"] {
   touch-action: manipulation;
+}
+
+/* A long press (the code tab opens details after one) must not select the label or
+   raise the iOS callout instead. */
+button,
+summary,
+[role="button"],
+.code-tab {
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* Desktop rubber-banding off on fine pointers only; touch keeps native overscroll. */
@@ -177,11 +195,18 @@ button {
   }
 }
 
-/* iOS zooms into inputs under 16px. */
+/* iOS zooms into inputs under 16px.
+   Two exclusions:
+   - The snippet editor's textarea lies exactly over its highlighted code, so the two
+     must share one size: .code-editor is raised as a whole further down.
+   - The specimen field (.sample-field) is the specimen itself, drawn at the size the
+     reader chose. Forcing 16px would show a different size than the one being judged,
+     and its row would not match its neighbours. Trade-off kept deliberately: below
+     16px, focusing it on iOS zooms the page (pinch back out). */
 @media (pointer: coarse) {
   input,
   select,
-  textarea:not(.sample-field) {
+  textarea:not(.sample-field):not(.code-editor__input) {
     font-size: max(16px, 1em);
   }
 }
@@ -241,7 +266,10 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 20px;
+  /* Physical sides: the safe-area insets are physical (a landscape notch), not logical. */
+  padding-block: 8px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
   background-color: var(--color-bg-page);
   border-block-end: 1px solid var(--color-border-subtle);
 }
@@ -277,7 +305,7 @@ button {
   background-color: var(--color-bg-subtle);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .icon-btn.theme-toggle:not(:disabled):hover {
     border-color: var(--color-text-secondary);
     background-color: var(--color-bg-hover);
@@ -366,7 +394,7 @@ button {
   box-shadow: var(--shadow-card);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .segmented__btn:not(.is-active):hover {
     color: var(--color-text-primary);
   }
@@ -443,7 +471,7 @@ button {
   color: var(--color-fill-solid-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn--primary:not(:disabled):hover {
     background-color: var(--color-fill-solid-hover);
   }
@@ -459,7 +487,7 @@ button {
   border-color: var(--color-text-primary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn--secondary:not(:disabled):hover {
     background-color: var(--color-bg-hover);
   }
@@ -470,7 +498,7 @@ button {
   color: var(--color-text-secondary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn--ghost:not(:disabled):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -508,7 +536,7 @@ button {
   color: var(--color-text-primary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .icon-btn:not(:disabled):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -529,7 +557,7 @@ button {
   text-underline-offset: 3px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .text-btn:hover {
     color: var(--color-text-primary);
   }
@@ -541,6 +569,9 @@ button {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   align-items: stretch;
+  /* Clear a landscape notch or home-indicator corner (needs viewport-fit=cover). */
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 @media (min-width: 60.0625em) {
@@ -711,7 +742,7 @@ html.is-instant-sidebar :is(.workspace-grid, .sidebar, .sidebar-backdrop) {
 
 /* Both summaries are already primary text, so hover is a surface, not a colour shift:
    without it the only feedback was the chevron flipping after the click. */
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .sidebar-filters__summary:hover,
   .sidebar-disclosure__summary:hover {
     background-color: var(--color-bg-hover);
@@ -739,7 +770,8 @@ html.is-instant-sidebar :is(.workspace-grid, .sidebar, .sidebar-backdrop) {
   transition:
     background-color var(--dur-quick) var(--ease-standard),
     border-color var(--dur-quick) var(--ease-standard),
-    color var(--dur-quick) var(--ease-standard);
+    color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 /* 24px visual, larger hit area. */
@@ -761,7 +793,7 @@ html.is-instant-sidebar :is(.workspace-grid, .sidebar, .sidebar-backdrop) {
   font-size: 0.75rem;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .sidebar-filters__clear:hover {
     color: var(--color-text-primary);
     border-color: var(--color-border-strong);
@@ -807,7 +839,7 @@ html.is-instant-sidebar :is(.workspace-grid, .sidebar, .sidebar-backdrop) {
   border-color: var(--color-border-strong);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .sidebar-action:hover {
     background-color: var(--color-bg-hover);
   }
@@ -865,12 +897,14 @@ html {
   border-radius: 999px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(
-    in oklch,
-    var(--color-text-primary) 38%,
-    transparent
-  );
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(
+      in oklch,
+      var(--color-text-primary) 38%,
+      transparent
+    );
+  }
 }
 
 ::-webkit-scrollbar-corner {
@@ -901,8 +935,10 @@ html {
   color: var(--color-text-muted);
 }
 
-.text-input:hover {
-  border-color: var(--color-border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .text-input:hover {
+    border-color: var(--color-border-strong);
+  }
 }
 
 .text-input:focus-visible {
@@ -932,7 +968,9 @@ html {
   line-height: 1.4;
 }
 
-@media (min-width: 768px) {
+/* Fine pointers only: an iPad or a landscape iPhone is this wide too, and a 13px field
+   makes iOS zoom in on focus. */
+@media (min-width: 768px) and (pointer: fine) {
   .text-input,
   .select-control {
     font-size: 0.8125rem;
@@ -957,7 +995,7 @@ html {
   border-radius: 8px;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px) and (pointer: fine) {
   .select-control--sm {
     font-size: 0.8125rem;
   }
@@ -1031,7 +1069,7 @@ html {
   color: var(--color-text-secondary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .filter-chip:not(.is-active):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -1151,7 +1189,7 @@ html {
   }
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .code-filter__btn:not(.is-active):not(:disabled):hover {
     color: var(--color-text-primary);
   }
@@ -1247,7 +1285,7 @@ html {
   cursor: pointer;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .local-list__remove:hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -1404,7 +1442,7 @@ html {
   color: var(--color-text-secondary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .active-filter:hover {
     background-color: var(--color-bg-hover);
     border-color: var(--color-text-secondary);
@@ -1427,7 +1465,7 @@ html {
   touch-action: manipulation;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .active-filters__clear:hover {
     color: var(--color-text-primary);
     background-color: var(--color-bg-hover);
@@ -1652,7 +1690,7 @@ html {
   border-color: var(--color-border-strong);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .font-card:hover {
     box-shadow: var(--shadow-card-hover);
   }
@@ -1874,7 +1912,7 @@ button.badge--license {
   cursor: pointer;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   button.badge--license:hover {
     color: var(--color-text-primary);
     text-decoration: underline;
@@ -1902,9 +1940,11 @@ button.badge--license {
   overflow-wrap: anywhere;
 }
 
-.name-link:hover {
-  text-decoration: underline;
-  text-decoration-thickness: from-font;
+@media (hover: hover) and (pointer: fine) {
+  .name-link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: from-font;
+  }
 }
 
 .sidebar-hint {
@@ -1973,7 +2013,8 @@ button.badge--license {
   cursor: pointer;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
-    border-color var(--dur-quick) var(--ease-standard);
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 .slot-label__btn:focus-visible {
@@ -1981,7 +2022,7 @@ button.badge--license {
   outline-offset: 1px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .slot-label__btn:hover {
     background-color: var(--color-bg-hover);
   }
@@ -2315,7 +2356,7 @@ button.badge--license {
   cursor: pointer;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .picker-item__remove:hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -2535,7 +2576,7 @@ button.badge--license {
 }
 
 /* The hover shadow swaps in one step, as on .font-card (same paint cost, same clip). */
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .compare-column:hover {
     box-shadow: var(--shadow-card-hover);
   }
@@ -2695,7 +2736,7 @@ button.badge--license {
   scale: 0.96;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .mini-toggle:not(.is-active):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -2814,7 +2855,7 @@ button.badge--license {
   cursor: pointer;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .dock-chip__remove:hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -3151,8 +3192,10 @@ button.badge--license {
   text-underline-offset: 2px;
 }
 
-.detail-link:hover {
-  text-decoration-thickness: 2px;
+@media (hover: hover) and (pointer: fine) {
+  .detail-link:hover {
+    text-decoration-thickness: 2px;
+  }
 }
 
 .license-block {
@@ -3405,7 +3448,8 @@ button.badge--license {
 
 @media (max-width: 40em) {
   .topbar {
-    padding-inline: 12px;
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
     flex-wrap: wrap;
   }
   /* One row: menu, mark, the Browse / Compare tabs, theme. The wordmark gives way to
@@ -3935,7 +3979,7 @@ button.badge--license {
   cursor: default;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .font-order__btn:not(:disabled):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -4335,7 +4379,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   scale: 0.96;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .badge--button:hover {
     background-color: var(--color-bg-hover);
     border-color: var(--color-text-secondary);
@@ -4659,8 +4703,15 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 /* Still a working row: actions must be readable once you reach for them. */
-.font-table__row.is-dropped:is(:hover, :focus-within) {
+.font-table__row.is-dropped:focus-within {
   opacity: 0.8;
+}
+
+/* Hover only where it can end: a tap would leave the row looking kept. */
+@media (hover: hover) and (pointer: fine) {
+  .font-table__row.is-dropped:hover {
+    opacity: 0.8;
+  }
 }
 
 .font-table__name {
@@ -5013,7 +5064,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   border-radius: 6px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .stepper__btn:not(:disabled):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -5069,7 +5120,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   outline-offset: -2px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .toggle-group__btn:not(.is-active):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -5357,7 +5408,14 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   cursor: grab;
 }
 
-.code-tab:hover {
+@media (hover: hover) and (pointer: fine) {
+  .code-tab:hover {
+    color: var(--color-text-primary);
+  }
+}
+
+/* Keyboard focus raises the tab the way hover does. */
+.code-tab:focus-within {
   color: var(--color-text-primary);
 }
 
@@ -5404,8 +5462,10 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   padding: 0 7px 0 3px;
 }
 
-.code-tab__remove:hover {
-  color: var(--color-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .code-tab__remove:hover {
+    color: var(--color-text-primary);
+  }
 }
 
 .code-tab__remove:focus-visible {
@@ -5432,13 +5492,21 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   padding: 0 4px;
   color: var(--color-text-muted);
   opacity: 0.55;
-  transition: opacity var(--dur-quick) var(--ease-standard);
+  transition:
+    opacity var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
-.code-tab:hover .code-tab__pin,
-.code-tab__pin:focus-visible,
+.code-tab:focus-within .code-tab__pin,
 .code-tab__pin[aria-pressed="true"] {
   opacity: 1;
+}
+
+/* A tap would leave an unpinned tab's pin at full strength, looking pinned. */
+@media (hover: hover) and (pointer: fine) {
+  .code-tab:hover .code-tab__pin {
+    opacity: 1;
+  }
 }
 
 .code-tab__pin[aria-pressed="true"] {
@@ -5672,10 +5740,11 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   cursor: pointer;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
-    color var(--dur-quick) var(--ease-standard);
+    color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .code-pane__edit:hover {
     background-color: color-mix(in oklab, var(--code-fg, #ccc) 14%, transparent);
     color: var(--code-fg);
@@ -5912,7 +5981,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .source-switch__btn:hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -6005,7 +6074,12 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 .link-fallback__input {
   inline-size: 100%;
-  font-size: 0.8125rem;
+}
+
+@media (pointer: fine) {
+  .link-fallback__input {
+    font-size: 0.8125rem;
+  }
 }
 
 .link-fallback__actions {
@@ -6063,6 +6137,37 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   .compare-dock.is-open.is-tucked {
     translate: none;
   }
+}
+
+/* Press feedback: the tap highlight is off, so these answer the finger themselves. */
+.code-tab__remove,
+.dock-chip__remove,
+.picker-item__remove,
+.local-list__remove,
+.active-filters__clear,
+.copy-toast__action,
+.show-toggles__toggle {
+  transition: scale var(--dur-quick) var(--ease-standard);
+}
+
+:is(
+    .code-tab__pin,
+    .code-tab__remove,
+    .code-pane__edit,
+    .slot-label__btn,
+    .dock-chip__remove,
+    .picker-item__remove,
+    .local-list__remove,
+    .active-filters__clear,
+    .sidebar-filters__clear,
+    .copy-toast__action,
+    .show-toggles__toggle
+  ):not(:disabled):active {
+  scale: 0.96;
+}
+
+summary:active:not(:has(button:active)) {
+  background-color: var(--color-bg-hover);
 }
 
 /* Keyboard hints are keyboard-only; coarse pointers get a sentence they can act on. */
@@ -6151,6 +6256,32 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   .icon-btn.theme-toggle,
   .dock-chip__remove {
     min-width: 44px;
+  }
+  .local-list__remove {
+    width: 44px;
+    height: 44px;
+  }
+  .copy-toast__action,
+  .active-filters__clear,
+  .show-toggles__toggle {
+    height: auto;
+    min-height: 44px;
+  }
+  /* The 24px pill stays compact to look at; its overhang reaches 44px. */
+  .sidebar-filters__clear::before {
+    inset: -10px -4px;
+  }
+  .stepper__btn {
+    min-width: 44px;
+  }
+  .link-btn {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  /* The snippet editor's textarea and its highlight are sized as one, so iOS does not
+     zoom on focus and the caret stays on the glyphs shown. */
+  .code-editor {
+    font-size: max(16px, 1em);
   }
 }
 
