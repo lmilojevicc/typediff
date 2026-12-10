@@ -26,6 +26,7 @@ import {
   UploadIcon,
 } from "./components/Icons";
 import { MetricsDialog } from "./components/MetricsDialog";
+import { OnboardingDialog } from "./components/OnboardingDialog";
 import { FontDetailDrawer, type DetailSection } from "./components/FontDetailDrawer";
 import { Sidebar } from "./components/Sidebar";
 import { LazyCodeCompare, LazyCodeControls } from "./components/code/LazyCode";
@@ -184,6 +185,27 @@ const BROWSE_LAYOUT_KEY = "typediff:browse-layout-v1";
 /* Where the app was left: the address bar no longer carries it, so a reload reads these. */
 const VIEW_MODE_KEY = "typediff:view-v1";
 const COMPARISON_MODE_KEY = "typediff:mode-v1";
+const ONBOARDED_KEY = "typediff:onboarded-v1";
+
+/**
+ * The welcome opens once, on a first visit. Someone who has used the app before this
+ * shipped already has typediff keys saved, and someone arriving through a shared link
+ * came to see that comparison: neither is interrupted, and both are marked as done.
+ */
+function readShowOnboarding(): boolean {
+  try {
+    if (localStorage.getItem(ONBOARDED_KEY)) return false;
+    const returning = Object.keys(localStorage).some((key) => key.startsWith("typediff:"));
+    if (returning || window.location.hash.length > 1) {
+      localStorage.setItem(ONBOARDED_KEY, "1");
+      return false;
+    }
+    return true;
+  } catch {
+    // Storage blocked: it could never be dismissed for good, so it never opens.
+    return false;
+  }
+}
 /* A link waits for the catalogs it names; this cap keeps a hung fetch from freezing
    hydration for good. */
 const SHARE_WAIT_MS = 10000;
@@ -548,6 +570,15 @@ export function App(): JSX.Element {
     [],
   );
   const [metricsOpen, setMetricsOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(readShowOnboarding);
+  const closeOnboarding = useCallback(() => {
+    setOnboardingOpen(false);
+    try {
+      localStorage.setItem(ONBOARDED_KEY, "1");
+    } catch {
+      // Storage blocked: readShowOnboarding never opens it without storage anyway.
+    }
+  }, []);
   // The font whose detail drawer is open, and the section a licence badge asked for.
   const [fontDetail, setFontDetail] = useState<{
     id: string;
@@ -1671,7 +1702,14 @@ export function App(): JSX.Element {
         const byId = new Map([...prev, ...records].map((r) => [r.fontId, r]));
         return Array.from(byId.values());
       });
-      let status = `Imported ${entries.length} system font families.`;
+      // A refused or dismissed prompt is not an error: the list just comes back empty.
+      if (entries.length === 0) {
+        setLocalStatus(
+          "No fonts were shared. If the browser didn't ask, allow Fonts for this site in its settings and try again.",
+        );
+        return;
+      }
+      let status = `Imported ${entries.length} system font ${entries.length === 1 ? "family" : "families"}.`;
       try {
         await saveSystemFonts(records);
       } catch {
@@ -2750,6 +2788,7 @@ export function App(): JSX.Element {
           onReconnectSystemFonts={() => void reconnectSystemFonts()}
           onExportBackup={() => void exportBackup()}
           onImportBackup={(file) => void openBackupFile(file)}
+          onShowOnboarding={() => setOnboardingOpen(true)}
           comparisonMode={comparisonMode}
           specimen={specimen}
           onSpecimenChange={setSpecimen}
@@ -3063,6 +3102,21 @@ export function App(): JSX.Element {
         onExport={(includeFiles) => void writeBackup(includeFiles)}
         previewImport={previewImport}
         onImport={(mode, withSettings) => void applyImport(mode, withSettings)}
+      />
+      <OnboardingDialog
+        open={onboardingOpen}
+        onClose={closeOnboarding}
+        mode={comparisonMode}
+        onModeChange={(next) => {
+          // Compare has no plain sample line: reading text is set in Browse.
+          if (next === "sample" && viewMode === "compare") setViewMode("browse");
+          setComparisonMode(next);
+        }}
+        systemFontsSupported={isLocalFontAccessSupported()}
+        importingSystem={importingSystem}
+        localStatus={localStatus}
+        onSystemImport={() => void handleSystemImport()}
+        onFilesSelected={(files) => void handleFiles(files)}
       />
       <MetricsDialog
         open={metricsOpen}

@@ -6342,3 +6342,182 @@ summary:active:not(:has(button:active)) {
   gap: 8px;
   margin-block-start: 10px;
 }
+
+/* ---------- Onboarding ---------- */
+/* Hung from a fixed top rather than centred, and every step as tall as the first:
+   Next and Back stay under the pointer from one step to the next. */
+.onboarding-dialog {
+  max-width: min(520px, calc(100vw - 32px));
+  margin-block-start: max(16px, 14dvh);
+}
+
+.onboarding-dialog .modal-body {
+  min-block-size: 19.75rem;
+}
+
+.onboarding-dialog:focus-visible {
+  outline: none;
+}
+
+.onboarding__step {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.onboarding__lead {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.onboarding__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.onboarding__choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .onboarding__choice:hover {
+    background-color: var(--color-bg-hover);
+  }
+}
+
+.onboarding__choice:not(:disabled):active {
+  scale: 0.98;
+}
+
+.onboarding__choice.is-active {
+  border-color: var(--color-border-strong);
+  background-color: var(--color-bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.onboarding__choice-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+}
+
+.onboarding__choice.is-active .onboarding__choice-icon {
+  color: var(--color-text-primary);
+}
+
+.onboarding__choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.onboarding__choice-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.onboarding__choice-hint {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.onboarding__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.onboarding__status {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.onboarding__status:empty {
+  display: none;
+}
+
+.onboarding__note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.onboarding__tips {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.onboarding__tips li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.onboarding__kbd,
+.onboarding__tip-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 32px;
+  height: 24px;
+  padding-inline: 6px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.onboarding__tip-icon--text {
+  font-family: var(--font-ui);
+}
+
+.onboarding__nav {
+  display: flex;
+  gap: 8px;
+}
+
+.sidebar-welcome {
+  align-self: flex-start;
+  margin-block-start: 4px;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
