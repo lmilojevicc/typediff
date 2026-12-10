@@ -39,6 +39,14 @@ import { HighlightedName } from "./HighlightedName";
 const RESULT_PAGE = 60;
 /* Arrowing through the list only loads and previews the face it comes to rest on. */
 const PREVIEW_SETTLE_MS = MOTION.quick;
+/* Once arrowing rests, the faces of the next few rows in that direction start loading
+   too, so the next press can preview without waiting on the network. */
+const PREVIEW_PREFETCH_AHEAD = 3;
+const PREVIEW_PREFETCH_BEHIND = 1;
+/* Row samples load in batches ahead of the scroll position: the first batch from where
+   the list rests, the next once the view is halfway through it, so a fast scroll lands
+   on rows already set in their own face. A dragged thumb starts a batch where it lands. */
+const SAMPLE_PREFETCH_BATCH = 50;
 const SCALE_BODY_SAMPLE = "Body text sets the rhythm of a page.";
 const LIST_ID = "add-fonts-results";
 
@@ -105,6 +113,51 @@ async function loadSample(font: FontEntry, lines: SampleLine[]): Promise<boolean
   return results.every(
     (faces) => faces.length > 0 && faces.every((face) => face.status === "loaded"),
   );
+}
+
+/** The faces the comparison sets for `font`, so a preview waits for all of them. */
+function previewFaces(
+  font: FontEntry,
+  mode: ComparisonMode,
+  sampleWeight: number,
+  scaleFaceKey: string,
+): FaceSpec[] {
+  if (mode === "sample") {
+    return [{ weight: pickClosestWeight(font.weights, sampleWeight), italic: false }];
+  }
+  if (mode === "code") {
+    return [{ weight: pickClosestWeight(font.weights, 400), italic: false }];
+  }
+  const canItalic = font.styles.includes("italic");
+  return scaleFaceKey
+    .split(",")
+    .filter(Boolean)
+    .map((key) => ({
+      weight: pickClosestWeight(font.weights, Number.parseInt(key, 10)),
+      italic: key.endsWith("i") && canItalic,
+    }));
+}
+
+/**
+ * Warms the cache for a preview that may come next. Kept off ensureFontReady on purpose:
+ * that registers loads the app's first reveal waits for, and a guess must not hold it up.
+ */
+function prefetchFaces(font: FontEntry, faces: FaceSpec[], text: string): void {
+  if (font.source === "local" || font.source === "system") return;
+  if (knownFontState(font) === "failed") return;
+  const sample = text.slice(0, 120) || "Aa";
+  void loadRemoteFont(font)
+    .then(() =>
+      Promise.all(
+        faces.map((face) =>
+          document.fonts.load(
+            `${face.italic ? "italic " : ""}${face.weight} 1em ${quoteFamily(font.cssFamily)}`,
+            sample,
+          ),
+        ),
+      ),
+    )
+    .catch(() => undefined);
 }
 
 type SampleState = "loading" | "ready" | "failed";
@@ -230,6 +283,9 @@ export function AddFontsPanel({
   // Only the arrow keys may scroll the list. Wheel-scrolling slides rows under a resting
   // pointer, which makes a new one active; scrolling to it would fight the wheel.
   const followActiveRef = useRef(false);
+  // Which way the arrows last moved, so prefetching runs ahead of the walk.
+  const directionRef = useRef<1 | -1>(1);
+  const prefetchedRef = useRef(new Set<string>());
   const isCode = mode === "code";
   const activeFilters = isCode
     ? Object.values(codeFilters).filter((value) => value !== "all").length +
@@ -282,9 +338,9 @@ export function AddFontsPanel({
   };
 
   const previewFont = previewing ? (activeFont ?? null) : null;
-  const previewRef = useRef({ font: previewFont, onPreview });
+  const previewRef = useRef({ font: previewFont, onPreview, matches, active });
   useEffect(() => {
-    previewRef.current = { font: previewFont, onPreview };
+    previewRef.current = { font: previewFont, onPreview, matches, active };
   });
   const previewId = previewFont?.id ?? null;
   // The weights and styles the comparison's roles set, as one key: a text edit in a role
@@ -300,26 +356,34 @@ export function AddFontsPanel({
       return undefined;
     }
     let cancelled = false;
+    const textFor = (f: FontEntry): string =>
+      mode === "sample" ? sampleText : f.familyName;
     const timer = window.setTimeout(() => {
       // The previous preview stays up until this face can be painted: every face the
       // comparison will set, or a heading arrives first and the body reflows the row.
-      const canItalic = font.styles.includes("italic");
-      const faces: FaceSpec[] =
-        mode === "sample"
-          ? [{ weight: pickClosestWeight(font.weights, sampleWeight), italic: false }]
-          : mode === "code"
-            ? [{ weight: pickClosestWeight(font.weights, 400), italic: false }]
-            : scaleFaceKey.split(",").filter(Boolean).map((key) => ({
-              weight: pickClosestWeight(font.weights, Number.parseInt(key, 10)),
-              italic: key.endsWith("i") && canItalic,
-            }));
       void ensureFacesReady(
         font,
-        faces,
-        mode === "sample" ? sampleText : font.familyName,
+        previewFaces(font, mode, sampleWeight, scaleFaceKey),
+        textFor(font),
       ).then(() => {
         if (!cancelled) previewRef.current.onPreview(font);
       });
+      // Started after the active row's request, so the browser queues that one first.
+      const { matches: list, active: at } = previewRef.current;
+      const dir = directionRef.current;
+      const offsets = [
+        ...Array.from({ length: PREVIEW_PREFETCH_AHEAD }, (_, i) => (i + 1) * dir),
+        ...Array.from({ length: PREVIEW_PREFETCH_BEHIND }, (_, i) => -(i + 1) * dir),
+      ];
+      for (const offset of offsets) {
+        const next = list[at + offset]?.defaultEntry;
+        if (!next) continue;
+        const faces = previewFaces(next, mode, sampleWeight, scaleFaceKey);
+        const key = `${next.id}|${mode}|${scaleFaceKey}|${sampleWeight}|${textFor(next)}`;
+        if (prefetchedRef.current.has(key)) continue;
+        prefetchedRef.current.add(key);
+        prefetchFaces(next, faces, textFor(next));
+      }
     }, PREVIEW_SETTLE_MS);
     return () => {
       cancelled = true;
@@ -381,13 +445,57 @@ export function AddFontsPanel({
   });
   // After each render, before paint: a page that did not reach the view adds another.
   useLayoutEffect(() => fillRef.current(), [results.length]);
+  /* Rows are loaded up to `until`: once the view is within half a batch of it, the next
+     batch starts there. A view outside the loaded stretch (a dragged thumb, a jump back)
+     starts a batch where it lands. `requested` keeps a family from being asked twice. */
+  const prefetchRef = useRef({ from: 0, until: 0, requested: new Set<string>() });
+  const prefetchSamples = (): void => {
+    const list = listRef.current;
+    if (!list || matches.length === 0) return;
+    const first = list.querySelector<HTMLElement>(".picker-item");
+    const top = Math.max(
+      0,
+      Math.floor((list.scrollTop - (first?.offsetTop ?? 0)) / rowHeight),
+    );
+    const state = prefetchRef.current;
+    let from: number;
+    if (top < state.from || top >= state.until) {
+      from = top;
+      state.from = top;
+    } else if (top >= state.until - SAMPLE_PREFETCH_BATCH / 2) {
+      from = state.until;
+    } else return;
+    const to = Math.min(matches.length, from + SAMPLE_PREFETCH_BATCH);
+    state.until = to;
+    for (const family of matches.slice(from, to)) {
+      const font = family.defaultEntry;
+      const key = `${font.id}|${mode}|${sampleWeight}|${sampleText}`;
+      if (state.requested.has(key) || knownFontState(font) === "failed") continue;
+      state.requested.add(key);
+      void loadSample(font, sampleLines(font, mode, sampleText, sampleWeight)).catch(
+        () => false,
+      );
+    }
+  };
+  const prefetchSamplesRef = useRef(prefetchSamples);
+  useLayoutEffect(() => {
+    prefetchSamplesRef.current = prefetchSamples;
+  });
+  useEffect(() => {
+    prefetchRef.current.from = 0;
+    prefetchRef.current.until = 0;
+    prefetchSamplesRef.current();
+  }, [matches, mode, sampleText, sampleWeight]);
   useEffect(() => {
     const list = listRef.current;
     if (!list) return undefined;
     let frame = 0;
     const onScroll = (): void => {
       window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(() => fillRef.current());
+      frame = window.requestAnimationFrame(() => {
+        fillRef.current();
+        prefetchSamplesRef.current();
+      });
     };
     list.addEventListener("scroll", onScroll, { passive: true });
     return () => {
@@ -402,6 +510,7 @@ export function AddFontsPanel({
       e.preventDefault();
       if (results.length === 0) return;
       const dir = e.key === "ArrowDown" ? 1 : -1;
+      directionRef.current = dir;
       const from = active < 0 && dir < 0 ? 0 : active;
       followActiveRef.current = true;
       if (dir > 0 && from === results.length - 1 && hasMore) {
