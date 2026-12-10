@@ -1162,9 +1162,21 @@ export function App(): JSX.Element {
     [allFonts, languageIndex],
   );
 
-  const filteredFamilies = useMemo(() => {
-    const q = searchQuery.trim();
-    const found = families.filter((family) => {
+  /* The sidebar's filters, as one test both lists use: Browse with its search, and
+     Compare's Add panel with its own search. The panel runs Code's filters itself (it
+     shows them only in Code), and in Code it lists monospace first rather than filtering
+     by category, so it can leave those two out. Its search runs after this test, so it
+     cannot reach past a folded parent ("noto sans jp"): it lists language versions. */
+  const passesFilters = useCallback(
+    (
+      family: FontFamily,
+      q: string,
+      {
+        code = true,
+        category = true,
+        fold = true,
+      }: { code?: boolean; category?: boolean; fold?: boolean } = {},
+    ): boolean => {
       if (
         collectionFilter === "favorites" &&
         !family.variants.some((variant) => favorites.has(variant.id))
@@ -1178,7 +1190,7 @@ export function App(): JSX.Element {
       ) {
         return false;
       }
-      if (categoryFilter !== "all" && font.category !== categoryFilter)
+      if (category && categoryFilter !== "all" && font.category !== categoryFilter)
         return false;
       if (
         licenseFilter !== "all" &&
@@ -1187,6 +1199,7 @@ export function App(): JSX.Element {
         return false;
       if (!matchesStyleFilters(font, weightFilter, italicFilter)) return false;
       if (
+        code &&
         codeFiltersActive &&
         !matchesCodeFilters(codeTagsById.get(font.id), codeFilters)
       )
@@ -1200,7 +1213,7 @@ export function App(): JSX.Element {
       }
       // A language filter is a request for those variants, so they are not folded
       // away; neither is a search typed past the parent's name ("noto sans jp").
-      if (groupLanguages && scriptFilter === "all") {
+      if (fold && groupLanguages && scriptFilter === "all") {
         const parentId = languageIndex.parentOf.get(font.id);
         if (parentId && parentId !== expandedFamilyId) {
           const parentLength = fontById.get(parentId)?.familyName.length ?? 0;
@@ -1208,29 +1221,46 @@ export function App(): JSX.Element {
         }
       }
       return true;
-    });
+    },
+    [
+      languageIndex,
+      fontById,
+      expandedFamilyId,
+      scriptFilter,
+      groupLanguages,
+      activeEntryByFamily,
+      collectionFilter,
+      favorites,
+      sourceFilter,
+      categoryFilter,
+      licenseFilter,
+      weightFilter,
+      italicFilter,
+      codeFiltersActive,
+      codeFilters,
+      codeTagsById,
+    ],
+  );
+
+  const filteredFamilies = useMemo(() => {
+    const q = searchQuery.trim();
+    const found = families.filter((family) => passesFilters(family, q));
     // Exact name, then prefix, then word prefix, then anywhere in the name.
     return q ? rankByName(found, q, (family) => family.name) : found;
-  }, [
-    languageIndex,
-    fontById,
-    expandedFamilyId,
-    scriptFilter,
-    groupLanguages,
-    families,
-    activeEntryByFamily,
-    collectionFilter,
-    favorites,
-    sourceFilter,
-    categoryFilter,
-    licenseFilter,
-    weightFilter,
-    italicFilter,
-    codeFiltersActive,
-    codeFilters,
-    codeTagsById,
-    searchQuery,
-  ]);
+  }, [families, passesFilters, searchQuery]);
+  const addPanelFamilies = useMemo(
+    () =>
+      viewMode === "compare"
+        ? families.filter((family) =>
+            passesFilters(family, "", {
+              code: false,
+              category: comparisonMode !== "code",
+              fold: false,
+            }),
+          )
+        : families,
+    [families, passesFilters, viewMode, comparisonMode],
+  );
 
   const favoriteFamilies = useMemo(
     () =>
@@ -2729,7 +2759,7 @@ export function App(): JSX.Element {
           addPanel={
             viewMode === "compare"
               ? {
-                  families,
+                  families: addPanelFamilies,
                   comparedFamilies: comparedFamilyKeys,
                   sampleText,
                   sampleWeight: specimen.weight,

@@ -2395,6 +2395,11 @@ button.badge--license {
   flex: 1;
 }
 
+/* Only listens for the shared filters' clicks: the groups keep the body's own gap. */
+.add-panel__filters {
+  display: contents;
+}
+
 .add-panel__results {
   display: flex;
   padding-block: 8px 0;
