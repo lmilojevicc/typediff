@@ -121,6 +121,8 @@ interface SidebarProps {
   onReconnectSystemFonts: () => void;
   onExportBackup: () => void;
   onImportBackup: (file: File) => void;
+  /** Opens the first-visit welcome again. */
+  onShowOnboarding: () => void;
   comparisonMode: ComparisonMode;
   specimen: SpecimenSettings;
   onSpecimenChange: (
@@ -199,6 +201,7 @@ export function Sidebar({
   onSystemImport,
   onExportBackup,
   onImportBackup,
+  onShowOnboarding,
   localStatus,
   localFontList,
   onRemoveLocalFont,
@@ -943,6 +946,14 @@ export function Sidebar({
             </div>
           </div>
         </details>
+
+        <button
+          type="button"
+          className="link-btn sidebar-welcome"
+          onClick={onShowOnboarding}
+        >
+          Show welcome again
+        </button>
 
           </>
         )}
