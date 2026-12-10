@@ -86,9 +86,6 @@ export function SampleField({
         if (!NATIVE_FIELD_SIZING) fit(e.currentTarget);
         onInput(e.currentTarget.value);
       }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.preventDefault();
-      }}
     />
   );
 }

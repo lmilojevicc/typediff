@@ -4111,15 +4111,13 @@ button.badge--license {
   margin: -0.2em 0;
   padding-block: 0.2em;
   overflow-wrap: break-word;
-  /* A fixed line budget, not a cap: line-height is unitless, so 1lh is the same in the
-     fallback face as in the font's own, and a face landing after the reveal cannot
-     rewrap the sample to another height and move every card below. Short samples leave
-     empty lines; long ones clip, the grid's tiles and the list's cards alike. The 0.2em
-     is the top ink padding: the box ends at the foot of line 3, where the bottom
-     padding's 0.2em more left line 4's ascenders showing. Min and max rather than
-     block-size, because the SampleField fallback (no field-sizing) writes an inline
-     height they still clamp. */
-  min-block-size: calc(3lh + 0.2em);
+}
+
+/* Grid tiles share a row, so their samples stop at three lines. The cap ends at the
+   foot of line 3: the 0.2em is the top ink padding, and any more showed the tops of
+   line 4. A max rather than block-size, because the SampleField fallback (no
+   field-sizing) writes an inline height it still clamps. */
+.font-list--grid .font-card__sample {
   max-block-size: calc(3lh + 0.2em);
   overflow: hidden;
 }
