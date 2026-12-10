@@ -181,6 +181,9 @@ const GROUP_LANGUAGES_KEY = "typediff:group-languages-v1";
 const CODE_KEY = "typediff:code-v1";
 const SCALE_LAYOUT_KEY = "typediff:scale-layout-v1";
 const BROWSE_LAYOUT_KEY = "typediff:browse-layout-v1";
+/* Where the app was left: the address bar no longer carries it, so a reload reads these. */
+const VIEW_MODE_KEY = "typediff:view-v1";
+const COMPARISON_MODE_KEY = "typediff:mode-v1";
 /* A link waits for the catalogs it names; this cap keeps a hung fetch from freezing
    hydration for good. */
 const SHARE_WAIT_MS = 10000;
@@ -283,6 +286,19 @@ function readSavedScaleLayout(): ScaleLayout {
   }
   // List first: it holds any number of fonts, where Columns gets too narrow past four.
   return "table";
+}
+
+function readSavedView(): { view: ViewMode; mode: ComparisonMode } {
+  try {
+    const view = localStorage.getItem(VIEW_MODE_KEY) === "compare" ? "compare" : "browse";
+    const saved = localStorage.getItem(COMPARISON_MODE_KEY);
+    const mode: ComparisonMode =
+      saved === "scale" || saved === "code" || saved === "sample" ? saved : "sample";
+    // Compare has no plain sample line, exactly as when the view is switched by hand.
+    return { view, mode: view === "compare" && mode === "sample" ? "scale" : mode };
+  } catch {
+    return { view: "browse", mode: "sample" };
+  }
 }
 
 function readSavedBrowseLayout(): BrowseLayout {
@@ -406,8 +422,18 @@ export function App(): JSX.Element {
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
-  const [viewMode, setViewMode] = useState<ViewMode>("browse");
-  const [comparisonMode, setComparisonMode] = useState<ComparisonMode>("sample");
+  const [viewMode, setViewMode] = useState<ViewMode>(() => readSavedView().view);
+  const [comparisonMode, setComparisonMode] = useState<ComparisonMode>(
+    () => readSavedView().mode,
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_MODE_KEY, viewMode);
+      localStorage.setItem(COMPARISON_MODE_KEY, comparisonMode);
+    } catch {
+      // Storage blocked: the next visit opens on the defaults.
+    }
+  }, [viewMode, comparisonMode]);
   const [scaleLayout, setScaleLayout] = useState<ScaleLayout>(readSavedScaleLayout);
   const [browseLayout, setBrowseLayout] = useState<BrowseLayout>(readSavedBrowseLayout);
   // Only a one-line sample tiles well: Scale and Code need the full width, so they keep
