@@ -19,7 +19,6 @@ import type { Highlighted } from "../../lib/code/highlight";
 import { LoadFailedBadge, useFontFailures } from "../LoadFailedBadge";
 import {
   CodeControls,
-  CodeSkeleton,
   GlyphStrip,
   NerdExtras,
   NerdNote,
@@ -178,22 +177,21 @@ function CodePane({
         )}
         {zero && <p className="code-zero__note">{zero}</p>}
         <div className={`code-pane__body ${settings.wrap ? "is-wrap" : ""}`}>
-          {result || failed ? (
-            <CodeEditor
-              code={code}
-              result={result}
-              current={highlightCurrent}
-              wrap={settings.wrap}
-              label={`Code snippet, shown in ${font.familyName}`}
-              onChange={onCode}
-              onFocus={() => onEditing(true)}
-              onBlur={() => onEditing(false)}
-              // Escape leaves the code onto the pane, so the shortcuts work straight away.
-              onEscape={(el) => el.closest<HTMLElement>(".code-pane")?.focus()}
-            />
-          ) : (
-            <CodeSkeleton lines={14} />
-          )}
+          {/* The editor shows the plain snippet until the highlight lands, so colours
+             arrive in place; a skeleton of guessed height made the pane jump. */}
+          <CodeEditor
+            code={code}
+            result={result}
+            pending={!result && !failed}
+            current={highlightCurrent}
+            wrap={settings.wrap}
+            label={`Code snippet, shown in ${font.familyName}`}
+            onChange={onCode}
+            onFocus={() => onEditing(true)}
+            onBlur={() => onEditing(false)}
+            // Escape leaves the code onto the pane, so the shortcuts work straight away.
+            onEscape={(el) => el.closest<HTMLElement>(".code-pane")?.focus()}
+          />
           {settings.nerdGlyphs && <NerdExtras font={font} tags={tags} />}
         </div>
       </div>

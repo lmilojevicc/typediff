@@ -1,3 +1,28 @@
+/* Metric-matched stand-ins for Geist and Geist Mono while they load (they swap in), so
+   the chrome does not narrow and re-flow when they arrive. Computed, not tuned by eye:
+   size-adjust is the ratio of the average lowercase width per em (Geist 467/1000 at its
+   default wght 400, Geist Mono 600/1000; Arial 913/2048, Courier New 1229/2048), and
+   the overrides are Geist's hhea ascent 1005, descent 295 and line gap 0 over that
+   adjusted em, as fontaine and Capsize derive them. A machine without the local face
+   skips the rule and falls through to the rest of the stack. */
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 104.76%;
+  ascent-override: 95.94%;
+  descent-override: 28.16%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback";
+  src: local("Courier New"), local("CourierNewPSMT");
+  size-adjust: 99.98%;
+  ascent-override: 100.52%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+}
+
 :root,
 [data-theme="light"] {
   /* Motion. One curve for things arriving or moving on screen, a faster accelerating one
@@ -16,10 +41,11 @@
      monospaced gutter. Both are bundled in src/main.tsx. A specimen never inherits
      these: its family arrives inline from the font's own record. */
   --font-ui:
-    "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    sans-serif;
+    "Geist Variable", "Geist Fallback", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
   --font-mono:
-    "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    "Geist Mono Variable", "Geist Mono Fallback", ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
 
   --gray-1: oklch(0.992 0 0);
   --gray-2: oklch(0.975 0 0);
@@ -101,6 +127,10 @@
 }
 
 html {
+  /* The page scrollbar comes and goes as views change height (Browse/Compare, the first
+     font added, leaving Code); a reserved gutter keeps the centred tabs and the
+     right-hand controls from shifting 10px under the pointer each time. */
+  scrollbar-gutter: stable;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scroll-padding-block-start: calc(var(--topbar-height, 56px) + 10px);
@@ -354,6 +384,12 @@ button {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;
+}
+
+/* Two digits' room: Compare holds up to 12 fonts, and 9 → 10 widened the pill and
+   nudged the centred tabs. */
+.topbar .count-pill {
+  min-width: calc(2ch + 12px);
 }
 
 .segmented__btn.is-active .count-pill {
@@ -1733,14 +1769,6 @@ html {
   grid-row: 2;
 }
 
-/* Three lines at most, so a long sample does not make one tile tower over its row. The
-   0.2em is the ink padding .font-card__sample adds above: the cap ends at the foot of
-   line 3, where 0.4em left the bottom padding's worth of line 4's ascenders showing. */
-.font-list--grid .font-card__sample {
-  max-block-size: calc(3lh + 0.2em);
-  overflow: hidden;
-}
-
 /* A phone fits one column either way, so the switch would change nothing there. */
 @media (max-width: 34em) {
   .browse-layout-switch {
@@ -2382,43 +2410,10 @@ button.badge--license {
 
 /* A previewed font: dashed and labelled. Outline and an overlaid tag take no space, so
    adding it for real moves nothing. */
-.compare-column.is-ghost,
-.style-row.is-ghost {
+.compare-column.is-ghost {
   outline: 2px dashed var(--color-border-strong);
   outline-offset: -2px;
   position: relative;
-}
-
-/* Grows into place below the compared rows, never over or between them. */
-.style-ghost {
-  display: grid;
-  grid-template-rows: 0fr;
-  /* Bleeds into the section's padding, so the dashed frame has room round the name
-     and specimen without leaving the card (the card clips: content-visibility). */
-  margin-inline: -12px;
-  opacity: 0;
-  transition:
-    grid-template-rows var(--dur-exit) var(--ease-exit),
-    opacity var(--dur-exit) var(--ease-exit);
-}
-
-.style-ghost.is-open {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transition:
-    grid-template-rows var(--dur-slow) var(--ease-standard),
-    opacity var(--dur-slow) var(--ease-standard);
-}
-
-.style-ghost__clip {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.style-ghost .style-row.is-ghost {
-  padding-inline: 12px;
-  border-radius: 10px;
-  animation: ghost-swap var(--dur-quick) var(--ease-standard);
 }
 
 /* The next hovered face replaces the last in place: a short, shallow fade, no movement.
@@ -2428,10 +2423,6 @@ button.badge--license {
   from {
     opacity: 0.4;
   }
-}
-
-.font-order__chip.is-ghost {
-  animation: ghost-swap var(--dur-quick) var(--ease-standard);
 }
 
 /* List: a preview swapped for the next keeps its place and only the new face fades. */
@@ -2444,16 +2435,6 @@ button.badge--license {
   .font-table__row.is-swapped .font-stack__item {
     opacity: 1;
   }
-}
-
-.font-order__chip.is-ghost {
-  outline: 1px dashed var(--color-border-strong);
-  outline-offset: -1px;
-  cursor: default;
-}
-
-.font-order__chip.is-ghost .font-order__btn {
-  opacity: 0.35;
 }
 
 .preview-tag {
@@ -4027,17 +4008,6 @@ html {
   pointer-events: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .style-ghost,
-  .style-ghost.is-open {
-    transition: none;
-  }
-  .style-ghost .style-row.is-ghost,
-  .font-order__chip.is-ghost {
-    animation: none;
-  }
-}
-
 .style-row.is-exiting {
   opacity: 0;
   pointer-events: none;
@@ -4107,6 +4077,17 @@ html {
   margin: -0.2em 0;
   padding-block: 0.2em;
   overflow-wrap: break-word;
+  /* A fixed line budget, not a cap: line-height is unitless, so 1lh is the same in the
+     fallback face as in the font's own, and a face landing after the reveal cannot
+     rewrap the sample to another height and move every card below. Short samples leave
+     empty lines; long ones clip, the grid's tiles and the list's cards alike. The 0.2em
+     is the top ink padding: the box ends at the foot of line 3, where the bottom
+     padding's 0.2em more left line 4's ascenders showing. Min and max rather than
+     block-size, because the SampleField fallback (no field-sizing) writes an inline
+     height they still clamp. */
+  min-block-size: calc(3lh + 0.2em);
+  max-block-size: calc(3lh + 0.2em);
+  overflow: hidden;
 }
 
 /* ---------- Metrics dialog ---------- */
@@ -5228,29 +5209,37 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   overflow: hidden;
 }
 
+/* One row per code line, each a line box tall (1lh in the code's own size and
+   line-height), so the skeleton is as tall as the code that replaces it. */
 .code-skeleton {
   display: grid;
-  gap: 0.55em;
-  padding: 0.3em 0;
 }
 
 .code-skeleton--block {
-  padding: 16px;
+  /* The Browse code card's own padding: this stands in for it while the chunk loads. */
+  padding: 12px 14px;
   border-radius: 10px;
   background-color: var(--color-bg-subtle);
 }
 
 .code-skeleton__bar {
-  display: block;
-  height: 0.7em;
-  min-height: 8px;
+  display: flex;
+  align-items: center;
+  block-size: 1lh;
+}
+
+.code-skeleton__bar::before {
+  content: "";
+  inline-size: 100%;
+  block-size: 0.7em;
+  min-block-size: 8px;
   border-radius: 4px;
   background-color: currentColor;
   opacity: 0.12;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .code-skeleton__bar {
+  .code-skeleton__bar::before {
     animation: codeSkeletonPulse 1.2s var(--ease-standard) infinite alternate;
   }
 }
@@ -5746,6 +5735,13 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 .code-editor:has(.code-editor__plain) .code-editor__input {
   padding-inline-start: 0;
+}
+
+/* Until the first highlight arrives the plain text keeps the numbered gutter, so the
+   colours land on the same lines instead of re-wrapping 5ch narrower. */
+.code-editor.is-highlight-pending .code-editor__input,
+.code-editor.is-highlight-pending .code-editor__plain {
+  padding-inline-start: 5ch;
 }
 
 .code-editor.is-highlighted .code-editor__input {

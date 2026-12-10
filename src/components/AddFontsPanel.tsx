@@ -614,6 +614,7 @@ export function AddFontsPanel({
 
       <FilterDisclosure
         activeCount={activeFilters}
+        contentKey={isCode ? "code" : "type"}
         onClear={() => {
           setAllCategories(false);
           setCategory(null);

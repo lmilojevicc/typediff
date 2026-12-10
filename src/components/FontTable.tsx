@@ -315,11 +315,17 @@ export function FontTable({
       const canItalic = font.styles.includes("italic");
       const seen = new Map<string, FaceSpec>();
       for (const role of visibleRoles) {
-        if (role.cell === "ramp") continue;
-        const weight = pickClosestWeight(font.weights, role.slot.weight);
         const italic =
           (overrides[font.id]?.italic ?? role.slot.italic) && canItalic;
-        seen.set(`${weight}${italic ? "i" : ""}`, { weight, italic });
+        // A ramp sets each weight it shows: left out, the row dropped its skeleton while
+        // the "Ag"s were still swapping in and shifting sideways.
+        const weights =
+          role.cell === "ramp"
+            ? pickSampleWeights(font.weights, 9)
+            : [pickClosestWeight(font.weights, role.slot.weight)];
+        for (const weight of weights) {
+          seen.set(`${weight}${italic ? "i" : ""}`, { weight, italic });
+        }
       }
       return seen.size > 0 ? [...seen.values()] : [{ weight: 400, italic: false }];
     },
