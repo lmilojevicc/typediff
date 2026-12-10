@@ -16,7 +16,7 @@ import {
   type FaceSpec,
 } from "../lib/fontReady";
 import { MOTION } from "../lib/motion";
-import { useFlipList } from "../lib/useFlip";
+import { suppressNextFlip, useFlipList } from "../lib/useFlip";
 import type { AnimatedItem } from "../lib/usePresence";
 import { useAnimatedList, useHeightPresence } from "../lib/usePresence";
 import { useSortableList } from "../lib/useSortable";
@@ -288,13 +288,16 @@ export function FontTable({
       const id = row?.dataset.fontId;
       if (!id) return;
       e.preventDefault();
+      // Keyboard reorders land at once: a shortcut repeats, and a glide per press made
+      // the row trail behind the keys. Drags and the pin/keep/drop clicks still glide.
+      suppressNextFlip();
       moveInGroupRef.current(id, e.key === "ArrowUp" ? -1 : 1);
     };
     grid.addEventListener("keydown", onKey);
     return () => grid.removeEventListener("keydown", onKey);
   }, []);
 
-  // Pin, keep/drop and drags all change the display order; the rows glide either way.
+  // Pin, keep/drop and drags all change the display order; the rows glide (not on Alt+↑/↓).
   useFlipList(gridRef, ".font-table__row", displayRows, undefined, { exitsFold: true });
   // A row that comes or goes (a preview most of all) grows and folds its height, so the
   // rows below glide instead of jumping by a whole row.

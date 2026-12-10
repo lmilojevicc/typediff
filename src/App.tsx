@@ -116,11 +116,11 @@ import {
   resolveShareFonts,
   shareCuts,
 } from "./lib/urlState";
-import { MOTION } from "./lib/motion";
+import { pauseFits, resumeFits } from "./lib/fitScheduler";
+import { MOTION, prefersReducedMotion } from "./lib/motion";
 import { useFlipList } from "./lib/useFlip";
 import { whenFontsSettle } from "./lib/fontReady";
 import { SpecimenSkeleton } from "./components/SpecimenSkeleton";
-import { runViewTransition, supportsViewTransitions } from "./lib/viewTransition";
 import type {
   CategoryFilter,
   CodeSettings,
@@ -321,6 +321,16 @@ function readSavedScaleSlots(): ScaleSlot[] {
   } catch {
     return freshScaleSlots();
   }
+}
+
+/** The next sidebar open or close lands in one frame: the class holds through the frame
+    that commits the change (no transition on the track or the drawer), then lifts. */
+function openSidebarInstantly(): void {
+  const root = document.documentElement;
+  root.classList.add("is-instant-sidebar");
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => root.classList.remove("is-instant-sidebar")),
+  );
 }
 
 export function App(): JSX.Element {
@@ -798,6 +808,39 @@ export function App(): JSX.Element {
     }
   }, [sidebarCollapsed]);
 
+  // While the sidebar track animates, every card is re-wrapped on every frame; sample
+  // fields that size themselves in JS (no field-sizing) wait and fit once at the end.
+  const workspaceGridRef = useRef<HTMLDivElement>(null);
+  const sidebarSeenRef = useRef(sidebarCollapsed);
+  useLayoutEffect(() => {
+    if (sidebarSeenRef.current === sidebarCollapsed) return undefined;
+    sidebarSeenRef.current = sidebarCollapsed;
+    const grid = workspaceGridRef.current;
+    const root = document.documentElement;
+    if (
+      !grid ||
+      isMobileViewport ||
+      prefersReducedMotion() ||
+      root.classList.contains("is-instant-sidebar")
+    ) {
+      return undefined;
+    }
+    pauseFits();
+    const onEnd = (e: TransitionEvent): void => {
+      if (e.target === grid && e.propertyName === "grid-template-columns") resumeFits();
+    };
+    grid.addEventListener("transitionend", onEnd);
+    grid.addEventListener("transitioncancel", onEnd);
+    // In case the track never transitions (a style that skips it): never stay paused.
+    const fallback = window.setTimeout(resumeFits, MOTION.slow + 100);
+    return () => {
+      grid.removeEventListener("transitionend", onEnd);
+      grid.removeEventListener("transitioncancel", onEnd);
+      window.clearTimeout(fallback);
+      resumeFits();
+    };
+  }, [sidebarCollapsed, isMobileViewport]);
+
   useEffect(() => {
     try {
       localStorage.setItem(SCALE_KEY, JSON.stringify(scaleSlots));
@@ -849,11 +892,14 @@ export function App(): JSX.Element {
         target?.tagName === "SELECT";
       if (e.key === "/" && !isInput) {
         e.preventDefault();
+        // A shortcut-opened sidebar is there at once: no slide, no track animation.
         if (isMobileViewport && !mobileSidebarOpen) {
           openedForSearchRef.current = true;
+          openSidebarInstantly();
           setMobileSidebarOpen(true);
         } else {
           if (!isMobileViewport && sidebarCollapsed) {
+            openSidebarInstantly();
             setSidebarCollapsed(false);
           }
           window.setTimeout(
@@ -1300,14 +1346,12 @@ export function App(): JSX.Element {
 
   const switchViewMode = (next: ViewMode): void => {
     if (next === viewMode) return undefined;
-    runViewTransition(() => {
-      setViewMode(next);
-      // Compare has no plain sample line: it compares the type scale or code.
-      if (next === "compare") {
-        setComparisonMode((mode) => (mode === "sample" ? "scale" : mode));
-      }
-      setVisibleLimit(PAGE_SIZE);
-    });
+    setViewMode(next);
+    // Compare has no plain sample line: it compares the type scale or code.
+    if (next === "compare") {
+      setComparisonMode((mode) => (mode === "sample" ? "scale" : mode));
+    }
+    setVisibleLimit(PAGE_SIZE);
   };
   // Toast actions run after the render that created them.
   const switchViewModeRef = useRef(switchViewMode);
@@ -1316,22 +1360,9 @@ export function App(): JSX.Element {
     switchViewModeRef.current = switchViewMode;
   });
 
-  const modeSwapTimerRef = useRef<number | undefined>(undefined);
   const switchComparisonMode = (next: ComparisonMode): void => {
     if (next === comparisonMode) return undefined;
-    // The old specimens cross-fade into the new ones (the view panel is the captured
-    // element). Without the API, the class makes only the incoming previews fade, so
-    // previews that merely mount later (scrolling, filtering) do not fade twice.
-    if (!supportsViewTransitions()) {
-      const root = document.documentElement;
-      root.classList.add("is-mode-swap");
-      window.clearTimeout(modeSwapTimerRef.current);
-      modeSwapTimerRef.current = window.setTimeout(
-        () => root.classList.remove("is-mode-swap"),
-        MOTION.enter + 100,
-      );
-    }
-    runViewTransition(() => setComparisonMode(next));
+    setComparisonMode(next);
   };
 
   const handleToggleSidebar = (): void => {
@@ -1354,8 +1385,10 @@ export function App(): JSX.Element {
 
   // Favourites and comparisons are per family: starring or comparing one source must
   // not leave the other source of the same face behind as a second entry.
+  const browseGlideRef = useRef(false);
   const toggleFavorite = useCallback(
     (fontId: string): void => {
+      browseGlideRef.current = true;
       setFavorites((prev) => {
         const ids = familyVariantIds(fontId);
         const next = new Set(prev);
@@ -1407,7 +1440,7 @@ export function App(): JSX.Element {
     } catch {
       // Storage blocked: the layout still switches for this visit.
     }
-    runViewTransition(() => setBrowseLayout(next));
+    setBrowseLayout(next);
   };
 
   // Switching the text layout from the toolbar; the choice is remembered and shared.
@@ -1423,8 +1456,7 @@ export function App(): JSX.Element {
       return;
     }
     if (next === scaleLayout) return;
-    // Cross-fade the swap instead of a hard cut between the two surfaces.
-    runViewTransition(() => setScaleLayout(next));
+    setScaleLayout(next);
   };
 
   // Adding from the Add panel. In Code the new font becomes B, which is what the pane
@@ -2036,8 +2068,6 @@ export function App(): JSX.Element {
   useWidthPresence(dockChipsRef, ".dock-chip", animatedDockFonts, {
     exitMs: MOTION.slowExit,
   });
-  // Filtering used to drop dozens of cards in a single frame, so nothing faded out.
-  const getFamilyKey = useCallback((family: FontFamily) => family.key, []);
   // The first visit used to jump: the catalogue arrives in parts, each re-sorting the
   // list, and every face rewraps its sample when it lands. So the list waits, hidden
   // behind placeholder cards, until the catalogue is whole and the first screens of
@@ -2105,18 +2135,22 @@ export function App(): JSX.Element {
   }, [catalogSettled, listRevealed]);
   const listFamilies =
     catalogSettled || listRevealed ? visibleFamilies : EMPTY_FAMILIES;
-  const animatedFamilies = useAnimatedList(
-    listFamilies,
-    getFamilyKey,
-    MOTION.exitUnmount,
-  );
-  // Cards below a removed one slide up into its gap instead of jumping.
+  // The list itself changes instantly: a search keystroke, a filter or a sort is too
+  // frequent to fade cards out and in or glide the rest. The one glide kept is the
+  // cards below an unstarred favourite closing its gap (in the Favorites view), set
+  // up by toggleFavorite for the commit it causes.
   const fontListRef = useRef<HTMLDivElement>(null);
   const activeFiltersRef = useRef<HTMLUListElement>(null);
   const activeFiltersLatestRef = useRef<
     Array<{ key: string; label: string; clear: () => void }>
   >([]);
-  useFlipList(fontListRef, ".font-card", animatedFamilies);
+  useFlipList(fontListRef, ".font-card", listFamilies, undefined, {
+    shouldGlide: () => browseGlideRef.current,
+  });
+  // After the flip effect above: whatever that commit was, the next starts instant.
+  useLayoutEffect(() => {
+    browseGlideRef.current = false;
+  });
   // State, not a ref: the dock label reads it during render, and refs must not be
   // read there. It holds the last non-zero count so the closing dock keeps its number.
   const [dockCount, setDockCount] = useState(0);
@@ -2359,12 +2393,10 @@ export function App(): JSX.Element {
     ) : null;
 
   const renderBrowseBody = (): JSX.Element => {
-    // Wait for the exiting cards to finish fading before replacing the grid with the
-    // empty state, otherwise the whole list unmounts in one frame.
     if (
       !loadingCatalog &&
       filteredFamilies.length === 0 &&
-      animatedFamilies.length === 0
+      listFamilies.length === 0
     ) {
       // Every favourite filtered out: the note (and its way back) is the whole story.
       if (hiddenFavoritesNote) {
@@ -2423,12 +2455,11 @@ export function App(): JSX.Element {
 
           aria-busy={!listRevealed || undefined}
         >
-          {animatedFamilies.map(({ item: family, exiting }) => {
+          {listFamilies.map((family) => {
             const font = activeEntryByFamily.get(family.key) ?? family.defaultEntry;
             return (
               <BrowseCard
                 key={`${family.key}:${font.id}`}
-                exiting={exiting}
                 family={family}
                 font={font}
                 mode={comparisonMode}
@@ -2553,6 +2584,7 @@ export function App(): JSX.Element {
       </header>
 
       <div
+        ref={workspaceGridRef}
         className={`workspace-grid ${sidebarCollapsed ? "is-collapsed" : ""}`}
       >
         <div

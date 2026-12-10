@@ -25,11 +25,12 @@
 
 :root,
 [data-theme="light"] {
-  /* Motion. One curve for things arriving or moving on screen, a faster accelerating one
-     for things leaving; exits run ~70% of their entrance. JS mirrors these in
+  /* Motion. One curve for things arriving or moving on screen, a sharper ease-out for
+     things leaving (it starts at speed, so a dismissal answers at once); exits run ~70%
+     of their entrance. JS mirrors these in
      src/lib/motion.ts. */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-exit: cubic-bezier(0.23, 1, 0.32, 1);
   --dur-quick: 120ms; /* hover, colour, press */
   --dur-exit: 150ms; /* anything leaving */
   --dur-enter: 200ms; /* chips, cards, popovers, banners, toasts */
@@ -572,6 +573,12 @@ button {
   }
 }
 
+/* The "/" shortcut opens the sidebar in one frame (App sets this class for that frame):
+   a shortcut repeats, and a slide made the search box it focuses arrive late. */
+html.is-instant-sidebar :is(.workspace-grid, .sidebar, .sidebar-backdrop) {
+  transition: none;
+}
+
 .sidebar {
   position: sticky;
   inset-block-start: var(--topbar-height, 56px);
@@ -784,7 +791,12 @@ button {
   cursor: pointer;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
-    border-color var(--dur-quick) var(--ease-standard);
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
+}
+
+.sidebar-action:not(:disabled):active {
+  scale: 0.96;
 }
 
 .sidebar-action > .count-pill {
@@ -1095,7 +1107,12 @@ html {
   cursor: pointer;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
-    color var(--dur-quick) var(--ease-standard);
+    color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
+}
+
+.code-filter__btn:not(:disabled):active {
+  scale: 0.96;
 }
 
 /* "Any" is the quiet default: as narrow as its word. */
@@ -1522,9 +1539,11 @@ html {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  transition:
-    box-shadow var(--dur-quick) var(--ease-standard),
-    border-color var(--dur-quick) var(--ease-standard);
+  /* The hover shadow swaps in one step, not over a transition: a pointer sweeping the
+     grid crossed dozens of cards, and an animated box-shadow repaints the whole card
+     every frame. A shadow on a fading ::after would not show either, since
+     content-visibility's paint containment clips it to the card's box. */
+  transition: border-color var(--dur-quick) var(--ease-standard);
   /* Off-screen cards skip layout and paint entirely; the remembered size keeps the
   scrollbar stable. This is what keeps hundreds of mounted cards cheap. */
   content-visibility: auto;
@@ -1548,11 +1567,13 @@ html {
 }
 
 /* When the face lands the text fades in as the bars fade out (SpecimenSkeleton keeps
-   them mounted for it). Only the change animates: a face already loaded shows at once. */
+   them mounted for it). Only the change animates: a face already loaded shows at once.
+   Short and on one curve for both sides: it happens on every card scrolled into view,
+   and bars on a slower or accelerating curve sat visibly over the finished text. */
 .font-card__sample-row > :not(.specimen-skeleton),
 .scale-slot__body > :not(.specimen-skeleton),
 .font-stack__body > :not(.specimen-skeleton) {
-  transition: opacity var(--dur-slow) var(--ease-standard);
+  transition: opacity var(--dur-quick) var(--ease-standard);
 }
 
 .specimen-skeleton {
@@ -1564,7 +1585,8 @@ html {
   flex-direction: column;
   gap: 0.45em;
   overflow: hidden;
-  transition: opacity var(--dur-slow) var(--ease-exit);
+  /* SpecimenSkeleton's unmount timer is sized to this (MOTION.quick). */
+  transition: opacity var(--dur-quick) var(--ease-standard);
 }
 
 /* A wrapped sample gets a bar per line: the box is the hidden text's, extras clip. */
@@ -1583,6 +1605,8 @@ html {
 .specimen-skeleton__bar {
   --skeleton-base: color-mix(in srgb, currentColor 9%, transparent);
   --skeleton-glint: color-mix(in srgb, currentColor 18%, transparent);
+  position: relative;
+  overflow: hidden;
   display: block;
   flex: none;
   height: 0.72em;
@@ -1590,27 +1614,31 @@ html {
   background-color: var(--skeleton-base);
 }
 
-/* A soft highlight sweeps across the bars, left to right, while the face loads. */
+/* A soft highlight sweeps across the bars, left to right, while the face loads. Moved
+   with transform on a layer of its own: animating background-position repainted every
+   bar in every loading card each frame, right while a fast scroll loads dozens. */
 @media (prefers-reduced-motion: no-preference) {
-  .specimen-skeleton__bar {
+  .specimen-skeleton__bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
     background-image: linear-gradient(
       90deg,
       transparent 30%,
       var(--skeleton-glint) 50%,
       transparent 70%
     );
-    background-size: 300% 100%;
-    background-repeat: no-repeat;
+    transform: translateX(-100%);
     animation: specimenSkeletonShimmer 1.6s linear infinite;
   }
 }
 
 @keyframes specimenSkeletonShimmer {
   from {
-    background-position: 100% 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: 0% 0;
+    transform: translateX(100%);
   }
 }
 
@@ -1812,7 +1840,16 @@ html {
   color: var(--color-text-secondary);
 }
 
+/* Floats over the top of the workspace, out of the flow: in the flow, its arrival and
+   dismissal moved everything below it, and animating its height to soften that
+   re-laid out the whole list every frame. Now only its opacity and transform move. */
 .error-banner {
+  position: fixed;
+  z-index: 50;
+  inset-block-start: calc(var(--topbar-height, 56px) + 12px);
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(560px, calc(100vw - 24px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1822,6 +1859,7 @@ html {
   border-radius: 12px;
   border: 1px solid var(--color-border-strong);
   background-color: var(--color-bg-surface);
+  box-shadow: var(--shadow-popover);
   font-size: 0.8125rem;
 }
 
@@ -1999,6 +2037,42 @@ button.badge--license {
 .slot-settings[data-align="end"] {
   inset-inline-start: auto;
   inset-inline-end: 0;
+}
+
+/* The panel grows out of the label that opened it: from its top corner on the side it
+   is anchored to. Opens only on a click, so it earns a short entrance; it closes
+   instantly (it unmounts). Under reduced motion it fades without the scale. */
+.slot-settings {
+  transform-origin: top left;
+  transition: opacity var(--dur-enter) var(--ease-standard);
+}
+
+.slot-settings[data-align="end"],
+[dir="rtl"] .slot-settings:not([data-align="end"]) {
+  transform-origin: top right;
+}
+
+[dir="rtl"] .slot-settings[data-align="end"] {
+  transform-origin: top left;
+}
+
+@starting-style {
+  .slot-settings {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slot-settings {
+    transition:
+      opacity var(--dur-enter) var(--ease-standard),
+      scale var(--dur-enter) var(--ease-standard);
+  }
+  @starting-style {
+    .slot-settings {
+      scale: 0.97;
+    }
+  }
 }
 
 /* A card with an open settings panel must not contain its paint: the panel is taller
@@ -2358,7 +2432,8 @@ button.badge--license {
   white-space: nowrap;
   text-overflow: ellipsis;
   opacity: 0;
-  transition: opacity var(--dur-enter) var(--ease-standard);
+  /* Short: results fade in while scrolling or typing, many times a session. */
+  transition: opacity var(--dur-quick) var(--ease-standard);
 }
 
 .picker-sample[data-state="ready"] .picker-sample__line {
@@ -2416,20 +2491,9 @@ button.badge--license {
   position: relative;
 }
 
-/* The next hovered face replaces the last in place: a short, shallow fade, no movement.
-   From part-way, not from nothing: stepping down the panel should read as the text
-   changing face, not as a new card appearing each time. */
-@keyframes ghost-swap {
-  from {
-    opacity: 0.4;
-  }
-}
-
-/* List: a preview swapped for the next keeps its place and only the new face fades. */
-.font-table__row.is-swapped {
-  animation: ghost-swap var(--dur-quick) var(--ease-standard);
-}
-
+/* List: a preview swapped for the next keeps its place and changes face at once: arrow
+   steps and pointer sweeps are list navigation, too frequent to animate. The remounted
+   row must not replay the row's own @starting-style fade-in either. */
 @starting-style {
   .font-table__row.is-swapped,
   .font-table__row.is-swapped .font-stack__item {
@@ -2468,9 +2532,9 @@ button.badge--license {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  transition: box-shadow var(--dur-quick) var(--ease-standard);
 }
 
+/* The hover shadow swaps in one step, as on .font-card (same paint cost, same clip). */
 @media (hover: hover) {
   .compare-column:hover {
     box-shadow: var(--shadow-card-hover);
@@ -3394,10 +3458,8 @@ button.badge--license {
   scale: -1 1;
 }
 
-.font-card,
 .compare-column {
   transition:
-    box-shadow var(--dur-quick) var(--ease-standard),
     border-color var(--dur-quick) var(--ease-standard),
     opacity var(--dur-enter) var(--ease-standard);
 }
@@ -3414,18 +3476,11 @@ button.badge--license {
   .compare-column.is-exiting {
     overflow: hidden;
   }
-  .font-card.is-exiting {
-    transform: scale(0.98);
-  }
 }
 
-.font-card.is-exiting {
-  opacity: 0;
-  pointer-events: none;
-}
-
+/* Browse cards have no entrance or exit: the list they sit in changes on every search
+   keystroke and filter, which is too frequent to animate. */
 @starting-style {
-  .font-card,
   .compare-column {
     opacity: 0;
   }
@@ -3471,31 +3526,6 @@ button.badge--license {
   }
 }
 
-@keyframes specimenEnter {
-  0% {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Opacity only. Any translate or scale here is a second copy of the incoming text drawn a
-   few pixels off the live panel, which reads as a doubled ghost while the fade completes. */
-@keyframes vtFadeOut {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes vtFadeIn {
-  0% {
-    opacity: 0;
-  }
-}
-
 @keyframes checkDraw {
   0% {
     stroke-dashoffset: 24px;
@@ -3505,50 +3535,7 @@ button.badge--license {
   }
 }
 
-/* Opacity only, so it also runs under reduced motion: a cross-fade is not movement.
-   Only the swapping panel is captured. With no name on the root, the topbar and
-   sidebar are not snapshotted at all, so they cannot cross-fade or flicker. */
-html {
-  view-transition-name: none;
-}
-
-.view-panel {
-  view-transition-name: workspace-panel;
-}
-
-/* No size morph: the two views differ in height, and animating the group squashes
-   the incoming content. Fade the snapshots only. */
-::view-transition-group(workspace-panel) {
-  animation: none;
-}
-
-::view-transition-old(workspace-panel) {
-  animation: vtFadeOut 90ms var(--ease-exit) both;
-}
-
-::view-transition-new(workspace-panel) {
-  animation: vtFadeIn var(--dur-exit) var(--ease-standard) 40ms both;
-}
-
-/* Same cross-fade where the API is missing (no exit there: the old view is gone). */
-@supports not (view-transition-name: none) {
-  .view-panel {
-    animation: vtFadeIn var(--dur-enter) var(--ease-standard) backwards;
-  }
-}
-
-/* Specimen previews fade in only on a mode switch (App sets html.is-mode-swap for one
-   beat), not on every mount: cards and columns already have their own entrance. */
-.is-mode-swap .specimen-surface,
-.is-mode-swap .specimen-panel {
-  animation: vtFadeIn var(--dur-enter) var(--ease-standard) backwards;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .is-mode-swap .specimen-surface,
-  .is-mode-swap .specimen-panel {
-    animation-name: specimenEnter;
-  }
   .sidebar {
     transition:
       transform var(--dur-slow-exit) var(--ease-exit),
@@ -3563,10 +3550,8 @@ html {
       visibility var(--dur-slow) allow-discrete,
       border-color var(--dur-slow) var(--ease-standard);
   }
-  .font-card,
   .compare-column {
     transition:
-      box-shadow var(--dur-quick) var(--ease-standard),
       border-color var(--dur-quick) var(--ease-standard),
       transform var(--dur-enter) var(--ease-standard),
       opacity var(--dur-enter) var(--ease-standard);
@@ -3576,7 +3561,6 @@ html {
     transform: scale(0.97);
   }
   @starting-style {
-    .font-card,
     .compare-column {
       opacity: 0;
       transform: translateY(6px);
@@ -3593,7 +3577,8 @@ html {
   .slider-field input[type="range"]::-webkit-slider-thumb {
     transition: transform var(--dur-quick) var(--ease-standard);
   }
-  @media (hover: hover) {
+  /* Fine pointers only: some touch hybrids report hover, and a tap scaled the thumb. */
+  @media (hover: hover) and (pointer: fine) {
     .slider-field input[type="range"]:hover::-webkit-slider-thumb {
       transform: scale(1.15);
     }
@@ -3932,6 +3917,11 @@ html {
   background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
+  transition: scale var(--dur-quick) var(--ease-standard);
+}
+
+.font-order__btn:not(:disabled):active {
+  scale: 0.96;
 }
 
 .font-order__btn::before {
@@ -4337,7 +4327,12 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   touch-action: manipulation;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
-    border-color var(--dur-quick) var(--ease-standard);
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
+}
+
+.badge--button:not(:disabled):active {
+  scale: 0.96;
 }
 
 @media (hover: hover) {
@@ -4383,8 +4378,8 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   opacity: 0;
 }
 
-/* Every leaving element, whatever its own transition list: shorter, and accelerating
-   away. Base rules above carry the entrance timing, since @starting-style entrances
+/* Every leaving element, whatever its own transition list: shorter, on the exit
+   curve. Base rules above carry the entrance timing, since @starting-style entrances
    run on them. Outside the reduced-motion guard on purpose: fades stay, only movement
    is removed there. */
 .is-exiting,
@@ -4448,24 +4443,6 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   @starting-style {
     .empty-state {
       transform: translateY(6px);
-    }
-  }
-  /* The banner sits in the flow; growing and shrinking its height stops the content
-     below from jumping by its full height on arrival and dismissal. Needs
-     interpolate-size (set on html where supported); elsewhere it still fades. */
-  .error-banner,
-  .error-banner.is-open {
-    overflow: clip;
-    transition-property: opacity, transform, height, padding-block;
-  }
-  .error-banner.is-closing {
-    height: 0;
-    padding-block: 0;
-  }
-  @starting-style {
-    .error-banner.is-open {
-      height: 0;
-      padding-block: 0;
     }
   }
 }
@@ -5013,6 +4990,11 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   font: inherit;
   font-size: 0.9375rem;
   cursor: pointer;
+  transition: scale var(--dur-quick) var(--ease-standard);
+}
+
+.stepper__btn:not(:disabled):active {
+  scale: 0.96;
 }
 
 .stepper__btn:last-child {
@@ -5063,7 +5045,12 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   cursor: pointer;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
-    color var(--dur-quick) var(--ease-standard);
+    color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
+}
+
+.toggle-group__btn:not(:disabled):active {
+  scale: 0.96;
 }
 
 .toggle-group__btn + .toggle-group__btn {
@@ -5240,7 +5227,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 @media (prefers-reduced-motion: no-preference) {
   .code-skeleton__bar::before {
-    animation: codeSkeletonPulse 1.2s var(--ease-standard) infinite alternate;
+    animation: codeSkeletonPulse 1.2s ease-in-out infinite alternate;
   }
 }
 
@@ -5357,7 +5344,13 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
     border-color var(--dur-quick) var(--ease-standard),
     background-color var(--dur-quick) var(--ease-standard),
     color var(--dur-quick) var(--ease-standard),
-    opacity var(--dur-enter) var(--ease-standard);
+    opacity var(--dur-enter) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
+}
+
+/* The tab presses in when its main button does; not the pin or the remove "x". */
+.code-tab:has(> .code-tab__pick:active) {
+  scale: 0.96;
 }
 
 .code-tab[draggable="true"] {
@@ -5898,8 +5891,14 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
-  transition: background-color var(--dur-quick) var(--ease-standard),
-    color var(--dur-quick) var(--ease-standard);
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
+}
+
+.source-switch__btn:not(:disabled):active {
+  scale: 0.96;
 }
 
 .source-switch__btn + .source-switch__btn {

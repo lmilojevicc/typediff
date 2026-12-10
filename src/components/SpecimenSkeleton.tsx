@@ -1,8 +1,10 @@
 import type { JSX } from "preact";
+import { MOTION } from "../lib/motion";
 import { usePresence } from "../lib/usePresence";
 
-/* The bars fade out over the same beat the text fades in, so the two cross. */
-const SKELETON_EXIT_MS = 280;
+/* The bars fade out over the same beat the text fades in (--dur-quick on both), so the
+   two cross; plus a frame of slack so the timer never cuts the fade off. */
+const SKELETON_EXIT_MS = MOTION.quick + 20;
 /* Bar height, in em of the specimen (matches .specimen-skeleton__bar). */
 const BAR_EM = 0.72;
 

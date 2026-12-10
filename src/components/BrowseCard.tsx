@@ -49,7 +49,6 @@ interface BrowseCardProps {
   codeTags?: CodeTags;
   /** The name search, for marking the matched run. */
   searchQuery?: string;
-  exiting?: boolean;
   isFavorite: boolean;
   isCompared: boolean;
   onToggleFavorite: (fontId: string) => void;
@@ -77,7 +76,6 @@ export const BrowseCard = memo(function BrowseCard({
   codeSettings,
   codeTags,
   searchQuery = "",
-  exiting = false,
   isFavorite,
   isCompared,
   onToggleFavorite,
@@ -173,7 +171,7 @@ export const BrowseCard = memo(function BrowseCard({
     <article
       data-font-id={font.id}
       ref={cardRef}
-      className={`font-card ${isCompared ? "is-compared" : ""} ${exiting ? "is-exiting" : ""}`}
+      className={`font-card ${isCompared ? "is-compared" : ""}`}
       data-font-state={fontState}
     >
       <header className="font-card__header">

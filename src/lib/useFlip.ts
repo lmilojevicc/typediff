@@ -42,7 +42,7 @@ const gliding = new Map<HTMLElement, Animation>();
 export function useFlipList(
   containerRef: { current: HTMLElement | null },
   itemSelector: string,
-  /** Changes whenever the list does: the useAnimatedList output. */
+  /** Changes whenever the list does: the useAnimatedList output (or the list itself). */
   deps: unknown,
   /** An inner scroll box the items move in (the table view). Its scroll offset is added
       to the baseline too; otherwise scrolling it between two changes made every row
@@ -51,7 +51,15 @@ export function useFlipList(
   /** Leaving items fold their own size away (useHeightPresence). Once one unmounts the
       survivors are already in place, and the baseline (taken before the fold moved
       them) would fly them back by the folded height. */
-  { exitsFold = false }: { exitsFold?: boolean } = {},
+  {
+    exitsFold = false,
+    shouldGlide,
+  }: {
+    exitsFold?: boolean;
+    /** Asked when the order changes: false lets that change land instantly (the Browse
+        list glides only for a removed favourite, not for every search keystroke). */
+    shouldGlide?: () => boolean;
+  } = {},
 ): void {
   const positionsRef = useRef(new Map<string, Point>());
   const exitingRef = useRef(new Set<string>());
@@ -137,6 +145,7 @@ export function useFlipList(
     orderRef.current = order;
     if (!orderChanged) return;
     if (prefersReducedMotion() || performance.now() < suppressUntil) return;
+    if (shouldGlide && !shouldGlide()) return;
     if (exitsFold) {
       const onlyFoldedLeft =
         Array.from(rects.keys()).every((id) => previous.has(id)) &&
