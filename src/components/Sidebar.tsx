@@ -237,6 +237,264 @@ export function Sidebar({
     }
   }, [isMobileViewport, mobileOpen]);
 
+  /* Browse's filters, shown in its sidebar and again in Compare's Add panel. They are
+     one set of choices: narrowing one list narrows the other. */
+  const collectionField = (
+    <fieldset className="segmented segmented--full">
+      <legend className="sr-only">Collection</legend>
+      <button
+        type="button"
+        className={`segmented__btn ${collectionFilter === "all" ? "is-active" : ""}`}
+        aria-pressed={collectionFilter === "all"}
+        onClick={() => onCollectionChange("all")}
+      >
+        All
+      </button>
+      <button
+        type="button"
+        className={`segmented__btn ${collectionFilter === "favorites" ? "is-active" : ""}`}
+        aria-pressed={collectionFilter === "favorites"}
+        onClick={() => onCollectionChange("favorites")}
+      >
+        <StarIcon size={16} filled={collectionFilter === "favorites"} />
+        <span>Favorites</span>
+        <span className="count-pill tabular">{favoritesCount}</span>
+      </button>
+    </fieldset>
+  );
+  // The panel lists language versions unfolded (its search has to reach them), so the
+  // grouping toggle would do nothing there.
+  const renderFilterFields = (inPanel: boolean): JSX.Element => (
+    <>
+        <div className="sidebar-group">
+          <span className="sidebar-label">Source</span>
+          <fieldset className="chip-group">
+            <legend className="sr-only">Font source filter</legend>
+            {(
+              [
+                { id: "all", label: "All", count: 0 },
+                { id: "google", label: "Google Fonts", count: googleCount },
+                { id: "fontshare", label: "Fontshare", count: fontshareCount },
+                {
+                  id: "fontsource",
+                  label: "Fontsource",
+                  count: fontsourceCount,
+                },
+                {
+                  id: "programmingfonts",
+                  label: "Programming Fonts",
+                  count: programmingfontsCount,
+                },
+                { id: "codefonts", label: "Code fonts", count: codefontsCount },
+                {
+                  id: "collletttivo",
+                  label: "Collletttivo",
+                  count: collletttivoCount,
+                },
+                {
+                  id: "openfoundry",
+                  label: "Open Foundry",
+                  count: openfoundryCount,
+                },
+                { id: "system", label: "System", count: systemCount },
+                { id: "local", label: "Uploaded", count: localCount },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`filter-chip ${sourceFilter === opt.id ? "is-active" : ""}`}
+                aria-pressed={sourceFilter === opt.id}
+                onClick={() => onSourceChange(opt.id)}
+              >
+                {opt.label}
+                {opt.count > 0 ? (
+                  <span className="filter-chip__count tabular">
+                    {opt.count.toLocaleString()}
+                  </span>
+                ) : (
+                  catalogPending &&
+                  opt.id in PENDING_COUNTS && (
+                    <span className="filter-chip__count tabular is-pending">
+                      {PENDING_COUNTS[opt.id]}
+                    </span>
+                  )
+                )}
+              </button>
+            ))}
+          </fieldset>
+        </div>
+
+        <div className="sidebar-group">
+          <span className="sidebar-label">Category</span>
+          <fieldset className="chip-group">
+            <legend className="sr-only">Font category filter</legend>
+            {CATEGORY_OPTIONS.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className={`filter-chip ${categoryFilter === cat.id ? "is-active" : ""}`}
+                aria-pressed={categoryFilter === cat.id}
+                onClick={() => onCategoryChange(cat.id)}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </fieldset>
+        </div>
+
+        <div className="sidebar-group">
+          <label className="sidebar-label" htmlFor="script-filter">
+            Language
+          </label>
+          <div className="select-field">
+            <select
+              id="script-filter"
+              className="select-control"
+              value={scriptFilter}
+              onChange={(e) =>
+                onScriptChange((e.target as HTMLSelectElement).value)
+              }
+            >
+              <option value="all">Any writing system</option>
+              {scriptOptions.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label} ({opt.count})
+                </option>
+              ))}
+            </select>
+          </div>
+          {!inPanel && (
+            <div className="toggle-row">
+              <input
+                id="group-languages"
+                type="checkbox"
+                className="toggle-row__input"
+                checked={groupLanguages}
+                onChange={(e) =>
+                  onGroupLanguagesChange(
+                    (e.target as HTMLInputElement).checked,
+                  )
+                }
+              />
+              <label htmlFor="group-languages" className="toggle-row__text">
+                Group language versions
+                <span className="toggle-row__hint">
+                  Folds{" "}
+                  {catalogPending && groupedVariantCount === 0 ? (
+                    <span className="is-pending">000</span>
+                  ) : (
+                    groupedVariantCount
+                  )}{" "}
+                  families like “Noto Sans Arabic”
+                  into their parent.
+                </span>
+              </label>
+            </div>
+          )}
+        </div>
+
+        <div className="sidebar-group">
+          <span
+            className="sidebar-label"
+            title="What the foundry allows. A card's licence note opens the full terms."
+          >
+            Licence
+          </span>
+          <fieldset className="chip-group">
+            <legend className="sr-only">Licence filter</legend>
+            {(
+              [
+                { id: "all", label: "All", count: 0 },
+                { id: "commercial", label: "Commercial", count: commercialCount },
+                {
+                  id: "non-commercial",
+                  label: "Non-commercial",
+                  count: nonCommercialCount,
+                },
+                { id: "verify", label: "Verify", count: verifyCount },
+                { id: "system", label: "System", count: systemLicenseCount },
+              ] as const
+            ).map((lic) => (
+              <button
+                key={lic.id}
+                type="button"
+                className={`filter-chip ${licenseFilter === lic.id ? "is-active" : ""}`}
+                aria-pressed={licenseFilter === lic.id}
+                onClick={() => onLicenseChange(lic.id)}
+              >
+                {lic.label}
+                {lic.count > 0 ? (
+                  <span className="filter-chip__count tabular">
+                    {lic.count.toLocaleString()}
+                  </span>
+                ) : (
+                  catalogPending &&
+                  lic.id in PENDING_LICENSE_COUNTS && (
+                    <span className="filter-chip__count tabular is-pending">
+                      {PENDING_LICENSE_COUNTS[lic.id]}
+                    </span>
+                  )
+                )}
+              </button>
+            ))}
+          </fieldset>
+          <p className="sidebar-hint">What the foundry allows.</p>
+        </div>
+
+        <div className="sidebar-group">
+          <span className="sidebar-label">Weights</span>
+          <label className="select-field">
+            <span className="sr-only">Weight count filter</span>
+            <select
+              className="select-control"
+              value={weightFilter}
+              onChange={(e) =>
+                onWeightChange(
+                  (e.target as HTMLSelectElement).value as WeightFilter,
+                )
+              }
+            >
+              <option value="all">Any weight count</option>
+              <option value="single">
+                Single weight ({styleCounts.single})
+              </option>
+              <option value="multiple">
+                2+ weights ({styleCounts.multiple})
+              </option>
+              <option value="variable">
+                Variable ({styleCounts.variable})
+              </option>
+            </select>
+          </label>
+        </div>
+
+        <div className="sidebar-group">
+          <span className="sidebar-label">Italic</span>
+          <label className="select-field">
+            <span className="sr-only">Italic availability filter</span>
+            <select
+              className="select-control"
+              value={italicFilter}
+              onChange={(e) =>
+                onItalicChange(
+                  (e.target as HTMLSelectElement).value as ItalicFilter,
+                )
+              }
+            >
+              <option value="all">Any</option>
+              <option value="has">
+                Has italic ({styleCounts.hasItalic})
+              </option>
+              <option value="none">
+                No italic ({styleCounts.noItalic})
+              </option>
+            </select>
+          </label>
+        </div>
+    </>
+  );
+
   return (
     <div
       ref={sidebarRef}
@@ -277,6 +535,23 @@ export function Sidebar({
             onAdd={addPanel.onAdd}
             onRemove={addPanel.onRemove}
             onPreview={addPanel.onPreview}
+            typeFilters={{
+              fields: (
+                <>
+                  <div className="sidebar-group">
+                    <span className="sidebar-label">Collection</span>
+                    {collectionField}
+                  </div>
+                  {renderFilterFields(true)}
+                </>
+              ),
+              activeCount:
+                activeFilterCount + (collectionFilter === "favorites" ? 1 : 0),
+              onClear: () => {
+                onClearFilters();
+                onCollectionChange("all");
+              },
+            }}
           />
         ) : (
           <>
@@ -308,255 +583,11 @@ export function Sidebar({
             )}
           </div>
 
-          <fieldset className="segmented segmented--full">
-            <legend className="sr-only">Collection</legend>
-            <button
-              type="button"
-              className={`segmented__btn ${collectionFilter === "all" ? "is-active" : ""}`}
-              aria-pressed={collectionFilter === "all"}
-              onClick={() => onCollectionChange("all")}
-            >
-              All
-            </button>
-            <button
-              type="button"
-              className={`segmented__btn ${collectionFilter === "favorites" ? "is-active" : ""}`}
-              aria-pressed={collectionFilter === "favorites"}
-              onClick={() => onCollectionChange("favorites")}
-            >
-              <StarIcon size={16} filled={collectionFilter === "favorites"} />
-              <span>Favorites</span>
-              <span className="count-pill tabular">{favoritesCount}</span>
-            </button>
-          </fieldset>
+          {collectionField}
         </div>
 
         <FilterDisclosure activeCount={activeFilterCount} onClear={onClearFilters}>
-            <div className="sidebar-group">
-              <span className="sidebar-label">Source</span>
-              <fieldset className="chip-group">
-                <legend className="sr-only">Font source filter</legend>
-                {(
-                  [
-                    { id: "all", label: "All", count: 0 },
-                    { id: "google", label: "Google Fonts", count: googleCount },
-                    { id: "fontshare", label: "Fontshare", count: fontshareCount },
-                    {
-                      id: "fontsource",
-                      label: "Fontsource",
-                      count: fontsourceCount,
-                    },
-                    {
-                      id: "programmingfonts",
-                      label: "Programming Fonts",
-                      count: programmingfontsCount,
-                    },
-                    { id: "codefonts", label: "Code fonts", count: codefontsCount },
-                    {
-                      id: "collletttivo",
-                      label: "Collletttivo",
-                      count: collletttivoCount,
-                    },
-                    {
-                      id: "openfoundry",
-                      label: "Open Foundry",
-                      count: openfoundryCount,
-                    },
-                    { id: "system", label: "System", count: systemCount },
-                    { id: "local", label: "Uploaded", count: localCount },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={`filter-chip ${sourceFilter === opt.id ? "is-active" : ""}`}
-                    aria-pressed={sourceFilter === opt.id}
-                    onClick={() => onSourceChange(opt.id)}
-                  >
-                    {opt.label}
-                    {opt.count > 0 ? (
-                      <span className="filter-chip__count tabular">
-                        {opt.count.toLocaleString()}
-                      </span>
-                    ) : (
-                      catalogPending &&
-                      opt.id in PENDING_COUNTS && (
-                        <span className="filter-chip__count tabular is-pending">
-                          {PENDING_COUNTS[opt.id]}
-                        </span>
-                      )
-                    )}
-                  </button>
-                ))}
-              </fieldset>
-            </div>
-
-            <div className="sidebar-group">
-              <span className="sidebar-label">Category</span>
-              <fieldset className="chip-group">
-                <legend className="sr-only">Font category filter</legend>
-                {CATEGORY_OPTIONS.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    className={`filter-chip ${categoryFilter === cat.id ? "is-active" : ""}`}
-                    aria-pressed={categoryFilter === cat.id}
-                    onClick={() => onCategoryChange(cat.id)}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </fieldset>
-            </div>
-
-            <div className="sidebar-group">
-              <label className="sidebar-label" htmlFor="script-filter">
-                Language
-              </label>
-              <div className="select-field">
-                <select
-                  id="script-filter"
-                  className="select-control"
-                  value={scriptFilter}
-                  onChange={(e) =>
-                    onScriptChange((e.target as HTMLSelectElement).value)
-                  }
-                >
-                  <option value="all">Any writing system</option>
-                  {scriptOptions.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label} ({opt.count})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="toggle-row">
-                <input
-                  id="group-languages"
-                  type="checkbox"
-                  className="toggle-row__input"
-                  checked={groupLanguages}
-                  onChange={(e) =>
-                    onGroupLanguagesChange(
-                      (e.target as HTMLInputElement).checked,
-                    )
-                  }
-                />
-                <label htmlFor="group-languages" className="toggle-row__text">
-                  Group language versions
-                  <span className="toggle-row__hint">
-                    Folds{" "}
-                    {catalogPending && groupedVariantCount === 0 ? (
-                      <span className="is-pending">000</span>
-                    ) : (
-                      groupedVariantCount
-                    )}{" "}
-                    families like “Noto Sans Arabic”
-                    into their parent.
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            <div className="sidebar-group">
-              <span
-                className="sidebar-label"
-                title="What the foundry allows. A card's licence note opens the full terms."
-              >
-                Licence
-              </span>
-              <fieldset className="chip-group">
-                <legend className="sr-only">Licence filter</legend>
-                {(
-                  [
-                    { id: "all", label: "All", count: 0 },
-                    { id: "commercial", label: "Commercial", count: commercialCount },
-                    {
-                      id: "non-commercial",
-                      label: "Non-commercial",
-                      count: nonCommercialCount,
-                    },
-                    { id: "verify", label: "Verify", count: verifyCount },
-                    { id: "system", label: "System", count: systemLicenseCount },
-                  ] as const
-                ).map((lic) => (
-                  <button
-                    key={lic.id}
-                    type="button"
-                    className={`filter-chip ${licenseFilter === lic.id ? "is-active" : ""}`}
-                    aria-pressed={licenseFilter === lic.id}
-                    onClick={() => onLicenseChange(lic.id)}
-                  >
-                    {lic.label}
-                    {lic.count > 0 ? (
-                      <span className="filter-chip__count tabular">
-                        {lic.count.toLocaleString()}
-                      </span>
-                    ) : (
-                      catalogPending &&
-                      lic.id in PENDING_LICENSE_COUNTS && (
-                        <span className="filter-chip__count tabular is-pending">
-                          {PENDING_LICENSE_COUNTS[lic.id]}
-                        </span>
-                      )
-                    )}
-                  </button>
-                ))}
-              </fieldset>
-              <p className="sidebar-hint">What the foundry allows.</p>
-            </div>
-
-            <div className="sidebar-group">
-              <span className="sidebar-label">Weights</span>
-              <label className="select-field">
-                <span className="sr-only">Weight count filter</span>
-                <select
-                  className="select-control"
-                  value={weightFilter}
-                  onChange={(e) =>
-                    onWeightChange(
-                      (e.target as HTMLSelectElement).value as WeightFilter,
-                    )
-                  }
-                >
-                  <option value="all">Any weight count</option>
-                  <option value="single">
-                    Single weight ({styleCounts.single})
-                  </option>
-                  <option value="multiple">
-                    2+ weights ({styleCounts.multiple})
-                  </option>
-                  <option value="variable">
-                    Variable ({styleCounts.variable})
-                  </option>
-                </select>
-              </label>
-            </div>
-
-            <div className="sidebar-group">
-              <span className="sidebar-label">Italic</span>
-              <label className="select-field">
-                <span className="sr-only">Italic availability filter</span>
-                <select
-                  className="select-control"
-                  value={italicFilter}
-                  onChange={(e) =>
-                    onItalicChange(
-                      (e.target as HTMLSelectElement).value as ItalicFilter,
-                    )
-                  }
-                >
-                  <option value="all">Any</option>
-                  <option value="has">
-                    Has italic ({styleCounts.hasItalic})
-                  </option>
-                  <option value="none">
-                    No italic ({styleCounts.noItalic})
-                  </option>
-                </select>
-              </label>
-            </div>
-
+          {renderFilterFields(false)}
         </FilterDisclosure>
 
         {/* Adding fonts is not a filter: its own section, beside the catalogue's. The

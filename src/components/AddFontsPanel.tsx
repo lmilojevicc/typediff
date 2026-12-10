@@ -1,4 +1,4 @@
-import type { JSX, RefObject } from "preact";
+import type { ComponentChildren, JSX, RefObject } from "preact";
 import {
   useEffect,
   useLayoutEffect,
@@ -17,7 +17,7 @@ import {
   type CodeFilters,
   type CodeTags,
 } from "../lib/codeTags";
-import { CATEGORY_OPTIONS, DEFAULT_SAMPLE_TEXT } from "../lib/defaults";
+import { DEFAULT_SAMPLE_TEXT } from "../lib/defaults";
 import { familySourceList, type FontFamily } from "../lib/families";
 import { quoteFamily } from "../lib/family";
 import { formatSourceLabel, loadRemoteFont } from "../lib/fontLoader";
@@ -29,7 +29,7 @@ import {
 } from "../lib/fontReady";
 import { matchName } from "../lib/search";
 import { MOTION } from "../lib/motion";
-import type { ComparisonMode, FontCategory, FontEntry, ScaleSlot } from "../types";
+import type { ComparisonMode, FontEntry, ScaleSlot } from "../types";
 import { CloseIcon, SearchIcon } from "./Icons";
 import { HighlightedName } from "./HighlightedName";
 
@@ -50,11 +50,6 @@ const SAMPLE_PREFETCH_BATCH = 50;
 const SCALE_BODY_SAMPLE = "Body text sets the rhythm of a page.";
 const LIST_ID = "add-fonts-results";
 
-
-// The sidebar's own category list, without its "All": no chip set means all.
-const CATEGORY_CHIPS = CATEGORY_OPTIONS.filter(
-  (c): c is { id: FontCategory; label: string } => c.id !== "all",
-);
 
 /* Chips and options leave the caret in the search field, so the arrows keep working. */
 const keepFocus = (e: Event): void => e.preventDefault();
@@ -248,6 +243,13 @@ interface AddFontsPanelProps {
   onRemove: (fontId: string) => void;
   /** The font to try out in the comparison without adding it; null ends the preview. */
   onPreview: (font: FontEntry | null) => void;
+  /** Browse's filters outside Code: the same controls and the same choices, so the
+      list arrives here already narrowed by them. */
+  typeFilters: {
+    fields: ComponentChildren;
+    activeCount: number;
+    onClear: () => void;
+  };
 }
 
 /**
@@ -270,11 +272,11 @@ export function AddFontsPanel({
   onAdd,
   onRemove,
   onPreview,
+  typeFilters,
 }: AddFontsPanelProps): JSX.Element {
   const [query, setQuery] = useState("");
   // Scope, not a filter: Code lists monospace faces unless this is on.
   const [allCategories, setAllCategories] = useState(false);
-  const [category, setCategory] = useState<FontCategory | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
   // Only a deliberate move previews: after typing or adding, the comparison stays put.
   const [previewing, setPreviewing] = useState(false);
@@ -290,9 +292,7 @@ export function AddFontsPanel({
   const activeFilters = isCode
     ? Object.values(codeFilters).filter((value) => value !== "all").length +
       (allCategories ? 1 : 0)
-    : category === null
-      ? 0
-      : 1;
+    : typeFilters.activeCount;
 
   useEffect(() => {
     if (searchRef) searchRef.current = inputRef.current;
@@ -307,7 +307,7 @@ export function AddFontsPanel({
         if (!allCategories && font.category !== "monospace") return false;
         return matchesCodeFilters(codeTags.get(font.id), codeFilters);
       }
-      return category === null || font.category === category;
+      return true;
     });
     // Exact and prefix name matches lead; in Code, monospace leads everything.
     const monoRank = (family: FontFamily): number =>
@@ -320,7 +320,7 @@ export function AddFontsPanel({
       if (match !== 0) return match;
       return x.name.localeCompare(y.name);
     });
-  }, [families, query, isCode, allCategories, codeTags, codeFilters, category]);
+  }, [families, query, isCode, allCategories, codeTags, codeFilters]);
   const [limit, setLimit] = useState(RESULT_PAGE);
   // A new search or filter starts again from the first page.
   useEffect(() => setLimit(RESULT_PAGE), [matches]);
@@ -616,9 +616,12 @@ export function AddFontsPanel({
         activeCount={activeFilters}
         contentKey={isCode ? "code" : "type"}
         onClear={() => {
-          setAllCategories(false);
-          setCategory(null);
-          onCodeFiltersChange(DEFAULT_CODE_FILTERS);
+          if (isCode) {
+            setAllCategories(false);
+            onCodeFiltersChange(DEFAULT_CODE_FILTERS);
+          } else {
+            typeFilters.onClear();
+          }
           restart();
           inputRef.current?.focus();
         }}
@@ -656,29 +659,21 @@ export function AddFontsPanel({
             </p>
           </>
         ) : (
-          <div className="sidebar-group">
-            <span className="sidebar-label">Category</span>
-            <fieldset className="chip-group">
-              <legend className="sr-only">Font category filter</legend>
-          {CATEGORY_CHIPS.map((chip) => {
-                const on = category === chip.id;
-                return (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    className={`filter-chip ${on ? "is-active" : ""}`}
-                    aria-pressed={on}
-                    onMouseDown={keepFocus}
-                    onClick={() => {
-                      setCategory(on ? null : chip.id);
-                      restart();
-                    }}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
-            </fieldset>
+          // Chips leave the caret in the search field, so the arrows keep working; the
+          // selects still take focus to open. The handlers only hear the controls inside.
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+          <div
+            className="add-panel__filters"
+            onMouseDown={(e) => {
+              if ((e.target as Element).closest("button")) e.preventDefault();
+            }}
+            // A changed filter starts the list again from the top, as typing does.
+            onClick={(e) => {
+              if ((e.target as Element).closest("button")) restart();
+            }}
+            onChange={restart}
+          >
+            {typeFilters.fields}
           </div>
         )}
       </FilterDisclosure>
