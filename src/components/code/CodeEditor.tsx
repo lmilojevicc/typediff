@@ -27,6 +27,8 @@ interface CodeEditorProps {
   result: Highlighted | null;
   /** Whether `result` is the highlight of `code` itself, not of an earlier keystroke. */
   current: boolean;
+  /** The first highlight is on its way: keep the gutter it will draw, so it lands in place. */
+  pending?: boolean;
   wrap: boolean;
   label: string;
   editorRef?: Ref<HTMLTextAreaElement>;
@@ -48,6 +50,7 @@ export function CodeEditor({
   code,
   result,
   current,
+  pending = false,
   wrap,
   label,
   editorRef,
@@ -58,7 +61,9 @@ export function CodeEditor({
 }: CodeEditorProps): JSX.Element {
   const overlay = Boolean(result) && current;
   return (
-    <div className={`code-editor ${overlay ? "is-highlighted" : ""} ${wrap ? "is-wrap" : ""}`}>
+    <div
+      className={`code-editor ${overlay ? "is-highlighted" : ""} ${pending ? "is-highlight-pending" : ""} ${wrap ? "is-wrap" : ""}`}
+    >
       {result ? (
         <div className="code-editor__highlight" aria-hidden="true">
           <CodeBlock html={result.html} />

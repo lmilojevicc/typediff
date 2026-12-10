@@ -42,7 +42,7 @@ const gliding = new Map<HTMLElement, Animation>();
 export function useFlipList(
   containerRef: { current: HTMLElement | null },
   itemSelector: string,
-  /** Changes whenever the list does: the useAnimatedList output. */
+  /** Changes whenever the list does: the useAnimatedList output (or the list itself). */
   deps: unknown,
   /** An inner scroll box the items move in (the table view). Its scroll offset is added
       to the baseline too; otherwise scrolling it between two changes made every row
@@ -51,7 +51,15 @@ export function useFlipList(
   /** Leaving items fold their own size away (useHeightPresence). Once one unmounts the
       survivors are already in place, and the baseline (taken before the fold moved
       them) would fly them back by the folded height. */
-  { exitsFold = false }: { exitsFold?: boolean } = {},
+  {
+    exitsFold = false,
+    shouldGlide,
+  }: {
+    exitsFold?: boolean;
+    /** Asked when the order changes: false lets that change land instantly (the Browse
+        list glides only for a removed favourite, not for every search keystroke). */
+    shouldGlide?: () => boolean;
+  } = {},
 ): void {
   const positionsRef = useRef(new Map<string, Point>());
   const exitingRef = useRef(new Set<string>());
@@ -137,6 +145,7 @@ export function useFlipList(
     orderRef.current = order;
     if (!orderChanged) return;
     if (prefersReducedMotion() || performance.now() < suppressUntil) return;
+    if (shouldGlide && !shouldGlide()) return;
     if (exitsFold) {
       const onlyFoldedLeft =
         Array.from(rects.keys()).every((id) => previous.has(id)) &&
@@ -192,19 +201,37 @@ export function useFlipList(
   // A resize moves everything without a list change; take a fresh baseline once it has
   // settled. Not per frame: the sidebar animates the list's width, and re-measuring
   // every card on every frame of that (hundreds of rects) made the toggle drop frames.
+  // The observer is rebuilt only when the container itself changes (a layout switch):
+  // rebuilt per list change, its initial callback re-measured every card after each
+  // filter keystroke, although the effect above already records a fresh baseline.
+  const rebaselineRef = useRef<(container: HTMLElement) => void>(() => undefined);
+  rebaselineRef.current = (container) => record(measure(container));
+  const observedRef = useRef<{ container: HTMLElement; stop: () => void } | null>(null);
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return undefined;
+    if (observedRef.current?.container === container) return;
+    observedRef.current?.stop();
+    observedRef.current = null;
+    if (!container) return;
     let timer = 0;
     const observer = new ResizeObserver(() => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => record(measure(container)), MOTION.slow);
+      timer = window.setTimeout(() => rebaselineRef.current(container), MOTION.slow);
     });
     observer.observe(container);
-    return () => {
-      window.clearTimeout(timer);
-      observer.disconnect();
+    observedRef.current = {
+      container,
+      stop: () => {
+        window.clearTimeout(timer);
+        observer.disconnect();
+      },
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- measure/record are pure helpers
-  }, [containerRef, itemSelector, deps]);
+  });
+  useEffect(
+    () => () => {
+      observedRef.current?.stop();
+      observedRef.current = null;
+    },
+    [],
+  );
 }

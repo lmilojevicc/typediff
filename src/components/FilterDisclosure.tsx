@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { CloseIcon } from "./Icons";
 
 const FILTERS_OPEN_KEY = "typediff:sidebar-filters-open-v1";
@@ -17,6 +17,10 @@ function readFiltersOpen(): boolean | null {
 interface FilterDisclosureProps {
   activeCount: number;
   onClear: () => void;
+  /** The kind of filters inside. When it changes the section folds: one set swapped for
+      a much taller one (Code's) pushed everything below it hundreds of pixels down,
+      away from a click made elsewhere. Folding is not saved as the reader's choice. */
+  contentKey?: string;
   children: ComponentChildren;
 }
 
@@ -29,13 +33,21 @@ interface FilterDisclosureProps {
 export function FilterDisclosure({
   activeCount,
   onClear,
+  contentKey,
   children,
 }: FilterDisclosureProps): JSX.Element {
   const [initialOpen] = useState<boolean>(
     () => readFiltersOpen() ?? !window.matchMedia(MOBILE_QUERY).matches,
   );
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const shownKeyRef = useRef(contentKey);
+  useLayoutEffect(() => {
+    if (shownKeyRef.current === contentKey) return;
+    shownKeyRef.current = contentKey;
+    if (detailsRef.current) detailsRef.current.open = false;
+  }, [contentKey]);
   return (
-    <details className="sidebar-filters" open={initialOpen}>
+    <details ref={detailsRef} className="sidebar-filters" open={initialOpen}>
       <summary
         className="sidebar-filters__summary"
         onClick={(e) => {

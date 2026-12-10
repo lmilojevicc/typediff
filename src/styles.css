@@ -1,10 +1,36 @@
+/* Metric-matched stand-ins for Geist and Geist Mono while they load (they swap in), so
+   the chrome does not narrow and re-flow when they arrive. Computed, not tuned by eye:
+   size-adjust is the ratio of the average lowercase width per em (Geist 467/1000 at its
+   default wght 400, Geist Mono 600/1000; Arial 913/2048, Courier New 1229/2048), and
+   the overrides are Geist's hhea ascent 1005, descent 295 and line gap 0 over that
+   adjusted em, as fontaine and Capsize derive them. A machine without the local face
+   skips the rule and falls through to the rest of the stack. */
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 104.76%;
+  ascent-override: 95.94%;
+  descent-override: 28.16%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback";
+  src: local("Courier New"), local("CourierNewPSMT");
+  size-adjust: 99.98%;
+  ascent-override: 100.52%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+}
+
 :root,
 [data-theme="light"] {
-  /* Motion. One curve for things arriving or moving on screen, a faster accelerating one
-     for things leaving; exits run ~70% of their entrance. JS mirrors these in
+  /* Motion. One curve for things arriving or moving on screen, a sharper ease-out for
+     things leaving (it starts at speed, so a dismissal answers at once); exits run ~70%
+     of their entrance. JS mirrors these in
      src/lib/motion.ts. */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-exit: cubic-bezier(0.23, 1, 0.32, 1);
   --dur-quick: 120ms; /* hover, colour, press */
   --dur-exit: 150ms; /* anything leaving */
   --dur-enter: 200ms; /* chips, cards, popovers, banners, toasts */
@@ -16,10 +42,11 @@
      monospaced gutter. Both are bundled in src/main.tsx. A specimen never inherits
      these: its family arrives inline from the font's own record. */
   --font-ui:
-    "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    sans-serif;
+    "Geist Variable", "Geist Fallback", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
   --font-mono:
-    "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    "Geist Mono Variable", "Geist Mono Fallback", ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
 
   --gray-1: oklch(0.992 0 0);
   --gray-2: oklch(0.975 0 0);
@@ -101,6 +128,15 @@
 }
 
 html {
+  /* The page scrollbar comes and goes as views change height (Browse/Compare, the first
+     font added, leaving Code); a reserved gutter keeps the centred tabs and the
+     right-hand controls from shifting 10px under the pointer each time. */
+  scrollbar-gutter: stable;
+  /* No grey tap flash on anything tappable (backdrop, summaries, labels, links), and no
+     iOS text inflation in landscape. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scroll-padding-block-start: calc(var(--topbar-height, 56px) + 10px);
@@ -133,10 +169,23 @@ textarea {
   color: inherit;
 }
 
-button {
-  -webkit-tap-highlight-color: transparent;
-  /* No double-tap zoom delay on controls. */
+/* No double-tap zoom delay on controls. */
+button,
+a,
+summary,
+label,
+[role="button"] {
   touch-action: manipulation;
+}
+
+/* A long press (the code tab opens details after one) must not select the label or
+   raise the iOS callout instead. */
+button,
+summary,
+[role="button"],
+.code-tab {
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* Desktop rubber-banding off on fine pointers only; touch keeps native overscroll. */
@@ -146,11 +195,18 @@ button {
   }
 }
 
-/* iOS zooms into inputs under 16px. */
+/* iOS zooms into inputs under 16px.
+   Two exclusions:
+   - The snippet editor's textarea lies exactly over its highlighted code, so the two
+     must share one size: .code-editor is raised as a whole further down.
+   - The specimen field (.sample-field) is the specimen itself, drawn at the size the
+     reader chose. Forcing 16px would show a different size than the one being judged,
+     and its row would not match its neighbours. Trade-off kept deliberately: below
+     16px, focusing it on iOS zooms the page (pinch back out). */
 @media (pointer: coarse) {
   input,
   select,
-  textarea:not(.sample-field) {
+  textarea:not(.sample-field):not(.code-editor__input) {
     font-size: max(16px, 1em);
   }
 }
@@ -210,7 +266,10 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 20px;
+  /* Physical sides: the safe-area insets are physical (a landscape notch), not logical. */
+  padding-block: 8px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
   background-color: var(--color-bg-page);
   border-block-end: 1px solid var(--color-border-subtle);
 }
@@ -246,7 +305,7 @@ button {
   background-color: var(--color-bg-subtle);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .icon-btn.theme-toggle:not(:disabled):hover {
     border-color: var(--color-text-secondary);
     background-color: var(--color-bg-hover);
@@ -335,7 +394,7 @@ button {
   box-shadow: var(--shadow-card);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .segmented__btn:not(.is-active):hover {
     color: var(--color-text-primary);
   }
@@ -354,6 +413,12 @@ button {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;
+}
+
+/* Two digits' room: Compare holds up to 12 fonts, and 9 → 10 widened the pill and
+   nudged the centred tabs. */
+.topbar .count-pill {
+  min-width: calc(2ch + 12px);
 }
 
 .segmented__btn.is-active .count-pill {
@@ -406,7 +471,7 @@ button {
   color: var(--color-fill-solid-text);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn--primary:not(:disabled):hover {
     background-color: var(--color-fill-solid-hover);
   }
@@ -422,7 +487,7 @@ button {
   border-color: var(--color-text-primary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn--secondary:not(:disabled):hover {
     background-color: var(--color-bg-hover);
   }
@@ -433,7 +498,7 @@ button {
   color: var(--color-text-secondary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn--ghost:not(:disabled):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -471,7 +536,7 @@ button {
   color: var(--color-text-primary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .icon-btn:not(:disabled):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -492,7 +557,7 @@ button {
   text-underline-offset: 3px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .text-btn:hover {
     color: var(--color-text-primary);
   }
@@ -504,6 +569,9 @@ button {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   align-items: stretch;
+  /* Clear a landscape notch or home-indicator corner (needs viewport-fit=cover). */
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 @media (min-width: 60.0625em) {
@@ -534,6 +602,12 @@ button {
   .workspace-grid {
     transition: grid-template-columns var(--dur-slow) var(--ease-standard);
   }
+}
+
+/* The "/" shortcut opens the sidebar in one frame (App sets this class for that frame):
+   a shortcut repeats, and a slide made the search box it focuses arrive late. */
+html.is-instant-sidebar :is(.workspace-grid, .sidebar, .sidebar-backdrop) {
+  transition: none;
 }
 
 .sidebar {
@@ -668,7 +742,7 @@ button {
 
 /* Both summaries are already primary text, so hover is a surface, not a colour shift:
    without it the only feedback was the chevron flipping after the click. */
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .sidebar-filters__summary:hover,
   .sidebar-disclosure__summary:hover {
     background-color: var(--color-bg-hover);
@@ -696,7 +770,8 @@ button {
   transition:
     background-color var(--dur-quick) var(--ease-standard),
     border-color var(--dur-quick) var(--ease-standard),
-    color var(--dur-quick) var(--ease-standard);
+    color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 /* 24px visual, larger hit area. */
@@ -718,7 +793,7 @@ button {
   font-size: 0.75rem;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .sidebar-filters__clear:hover {
     color: var(--color-text-primary);
     border-color: var(--color-border-strong);
@@ -748,7 +823,12 @@ button {
   cursor: pointer;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
-    border-color var(--dur-quick) var(--ease-standard);
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
+}
+
+.sidebar-action:not(:disabled):active {
+  scale: 0.96;
 }
 
 .sidebar-action > .count-pill {
@@ -759,7 +839,7 @@ button {
   border-color: var(--color-border-strong);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .sidebar-action:hover {
     background-color: var(--color-bg-hover);
   }
@@ -817,12 +897,14 @@ html {
   border-radius: 999px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(
-    in oklch,
-    var(--color-text-primary) 38%,
-    transparent
-  );
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(
+      in oklch,
+      var(--color-text-primary) 38%,
+      transparent
+    );
+  }
 }
 
 ::-webkit-scrollbar-corner {
@@ -853,8 +935,10 @@ html {
   color: var(--color-text-muted);
 }
 
-.text-input:hover {
-  border-color: var(--color-border-strong);
+@media (hover: hover) and (pointer: fine) {
+  .text-input:hover {
+    border-color: var(--color-border-strong);
+  }
 }
 
 .text-input:focus-visible {
@@ -884,7 +968,9 @@ html {
   line-height: 1.4;
 }
 
-@media (min-width: 768px) {
+/* Fine pointers only: an iPad or a landscape iPhone is this wide too, and a 13px field
+   makes iOS zoom in on focus. */
+@media (min-width: 768px) and (pointer: fine) {
   .text-input,
   .select-control {
     font-size: 0.8125rem;
@@ -909,7 +995,7 @@ html {
   border-radius: 8px;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px) and (pointer: fine) {
   .select-control--sm {
     font-size: 0.8125rem;
   }
@@ -983,7 +1069,7 @@ html {
   color: var(--color-text-secondary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .filter-chip:not(.is-active):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -1059,7 +1145,12 @@ html {
   cursor: pointer;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
-    color var(--dur-quick) var(--ease-standard);
+    color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
+}
+
+.code-filter__btn:not(:disabled):active {
+  scale: 0.96;
 }
 
 /* "Any" is the quiet default: as narrow as its word. */
@@ -1098,7 +1189,7 @@ html {
   }
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .code-filter__btn:not(.is-active):not(:disabled):hover {
     color: var(--color-text-primary);
   }
@@ -1194,7 +1285,7 @@ html {
   cursor: pointer;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .local-list__remove:hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -1351,7 +1442,7 @@ html {
   color: var(--color-text-secondary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .active-filter:hover {
     background-color: var(--color-bg-hover);
     border-color: var(--color-text-secondary);
@@ -1374,7 +1465,7 @@ html {
   touch-action: manipulation;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .active-filters__clear:hover {
     color: var(--color-text-primary);
     background-color: var(--color-bg-hover);
@@ -1486,9 +1577,11 @@ html {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  transition:
-    box-shadow var(--dur-quick) var(--ease-standard),
-    border-color var(--dur-quick) var(--ease-standard);
+  /* The hover shadow swaps in one step, not over a transition: a pointer sweeping the
+     grid crossed dozens of cards, and an animated box-shadow repaints the whole card
+     every frame. A shadow on a fading ::after would not show either, since
+     content-visibility's paint containment clips it to the card's box. */
+  transition: border-color var(--dur-quick) var(--ease-standard);
   /* Off-screen cards skip layout and paint entirely; the remembered size keeps the
   scrollbar stable. This is what keeps hundreds of mounted cards cheap. */
   content-visibility: auto;
@@ -1512,11 +1605,13 @@ html {
 }
 
 /* When the face lands the text fades in as the bars fade out (SpecimenSkeleton keeps
-   them mounted for it). Only the change animates: a face already loaded shows at once. */
+   them mounted for it). Only the change animates: a face already loaded shows at once.
+   Short and on one curve for both sides: it happens on every card scrolled into view,
+   and bars on a slower or accelerating curve sat visibly over the finished text. */
 .font-card__sample-row > :not(.specimen-skeleton),
 .scale-slot__body > :not(.specimen-skeleton),
 .font-stack__body > :not(.specimen-skeleton) {
-  transition: opacity var(--dur-slow) var(--ease-standard);
+  transition: opacity var(--dur-quick) var(--ease-standard);
 }
 
 .specimen-skeleton {
@@ -1528,7 +1623,8 @@ html {
   flex-direction: column;
   gap: 0.45em;
   overflow: hidden;
-  transition: opacity var(--dur-slow) var(--ease-exit);
+  /* SpecimenSkeleton's unmount timer is sized to this (MOTION.quick). */
+  transition: opacity var(--dur-quick) var(--ease-standard);
 }
 
 /* A wrapped sample gets a bar per line: the box is the hidden text's, extras clip. */
@@ -1547,6 +1643,8 @@ html {
 .specimen-skeleton__bar {
   --skeleton-base: color-mix(in srgb, currentColor 9%, transparent);
   --skeleton-glint: color-mix(in srgb, currentColor 18%, transparent);
+  position: relative;
+  overflow: hidden;
   display: block;
   flex: none;
   height: 0.72em;
@@ -1554,27 +1652,31 @@ html {
   background-color: var(--skeleton-base);
 }
 
-/* A soft highlight sweeps across the bars, left to right, while the face loads. */
+/* A soft highlight sweeps across the bars, left to right, while the face loads. Moved
+   with transform on a layer of its own: animating background-position repainted every
+   bar in every loading card each frame, right while a fast scroll loads dozens. */
 @media (prefers-reduced-motion: no-preference) {
-  .specimen-skeleton__bar {
+  .specimen-skeleton__bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
     background-image: linear-gradient(
       90deg,
       transparent 30%,
       var(--skeleton-glint) 50%,
       transparent 70%
     );
-    background-size: 300% 100%;
-    background-repeat: no-repeat;
+    transform: translateX(-100%);
     animation: specimenSkeletonShimmer 1.6s linear infinite;
   }
 }
 
 @keyframes specimenSkeletonShimmer {
   from {
-    background-position: 100% 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: 0% 0;
+    transform: translateX(100%);
   }
 }
 
@@ -1588,7 +1690,7 @@ html {
   border-color: var(--color-border-strong);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .font-card:hover {
     box-shadow: var(--shadow-card-hover);
   }
@@ -1615,6 +1717,7 @@ html {
 
 .font-card__name {
   margin: 0;
+  min-width: 0;
   font-size: 1rem;
   font-weight: 500;
   letter-spacing: 0;
@@ -1658,6 +1761,15 @@ html {
   .font-card__name {
     grid-column: 1;
     grid-row: 1;
+  }
+  /* The name column is ~120px beside the star and Compare, so a long name stacked nine
+     lines deep. Three at most; the title and the detail drawer have the rest. */
+  .font-card__name .name-link {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
   }
   .font-card__actions {
     grid-column: 2;
@@ -1723,13 +1835,6 @@ html {
   grid-row: 2;
 }
 
-/* Three lines at most, so a long sample does not make one tile tower over its row. The
-   0.4em is the ink padding .font-card__sample adds above and below. */
-.font-list--grid .font-card__sample {
-  max-block-size: calc(3lh + 0.4em);
-  overflow: hidden;
-}
-
 /* A phone fits one column either way, so the switch would change nothing there. */
 @media (max-width: 34em) {
   .browse-layout-switch {
@@ -1773,7 +1878,16 @@ html {
   color: var(--color-text-secondary);
 }
 
+/* Floats over the top of the workspace, out of the flow: in the flow, its arrival and
+   dismissal moved everything below it, and animating its height to soften that
+   re-laid out the whole list every frame. Now only its opacity and transform move. */
 .error-banner {
+  position: fixed;
+  z-index: 50;
+  inset-block-start: calc(var(--topbar-height, 56px) + 12px);
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(560px, calc(100vw - 24px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1783,6 +1897,7 @@ html {
   border-radius: 12px;
   border: 1px solid var(--color-border-strong);
   background-color: var(--color-bg-surface);
+  box-shadow: var(--shadow-popover);
   font-size: 0.8125rem;
 }
 
@@ -1797,7 +1912,7 @@ button.badge--license {
   cursor: pointer;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   button.badge--license:hover {
     color: var(--color-text-primary);
     text-decoration: underline;
@@ -1819,11 +1934,17 @@ button.badge--license {
   cursor: pointer;
   border-radius: 4px;
   text-underline-offset: 2px;
+  /* An inline-block button is as wide as its longest word, so an unbroken uploaded
+     name (no length limit) ran over the controls beside it. */
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
 }
 
-.name-link:hover {
-  text-decoration: underline;
-  text-decoration-thickness: from-font;
+@media (hover: hover) and (pointer: fine) {
+  .name-link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: from-font;
+  }
 }
 
 .sidebar-hint {
@@ -1892,7 +2013,8 @@ button.badge--license {
   cursor: pointer;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
-    border-color var(--dur-quick) var(--ease-standard);
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
 .slot-label__btn:focus-visible {
@@ -1900,7 +2022,7 @@ button.badge--license {
   outline-offset: 1px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .slot-label__btn:hover {
     background-color: var(--color-bg-hover);
   }
@@ -1956,6 +2078,42 @@ button.badge--license {
 .slot-settings[data-align="end"] {
   inset-inline-start: auto;
   inset-inline-end: 0;
+}
+
+/* The panel grows out of the label that opened it: from its top corner on the side it
+   is anchored to. Opens only on a click, so it earns a short entrance; it closes
+   instantly (it unmounts). Under reduced motion it fades without the scale. */
+.slot-settings {
+  transform-origin: top left;
+  transition: opacity var(--dur-enter) var(--ease-standard);
+}
+
+.slot-settings[data-align="end"],
+[dir="rtl"] .slot-settings:not([data-align="end"]) {
+  transform-origin: top right;
+}
+
+[dir="rtl"] .slot-settings[data-align="end"] {
+  transform-origin: top left;
+}
+
+@starting-style {
+  .slot-settings {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slot-settings {
+    transition:
+      opacity var(--dur-enter) var(--ease-standard),
+      scale var(--dur-enter) var(--ease-standard);
+  }
+  @starting-style {
+    .slot-settings {
+      scale: 0.97;
+    }
+  }
 }
 
 /* A card with an open settings panel must not contain its paint: the panel is taller
@@ -2198,7 +2356,7 @@ button.badge--license {
   cursor: pointer;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .picker-item__remove:hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -2315,7 +2473,8 @@ button.badge--license {
   white-space: nowrap;
   text-overflow: ellipsis;
   opacity: 0;
-  transition: opacity var(--dur-enter) var(--ease-standard);
+  /* Short: results fade in while scrolling or typing, many times a session. */
+  transition: opacity var(--dur-quick) var(--ease-standard);
 }
 
 .picker-sample[data-state="ready"] .picker-sample__line {
@@ -2367,78 +2526,20 @@ button.badge--license {
 
 /* A previewed font: dashed and labelled. Outline and an overlaid tag take no space, so
    adding it for real moves nothing. */
-.compare-column.is-ghost,
-.style-row.is-ghost {
+.compare-column.is-ghost {
   outline: 2px dashed var(--color-border-strong);
   outline-offset: -2px;
   position: relative;
 }
 
-/* Grows into place below the compared rows, never over or between them. */
-.style-ghost {
-  display: grid;
-  grid-template-rows: 0fr;
-  /* Bleeds into the section's padding, so the dashed frame has room round the name
-     and specimen without leaving the card (the card clips: content-visibility). */
-  margin-inline: -12px;
-  opacity: 0;
-  transition:
-    grid-template-rows var(--dur-exit) var(--ease-exit),
-    opacity var(--dur-exit) var(--ease-exit);
-}
-
-.style-ghost.is-open {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transition:
-    grid-template-rows var(--dur-slow) var(--ease-standard),
-    opacity var(--dur-slow) var(--ease-standard);
-}
-
-.style-ghost__clip {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.style-ghost .style-row.is-ghost {
-  padding-inline: 12px;
-  border-radius: 10px;
-  animation: ghost-swap var(--dur-quick) var(--ease-standard);
-}
-
-/* The next hovered face replaces the last in place: a short, shallow fade, no movement.
-   From part-way, not from nothing: stepping down the panel should read as the text
-   changing face, not as a new card appearing each time. */
-@keyframes ghost-swap {
-  from {
-    opacity: 0.4;
-  }
-}
-
-.font-order__chip.is-ghost {
-  animation: ghost-swap var(--dur-quick) var(--ease-standard);
-}
-
-/* List: a preview swapped for the next keeps its place and only the new face fades. */
-.font-table__row.is-swapped {
-  animation: ghost-swap var(--dur-quick) var(--ease-standard);
-}
-
+/* List: a preview swapped for the next keeps its place and changes face at once: arrow
+   steps and pointer sweeps are list navigation, too frequent to animate. The remounted
+   row must not replay the row's own @starting-style fade-in either. */
 @starting-style {
   .font-table__row.is-swapped,
   .font-table__row.is-swapped .font-stack__item {
     opacity: 1;
   }
-}
-
-.font-order__chip.is-ghost {
-  outline: 1px dashed var(--color-border-strong);
-  outline-offset: -1px;
-  cursor: default;
-}
-
-.font-order__chip.is-ghost .font-order__btn {
-  opacity: 0.35;
 }
 
 .preview-tag {
@@ -2472,10 +2573,10 @@ button.badge--license {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  transition: box-shadow var(--dur-quick) var(--ease-standard);
 }
 
-@media (hover: hover) {
+/* The hover shadow swaps in one step, as on .font-card (same paint cost, same clip). */
+@media (hover: hover) and (pointer: fine) {
   .compare-column:hover {
     box-shadow: var(--shadow-card-hover);
   }
@@ -2635,7 +2736,7 @@ button.badge--license {
   scale: 0.96;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .mini-toggle:not(.is-active):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -2734,6 +2835,13 @@ button.badge--license {
   white-space: nowrap;
 }
 
+.dock-chip > span {
+  /* A long name filled the dock's row and pushed every other chip out of view. */
+  max-inline-size: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .dock-chip__remove {
   display: inline-flex;
   align-items: center;
@@ -2747,7 +2855,7 @@ button.badge--license {
   cursor: pointer;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .dock-chip__remove:hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -2899,6 +3007,12 @@ button.badge--license {
   margin: 0;
   font-size: 1.375rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The close button keeps its size beside a long title. */
+.modal-header > .icon-btn {
+  flex-shrink: 0;
 }
 
 .modal-subtitle {
@@ -2949,28 +3063,24 @@ button.badge--license {
   border-radius: 0;
   border-inline-start: 1px solid var(--color-border-subtle);
   box-shadow: var(--shadow-popover);
-  transform: translateX(0);
-  transition:
-    transform var(--dur-slow) var(--ease-standard),
-    opacity var(--dur-exit) var(--ease-exit),
-    display var(--dur-exit) allow-discrete,
-    overlay var(--dur-exit) allow-discrete;
 }
 
-.detail-drawer[open] {
-  transform: translateX(0);
+/* The fade, on the drawer's own close duration. The slide from its edge is added with
+   the other dialog motion (prefers-reduced-motion: no-preference), so reduced motion
+   keeps the fade and never moves it. `.modal-dialog.detail-drawer` outranks the
+   generic dialog rules, which would otherwise scale it up from its centre. */
+.modal-dialog.detail-drawer {
   transition:
-    transform var(--dur-slow) var(--ease-standard),
+    opacity var(--dur-slow-exit) var(--ease-exit),
+    display var(--dur-slow-exit) allow-discrete,
+    overlay var(--dur-slow-exit) allow-discrete;
+}
+
+.modal-dialog.detail-drawer[open] {
+  transition:
     opacity var(--dur-slow) var(--ease-standard),
     display var(--dur-slow) allow-discrete,
     overlay var(--dur-slow) allow-discrete;
-}
-
-@starting-style {
-  .detail-drawer[open] {
-    transform: translateX(18px);
-    opacity: 0;
-  }
 }
 
 .detail-drawer .modal-panel {
@@ -3082,8 +3192,10 @@ button.badge--license {
   text-underline-offset: 2px;
 }
 
-.detail-link:hover {
-  text-decoration-thickness: 2px;
+@media (hover: hover) and (pointer: fine) {
+  .detail-link:hover {
+    text-decoration-thickness: 2px;
+  }
 }
 
 .license-block {
@@ -3139,22 +3251,6 @@ button.badge--license {
     inset-inline: 0;
     width: 100%;
     border-inline-start: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .detail-drawer,
-  .detail-drawer[open] {
-    transition:
-      opacity var(--dur-exit) var(--ease-exit),
-      display var(--dur-exit) allow-discrete,
-      overlay var(--dur-exit) allow-discrete;
-  }
-
-  @starting-style {
-    .detail-drawer[open] {
-      transform: none;
-    }
   }
 }
 
@@ -3352,7 +3448,8 @@ button.badge--license {
 
 @media (max-width: 40em) {
   .topbar {
-    padding-inline: 12px;
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
     flex-wrap: wrap;
   }
   /* One row: menu, mark, the Browse / Compare tabs, theme. The wordmark gives way to
@@ -3405,10 +3502,8 @@ button.badge--license {
   scale: -1 1;
 }
 
-.font-card,
 .compare-column {
   transition:
-    box-shadow var(--dur-quick) var(--ease-standard),
     border-color var(--dur-quick) var(--ease-standard),
     opacity var(--dur-enter) var(--ease-standard);
 }
@@ -3425,18 +3520,11 @@ button.badge--license {
   .compare-column.is-exiting {
     overflow: hidden;
   }
-  .font-card.is-exiting {
-    transform: scale(0.98);
-  }
 }
 
-.font-card.is-exiting {
-  opacity: 0;
-  pointer-events: none;
-}
-
+/* Browse cards have no entrance or exit: the list they sit in changes on every search
+   keystroke and filter, which is too frequent to animate. */
 @starting-style {
-  .font-card,
   .compare-column {
     opacity: 0;
   }
@@ -3482,31 +3570,6 @@ button.badge--license {
   }
 }
 
-@keyframes specimenEnter {
-  0% {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Opacity only. Any translate or scale here is a second copy of the incoming text drawn a
-   few pixels off the live panel, which reads as a doubled ghost while the fade completes. */
-@keyframes vtFadeOut {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes vtFadeIn {
-  0% {
-    opacity: 0;
-  }
-}
-
 @keyframes checkDraw {
   0% {
     stroke-dashoffset: 24px;
@@ -3516,50 +3579,7 @@ button.badge--license {
   }
 }
 
-/* Opacity only, so it also runs under reduced motion: a cross-fade is not movement.
-   Only the swapping panel is captured. With no name on the root, the topbar and
-   sidebar are not snapshotted at all, so they cannot cross-fade or flicker. */
-html {
-  view-transition-name: none;
-}
-
-.view-panel {
-  view-transition-name: workspace-panel;
-}
-
-/* No size morph: the two views differ in height, and animating the group squashes
-   the incoming content. Fade the snapshots only. */
-::view-transition-group(workspace-panel) {
-  animation: none;
-}
-
-::view-transition-old(workspace-panel) {
-  animation: vtFadeOut 90ms var(--ease-exit) both;
-}
-
-::view-transition-new(workspace-panel) {
-  animation: vtFadeIn var(--dur-exit) var(--ease-standard) 40ms both;
-}
-
-/* Same cross-fade where the API is missing (no exit there: the old view is gone). */
-@supports not (view-transition-name: none) {
-  .view-panel {
-    animation: vtFadeIn var(--dur-enter) var(--ease-standard) backwards;
-  }
-}
-
-/* Specimen previews fade in only on a mode switch (App sets html.is-mode-swap for one
-   beat), not on every mount: cards and columns already have their own entrance. */
-.is-mode-swap .specimen-surface,
-.is-mode-swap .specimen-panel {
-  animation: vtFadeIn var(--dur-enter) var(--ease-standard) backwards;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .is-mode-swap .specimen-surface,
-  .is-mode-swap .specimen-panel {
-    animation-name: specimenEnter;
-  }
   .sidebar {
     transition:
       transform var(--dur-slow-exit) var(--ease-exit),
@@ -3574,10 +3594,8 @@ html {
       visibility var(--dur-slow) allow-discrete,
       border-color var(--dur-slow) var(--ease-standard);
   }
-  .font-card,
   .compare-column {
     transition:
-      box-shadow var(--dur-quick) var(--ease-standard),
       border-color var(--dur-quick) var(--ease-standard),
       transform var(--dur-enter) var(--ease-standard),
       opacity var(--dur-enter) var(--ease-standard);
@@ -3587,7 +3605,6 @@ html {
     transform: scale(0.97);
   }
   @starting-style {
-    .font-card,
     .compare-column {
       opacity: 0;
       transform: translateY(6px);
@@ -3604,7 +3621,8 @@ html {
   .slider-field input[type="range"]::-webkit-slider-thumb {
     transition: transform var(--dur-quick) var(--ease-standard);
   }
-  @media (hover: hover) {
+  /* Fine pointers only: some touch hybrids report hover, and a tap scaled the thumb. */
+  @media (hover: hover) and (pointer: fine) {
     .slider-field input[type="range"]:hover::-webkit-slider-thumb {
       transform: scale(1.15);
     }
@@ -3687,6 +3705,36 @@ html {
     .modal-dialog[open] {
       opacity: 0;
       transform: scale(0.985) translateY(8px);
+    }
+  }
+  /* The detail drawer slides in from its own edge (the end side, so the left in RTL)
+     and back out along the same axis, so a close mid-open retraces its path. */
+  .modal-dialog.detail-drawer {
+    transform: translateX(18px);
+    transition:
+      opacity var(--dur-slow-exit) var(--ease-exit),
+      transform var(--dur-slow-exit) var(--ease-exit),
+      display var(--dur-slow-exit) allow-discrete,
+      overlay var(--dur-slow-exit) allow-discrete;
+  }
+  [dir="rtl"] .modal-dialog.detail-drawer {
+    transform: translateX(-18px);
+  }
+  .modal-dialog.detail-drawer[open] {
+    transform: none;
+    transition:
+      opacity var(--dur-slow) var(--ease-standard),
+      transform var(--dur-slow) var(--ease-standard),
+      display var(--dur-slow) allow-discrete,
+      overlay var(--dur-slow) allow-discrete;
+  }
+  @starting-style {
+    .modal-dialog.detail-drawer[open] {
+      opacity: 0;
+      transform: translateX(18px);
+    }
+    [dir="rtl"] .modal-dialog.detail-drawer[open] {
+      transform: translateX(-18px);
     }
   }
 }
@@ -3828,6 +3876,25 @@ html {
   border: 1px solid var(--color-border-subtle);
   /* Solid: a blurred backdrop is re-rendered on every scroll and glide frame behind it. */
   background-color: var(--color-bg-page);
+  /* Pinned, so it must stay short: with dozens of fonts the wrapped chips grew taller
+     than the screen and covered every specimen. Past about three rows it scrolls. */
+  max-block-size: min(30vh, 7.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* A phone: one row that scrolls sideways, so the bar is a single chip tall. */
+@media (max-width: 40em) {
+  .font-order {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .font-order__chip {
+    flex-shrink: 0;
+    /* A swipe along the row scrolls it; a short press still starts a drag. */
+    touch-action: pan-x pan-y;
+  }
 }
 
 .font-order__chip {
@@ -3845,6 +3912,12 @@ html {
   user-select: none;
   touch-action: pan-y;
   transition: opacity var(--dur-enter) var(--ease-standard);
+  /* Never wider than the bar; the name gives way first. */
+  max-inline-size: 100%;
+}
+
+.font-order__chip > :not(.font-order__name) {
+  flex-shrink: 0;
 }
 
 .font-order__chip.is-exiting {
@@ -3869,6 +3942,8 @@ html {
 
 .font-order__name {
   max-width: 180px;
+  min-inline-size: 0;
+  flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3886,6 +3961,11 @@ html {
   background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
+  transition: scale var(--dur-quick) var(--ease-standard);
+}
+
+.font-order__btn:not(:disabled):active {
+  scale: 0.96;
 }
 
 .font-order__btn::before {
@@ -3899,7 +3979,7 @@ html {
   cursor: default;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .font-order__btn:not(:disabled):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -3960,17 +4040,6 @@ html {
 .compare-column .scale-slot.is-exiting {
   opacity: 0;
   pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .style-ghost,
-  .style-ghost.is-open {
-    transition: none;
-  }
-  .style-ghost .style-row.is-ghost,
-  .font-order__chip.is-ghost {
-    animation: none;
-  }
 }
 
 .style-row.is-exiting {
@@ -4042,6 +4111,15 @@ html {
   margin: -0.2em 0;
   padding-block: 0.2em;
   overflow-wrap: break-word;
+}
+
+/* Grid tiles share a row, so their samples stop at three lines. The cap ends at the
+   foot of line 3: the 0.2em is the top ink padding, and any more showed the tops of
+   line 4. A max rather than block-size, because the SampleField fallback (no
+   field-sizing) writes an inline height it still clamps. */
+.font-list--grid .font-card__sample {
+  max-block-size: calc(3lh + 0.2em);
+  overflow: hidden;
 }
 
 /* ---------- Metrics dialog ---------- */
@@ -4291,10 +4369,15 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   touch-action: manipulation;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
-    border-color var(--dur-quick) var(--ease-standard);
+    border-color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
-@media (hover: hover) {
+.badge--button:not(:disabled):active {
+  scale: 0.96;
+}
+
+@media (hover: hover) and (pointer: fine) {
   .badge--button:hover {
     background-color: var(--color-bg-hover);
     border-color: var(--color-text-secondary);
@@ -4337,8 +4420,8 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   opacity: 0;
 }
 
-/* Every leaving element, whatever its own transition list: shorter, and accelerating
-   away. Base rules above carry the entrance timing, since @starting-style entrances
+/* Every leaving element, whatever its own transition list: shorter, on the exit
+   curve. Base rules above carry the entrance timing, since @starting-style entrances
    run on them. Outside the reduced-motion guard on purpose: fades stay, only movement
    is removed there. */
 .is-exiting,
@@ -4402,24 +4485,6 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   @starting-style {
     .empty-state {
       transform: translateY(6px);
-    }
-  }
-  /* The banner sits in the flow; growing and shrinking its height stops the content
-     below from jumping by its full height on arrival and dismissal. Needs
-     interpolate-size (set on html where supported); elsewhere it still fades. */
-  .error-banner,
-  .error-banner.is-open {
-    overflow: clip;
-    transition-property: opacity, transform, height, padding-block;
-  }
-  .error-banner.is-closing {
-    height: 0;
-    padding-block: 0;
-  }
-  @starting-style {
-    .error-banner.is-open {
-      height: 0;
-      padding-block: 0;
     }
   }
 }
@@ -4636,8 +4701,15 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 }
 
 /* Still a working row: actions must be readable once you reach for them. */
-.font-table__row.is-dropped:is(:hover, :focus-within) {
+.font-table__row.is-dropped:focus-within {
   opacity: 0.8;
+}
+
+/* Hover only where it can end: a tap would leave the row looking kept. */
+@media (hover: hover) and (pointer: fine) {
+  .font-table__row.is-dropped:hover {
+    opacity: 0.8;
+  }
 }
 
 .font-table__name {
@@ -4703,6 +4775,15 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   white-space: nowrap;
   font-size: 1rem;
   font-weight: 500;
+}
+
+.font-table__family .name-link {
+  /* The ellipsis has to be on the button: the cell can only clip an inline-block child,
+     which cut the name mid-letter. The full name is in its title. */
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .font-table__meta {
@@ -4958,6 +5039,11 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   font: inherit;
   font-size: 0.9375rem;
   cursor: pointer;
+  transition: scale var(--dur-quick) var(--ease-standard);
+}
+
+.stepper__btn:not(:disabled):active {
+  scale: 0.96;
 }
 
 .stepper__btn:last-child {
@@ -4976,7 +5062,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   border-radius: 6px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .stepper__btn:not(:disabled):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -5008,7 +5094,12 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   cursor: pointer;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
-    color var(--dur-quick) var(--ease-standard);
+    color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
+}
+
+.toggle-group__btn:not(:disabled):active {
+  scale: 0.96;
 }
 
 .toggle-group__btn + .toggle-group__btn {
@@ -5027,7 +5118,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   outline-offset: -2px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .toggle-group__btn:not(.is-active):hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -5154,30 +5245,38 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   overflow: hidden;
 }
 
+/* One row per code line, each a line box tall (1lh in the code's own size and
+   line-height), so the skeleton is as tall as the code that replaces it. */
 .code-skeleton {
   display: grid;
-  gap: 0.55em;
-  padding: 0.3em 0;
 }
 
 .code-skeleton--block {
-  padding: 16px;
+  /* The Browse code card's own padding: this stands in for it while the chunk loads. */
+  padding: 12px 14px;
   border-radius: 10px;
   background-color: var(--color-bg-subtle);
 }
 
 .code-skeleton__bar {
-  display: block;
-  height: 0.7em;
-  min-height: 8px;
+  display: flex;
+  align-items: center;
+  block-size: 1lh;
+}
+
+.code-skeleton__bar::before {
+  content: "";
+  inline-size: 100%;
+  block-size: 0.7em;
+  min-block-size: 8px;
   border-radius: 4px;
   background-color: currentColor;
   opacity: 0.12;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .code-skeleton__bar {
-    animation: codeSkeletonPulse 1.2s var(--ease-standard) infinite alternate;
+  .code-skeleton__bar::before {
+    animation: codeSkeletonPulse 1.2s ease-in-out infinite alternate;
   }
 }
 
@@ -5294,14 +5393,27 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
     border-color var(--dur-quick) var(--ease-standard),
     background-color var(--dur-quick) var(--ease-standard),
     color var(--dur-quick) var(--ease-standard),
-    opacity var(--dur-enter) var(--ease-standard);
+    opacity var(--dur-enter) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
+}
+
+/* The tab presses in when its main button does; not the pin or the remove "x". */
+.code-tab:has(> .code-tab__pick:active) {
+  scale: 0.96;
 }
 
 .code-tab[draggable="true"] {
   cursor: grab;
 }
 
-.code-tab:hover {
+@media (hover: hover) and (pointer: fine) {
+  .code-tab:hover {
+    color: var(--color-text-primary);
+  }
+}
+
+/* Keyboard focus raises the tab the way hover does. */
+.code-tab:focus-within {
   color: var(--color-text-primary);
 }
 
@@ -5328,6 +5440,11 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 .code-tab__name {
   line-height: 1;
   text-box: trim-both cap alphabetic;
+  /* One long name took most of the tab strip; the tab's title has it in full. */
+  max-inline-size: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .code-tab__pick {
@@ -5343,8 +5460,10 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   padding: 0 7px 0 3px;
 }
 
-.code-tab__remove:hover {
-  color: var(--color-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .code-tab__remove:hover {
+    color: var(--color-text-primary);
+  }
 }
 
 .code-tab__remove:focus-visible {
@@ -5371,13 +5490,21 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   padding: 0 4px;
   color: var(--color-text-muted);
   opacity: 0.55;
-  transition: opacity var(--dur-quick) var(--ease-standard);
+  transition:
+    opacity var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
-.code-tab:hover .code-tab__pin,
-.code-tab__pin:focus-visible,
+.code-tab:focus-within .code-tab__pin,
 .code-tab__pin[aria-pressed="true"] {
   opacity: 1;
+}
+
+/* A tap would leave an unpinned tab's pin at full strength, looking pinned. */
+@media (hover: hover) and (pointer: fine) {
+  .code-tab:hover .code-tab__pin {
+    opacity: 1;
+  }
 }
 
 .code-tab__pin[aria-pressed="true"] {
@@ -5611,10 +5738,11 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   cursor: pointer;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
-    color var(--dur-quick) var(--ease-standard);
+    color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .code-pane__edit:hover {
     background-color: color-mix(in oklab, var(--code-fg, #ccc) 14%, transparent);
     color: var(--code-fg);
@@ -5667,6 +5795,13 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 .code-editor:has(.code-editor__plain) .code-editor__input {
   padding-inline-start: 0;
+}
+
+/* Until the first highlight arrives the plain text keeps the numbered gutter, so the
+   colours land on the same lines instead of re-wrapping 5ch narrower. */
+.code-editor.is-highlight-pending .code-editor__input,
+.code-editor.is-highlight-pending .code-editor__plain {
+  padding-inline-start: 5ch;
 }
 
 .code-editor.is-highlighted .code-editor__input {
@@ -5823,8 +5958,14 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
-  transition: background-color var(--dur-quick) var(--ease-standard),
-    color var(--dur-quick) var(--ease-standard);
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard),
+    scale var(--dur-quick) var(--ease-standard);
+}
+
+.source-switch__btn:not(:disabled):active {
+  scale: 0.96;
 }
 
 .source-switch__btn + .source-switch__btn {
@@ -5838,7 +5979,7 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .source-switch__btn:hover {
     background-color: var(--color-bg-hover);
     color: var(--color-text-primary);
@@ -5931,7 +6072,12 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 
 .link-fallback__input {
   inline-size: 100%;
-  font-size: 0.8125rem;
+}
+
+@media (pointer: fine) {
+  .link-fallback__input {
+    font-size: 0.8125rem;
+  }
 }
 
 .link-fallback__actions {
@@ -5991,6 +6137,37 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   }
 }
 
+/* Press feedback: the tap highlight is off, so these answer the finger themselves. */
+.code-tab__remove,
+.dock-chip__remove,
+.picker-item__remove,
+.local-list__remove,
+.active-filters__clear,
+.copy-toast__action,
+.show-toggles__toggle {
+  transition: scale var(--dur-quick) var(--ease-standard);
+}
+
+:is(
+    .code-tab__pin,
+    .code-tab__remove,
+    .code-pane__edit,
+    .slot-label__btn,
+    .dock-chip__remove,
+    .picker-item__remove,
+    .local-list__remove,
+    .active-filters__clear,
+    .sidebar-filters__clear,
+    .copy-toast__action,
+    .show-toggles__toggle
+  ):not(:disabled):active {
+  scale: 0.96;
+}
+
+summary:active:not(:has(button:active)) {
+  background-color: var(--color-bg-hover);
+}
+
 /* Keyboard hints are keyboard-only; coarse pointers get a sentence they can act on. */
 .touch-hint {
   display: none;
@@ -6028,6 +6205,10 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   .compare-column__meta-row .mini-toggle {
     height: auto;
     min-height: 44px;
+  }
+  /* The switch is pinned to 22px and clips its buttons, so it grows with them. */
+  .source-switch {
+    height: auto;
   }
   /* Two classes in the base rule, so the small segmented control needs naming here. */
   .segmented--sm .segmented__btn,
@@ -6077,6 +6258,32 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   .icon-btn.theme-toggle,
   .dock-chip__remove {
     min-width: 44px;
+  }
+  .local-list__remove {
+    width: 44px;
+    height: 44px;
+  }
+  .copy-toast__action,
+  .active-filters__clear,
+  .show-toggles__toggle {
+    height: auto;
+    min-height: 44px;
+  }
+  /* The 24px pill stays compact to look at; its overhang reaches 44px. */
+  .sidebar-filters__clear::before {
+    inset: -10px -4px;
+  }
+  .stepper__btn {
+    min-width: 44px;
+  }
+  .link-btn {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  /* The snippet editor's textarea and its highlight are sized as one, so iOS does not
+     zoom on focus and the caret stays on the glyphs shown. */
+  .code-editor {
+    font-size: max(16px, 1em);
   }
 }
 

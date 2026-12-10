@@ -34,7 +34,8 @@ export function CodeSample({
   settings: CodeSettings;
   tags?: CodeTags;
 }): JSX.Element {
-  const head = snippetFor(settings).split("\n").slice(0, CARD_LINES).join("\n");
+  const headLines = snippetFor(settings).split("\n").slice(0, CARD_LINES);
+  const head = headLines.join("\n");
   const { result, failed } = useHighlighted(head, settings.language, settings.theme);
   // With Nerd Font on, the code itself is drawn in the patched release, not just the icons.
   const { family: nerdFamily } = useNerdFamily(font, tags, settings.nerdGlyphs);
@@ -81,7 +82,7 @@ export function CodeSample({
       ) : failed ? (
         <pre className="code-card__plain">{head}</pre>
       ) : (
-        <CodeSkeleton lines={6} />
+        <CodeSkeleton lines={headLines.length} />
       )}
       {settings.nerdGlyphs && <NerdExtras font={font} tags={tags} tree={false} />}
     </div>

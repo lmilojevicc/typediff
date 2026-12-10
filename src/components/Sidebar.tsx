@@ -27,11 +27,27 @@ import { CloseIcon, DownloadIcon, SearchIcon, StarIcon, UploadIcon } from "./Ico
 
 /* The reader's own choice for the Filters disclosure; absent means the responsive
    default below. */
-/* Stand-ins the width of a count still on its way, so chips do not rewrap on arrival. */
+/* Stand-ins the width of a count still on its way, so chips do not rewrap on arrival.
+   Every source the catalog fills has one; System and Uploaded do not, because they are
+   this browser's own and can settle on no count at all, which would rewrap them instead.
+   The bundled sources are counted on the first render and never show theirs; they are
+   listed so a source that moves to being fetched keeps its width. */
 const PENDING_COUNTS: Partial<Record<string, string>> = {
   google: "0,000",
+  fontshare: "000",
   fontsource: "000",
   programmingfonts: "000",
+  codefonts: "00",
+  collletttivo: "00",
+  openfoundry: "00",
+};
+
+/* The same for the Licence chips, which count the whole catalog. System is left out for
+   the reason above. */
+const PENDING_LICENSE_COUNTS: Partial<Record<string, string>> = {
+  commercial: "0,000",
+  "non-commercial": "000",
+  verify: "000",
 };
 
 interface SidebarProps {
@@ -472,10 +488,17 @@ export function Sidebar({
                     onClick={() => onLicenseChange(lic.id)}
                   >
                     {lic.label}
-                    {lic.count > 0 && (
+                    {lic.count > 0 ? (
                       <span className="filter-chip__count tabular">
                         {lic.count.toLocaleString()}
                       </span>
+                    ) : (
+                      catalogPending &&
+                      lic.id in PENDING_LICENSE_COUNTS && (
+                        <span className="filter-chip__count tabular is-pending">
+                          {PENDING_LICENSE_COUNTS[lic.id]}
+                        </span>
+                      )
                     )}
                   </button>
                 ))}

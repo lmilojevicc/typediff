@@ -241,6 +241,10 @@ export function CompareView({
     [animatedColumns, ghost?.id],
   );
   const isColumns = mode === "scale" && layout === "columns";
+  // By Style shows its preview in the same floating tray as a full Columns grid. A row
+  // grown into every section pushed each section below it down on hover, and the
+  // sections are content-visibility cards, which clip anything overlaid past their edge.
+  const isStyles = mode === "scale" && layout === "styles";
   // The Show toggles: one choice of text styles for List, By Style and Columns. A role
   // switched off collapses out of every column and section instead of vanishing.
   const { shown: shownSlots, toggle: toggleSlot } = useShownSlots(scaleSlots);
@@ -262,15 +266,14 @@ export function CompareView({
     () => scaleSlots.filter((slot) => slot.id === "h1" || slot.kind === "body"),
     [scaleSlots],
   );
-  const ghostTray = usePresence(Boolean(ghost) && isColumns, MOTION.exitUnmount);
+  const ghostTray = usePresence(
+    Boolean(ghost) && (isColumns || isStyles),
+    MOTION.exitUnmount,
+  );
   const [shownGhost, setShownGhost] = useState<FontEntry | null>(ghost);
   useEffect(() => {
     if (ghost) setShownGhost(ghost);
   }, [ghost]);
-  // By Style's preview row: it grows in once, swaps its face in place as the pointer
-  // moves down the Add panel, and collapses when the pointer leaves.
-  const isStyles = mode === "scale" && layout === "styles";
-  const styleGhost = usePresence(Boolean(ghost) && isStyles, MOTION.exitUnmount);
   const [columnsWidth, setColumnsWidth] = useState(0);
   const hasColumns = isColumns && realColumns.length > 0;
   useLayoutEffect(() => {
@@ -283,17 +286,10 @@ export function CompareView({
   }, [hasColumns]);
   // A preview that has just been added is a real column now: no fading twin of it.
   const showGhost =
-    isColumns &&
+    (isColumns || isStyles) &&
     ghostTray.mounted &&
     shownGhost !== null &&
     !fonts.some((font) => font.id === shownGhost.id);
-  const styleGhostFont =
-    isStyles &&
-    styleGhost.mounted &&
-    shownGhost !== null &&
-    !fonts.some((font) => font.id === shownGhost.id)
-      ? shownGhost
-      : null;
   // Its own trailing column while the grid has room; a floating tray only once it is full.
   // An empty comparison has every track free, so its preview is a column too.
   const ghostInSlot =
@@ -319,22 +315,19 @@ export function CompareView({
   // Hovering the Add panel with nothing compared yet shows the layout with the preview
   // alone, as it would sit beside a first font, instead of the empty state. Each check
   // is that layout's own preview, so the empty state only returns once it has faded out.
+  // By Style keeps its empty state: its preview is the floating tray, which covers it.
   const previewOnly =
     mode === "scale" &&
     realColumns.length === 0 &&
     (layout === "table"
       ? tableRows.length > 0
-      : layout === "styles"
-        ? styleGhostFont !== null
-        : showGhost);
+      : layout === "columns" && showGhost);
 
   // Survivors slide into the gap a removed column leaves, and reorders from the arrow
   // buttons glide like drags do. Same for the By Style chips and rows.
   useFlipList(columnsRef, ".compare-column", realColumns);
-  // The preview is left out: hovering fonts in the Add panel must not glide every row
-  // and chip below the one it inserts.
-  useFlipList(orderRef, ".font-order__chip:not(.is-ghost)", realColumns);
-  useFlipList(styleSectionsRef, ".style-row:not(.is-ghost)", realColumns);
+  useFlipList(orderRef, ".font-order__chip", realColumns);
+  useFlipList(styleSectionsRef, ".style-row", realColumns);
 
   // Reordering is shared with the rows surface; this container is the horizontal one.
   // The whole card is the handle: people grab the specimen, not a 14px grip. Buttons
@@ -593,22 +586,22 @@ export function CompareView({
             className="font-order"
             aria-label="Comparison order. Drag to reorder."
           >
-            {animatedColumns.map(({ item: font, exiting }, index) => (
+            {/* No chip for the preview: the tray carries it, and a chip that wrapped the
+                bar onto another row pushed every section down on hover. */}
+            {realColumns.map(({ item: font, exiting }, index) => (
               <li
                 key={font.id}
                 data-font-id={font.id}
-                className={`font-order__chip ${exiting ? "is-exiting" : ""} ${font.id === ghost?.id ? "is-ghost" : ""}`}
-                inert={font.id === ghost?.id}
+                className={`font-order__chip ${exiting ? "is-exiting" : ""}`}
               >
                 {/* A leaving chip keeps its grip, or it snapped narrower first. */}
-                {(fonts.length > 1 || exiting) && font.id !== ghost?.id && (
+                {(fonts.length > 1 || exiting) && (
                   <GripIcon size={12} className="font-order__grip" />
                 )}
                 <span className="font-order__index tabular">{index + 1}</span>
-                <span className="font-order__name">{font.familyName}</span>
-                {font.id === ghost?.id && (
-                  <span className="preview-tag preview-tag--inline">Preview</span>
-                )}
+                <span className="font-order__name" title={font.familyName}>
+                  {font.familyName}
+                </span>
                 {/* On the chip, once per font, rather than on each of its rows. */}
                 {knownFontState(font) === "failed" && <LoadFailedBadge font={font} />}
                 <button
@@ -684,29 +677,6 @@ export function CompareView({
                     </div>
                   );
                 })}
-                {styleGhostFont && (
-                  <div
-                    className={`style-ghost ${styleGhost.visible ? "is-open" : ""}`}
-                    inert
-                  >
-                    <div className="style-ghost__clip">
-                      {/* Keyed by font: the next hovered face fades in where the last was. */}
-                      <div key={styleGhostFont.id} className="style-row is-ghost">
-                        <span className="preview-tag">Preview</span>
-                        <span className="style-row__name">
-                          <span className="name-link">{styleGhostFont.familyName}</span>
-                        </span>
-                        <ScaleSlotSpecimen
-                          font={styleGhostFont}
-                          slot={slot}
-                          compact
-                          showLabel={false}
-                          loading={isLoading(styleGhostFont)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
             </section>
           ))}

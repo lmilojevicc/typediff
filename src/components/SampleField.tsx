@@ -1,5 +1,6 @@
 import type { CSSProperties, JSX } from "preact";
 import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import { cancelFit, scheduleFit } from "../lib/fitScheduler";
 
 const NATIVE_FIELD_SIZING =
   typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
@@ -52,21 +53,18 @@ export function SampleField({
 
   // Fallback path: wrapping also changes as the container resizes and as the webfont
   // arrives. Observe the container, not the field, so the height write cannot re-trigger
-  // the observer, and coalesce bursts into one measurement per frame.
+  // the observer. The fit runs in a shared frame with every other field (one layout for
+  // all of them), and waits out the sidebar's track animation (lib/fitScheduler).
   useEffect(() => {
     if (NATIVE_FIELD_SIZING) return undefined;
     const el = ref.current;
     if (!el) return undefined;
-    let frame = 0;
-    const schedule = (): void => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => fit(el));
-    };
+    const schedule = (): void => scheduleFit(el);
     const observer = new ResizeObserver(schedule);
     observer.observe(el.parentElement ?? el);
     document.fonts.addEventListener("loadingdone", schedule);
     return () => {
-      cancelAnimationFrame(frame);
+      cancelFit(el);
       observer.disconnect();
       document.fonts.removeEventListener("loadingdone", schedule);
     };
@@ -87,9 +85,6 @@ export function SampleField({
       onInput={(e) => {
         if (!NATIVE_FIELD_SIZING) fit(e.currentTarget);
         onInput(e.currentTarget.value);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.preventDefault();
       }}
     />
   );
