@@ -605,7 +605,9 @@ export function CompareView({
                   <GripIcon size={12} className="font-order__grip" />
                 )}
                 <span className="font-order__index tabular">{index + 1}</span>
-                <span className="font-order__name">{font.familyName}</span>
+                <span className="font-order__name" title={font.familyName}>
+                  {font.familyName}
+                </span>
                 {font.id === ghost?.id && (
                   <span className="preview-tag preview-tag--inline">Preview</span>
                 )}

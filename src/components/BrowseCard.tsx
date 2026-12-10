@@ -89,7 +89,12 @@ export const BrowseCard = memo(function BrowseCard({
   onShowVariants,
 }: BrowseCardProps): JSX.Element {
   const cardRef = useRef<HTMLElement>(null);
+  // Each click bumps the count, which is the icon's key: a new element replays the
+  // animation from its first frame even when the last one is still playing. The flag is
+  // cleared by the animation's own end, so no stale timer can cut a later replay short.
+  const [starPops, setStarPops] = useState(0);
   const [starPopping, setStarPopping] = useState(false);
+  const [checkDraws, setCheckDraws] = useState(0);
   const [checkAnimating, setCheckAnimating] = useState(false);
 
   const weight = pickClosestWeight(font.weights, specimen.weight);
@@ -261,13 +266,16 @@ export const BrowseCard = memo(function BrowseCard({
             aria-pressed={isFavorite}
             onClick={() => {
               if (!isFavorite) {
+                setStarPops((n) => n + 1);
                 setStarPopping(true);
-                window.setTimeout(() => setStarPopping(false), 280);
               }
               onToggleFavorite(font.id);
             }}
+            onAnimationEnd={(e) => {
+              if (e.animationName === "starPop") setStarPopping(false);
+            }}
           >
-            <StarIcon size={16} filled={isFavorite} />
+            <StarIcon key={starPops} size={16} filled={isFavorite} />
           </button>
 
           <button
@@ -276,14 +284,18 @@ export const BrowseCard = memo(function BrowseCard({
             aria-pressed={isCompared}
             onClick={() => {
               if (!isCompared) {
+                setCheckDraws((n) => n + 1);
                 setCheckAnimating(true);
-                window.setTimeout(() => setCheckAnimating(false), 280);
               }
               onToggleCompare(font.id);
+            }}
+            onAnimationEnd={(e) => {
+              if (e.animationName === "checkDraw") setCheckAnimating(false);
             }}
           >
             {isCompared ? (
               <CheckIcon
+                key={checkDraws}
                 size={16}
                 className={`check-draw ${checkAnimating ? "is-animating" : ""}`}
               />

@@ -2933,7 +2933,7 @@ export function App(): JSX.Element {
                 key={f.id}
                 className={`dock-chip ${exiting ? "is-exiting" : ""}`}
               >
-                <span>{f.familyName}</span>
+                <span title={f.familyName}>{f.familyName}</span>
                 <button
                   type="button"
                   className="dock-chip__remove"

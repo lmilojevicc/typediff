@@ -1615,6 +1615,7 @@ html {
 
 .font-card__name {
   margin: 0;
+  min-width: 0;
   font-size: 1rem;
   font-weight: 500;
   letter-spacing: 0;
@@ -1658,6 +1659,15 @@ html {
   .font-card__name {
     grid-column: 1;
     grid-row: 1;
+  }
+  /* The name column is ~120px beside the star and Compare, so a long name stacked nine
+     lines deep. Three at most; the title and the detail drawer have the rest. */
+  .font-card__name .name-link {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
   }
   .font-card__actions {
     grid-column: 2;
@@ -1724,9 +1734,10 @@ html {
 }
 
 /* Three lines at most, so a long sample does not make one tile tower over its row. The
-   0.4em is the ink padding .font-card__sample adds above and below. */
+   0.2em is the ink padding .font-card__sample adds above: the cap ends at the foot of
+   line 3, where 0.4em left the bottom padding's worth of line 4's ascenders showing. */
 .font-list--grid .font-card__sample {
-  max-block-size: calc(3lh + 0.4em);
+  max-block-size: calc(3lh + 0.2em);
   overflow: hidden;
 }
 
@@ -1819,6 +1830,10 @@ button.badge--license {
   cursor: pointer;
   border-radius: 4px;
   text-underline-offset: 2px;
+  /* An inline-block button is as wide as its longest word, so an unbroken uploaded
+     name (no length limit) ran over the controls beside it. */
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
 }
 
 .name-link:hover {
@@ -2734,6 +2749,13 @@ button.badge--license {
   white-space: nowrap;
 }
 
+.dock-chip > span {
+  /* A long name filled the dock's row and pushed every other chip out of view. */
+  max-inline-size: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .dock-chip__remove {
   display: inline-flex;
   align-items: center;
@@ -2899,6 +2921,12 @@ button.badge--license {
   margin: 0;
   font-size: 1.375rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The close button keeps its size beside a long title. */
+.modal-header > .icon-btn {
+  flex-shrink: 0;
 }
 
 .modal-subtitle {
@@ -2949,28 +2977,24 @@ button.badge--license {
   border-radius: 0;
   border-inline-start: 1px solid var(--color-border-subtle);
   box-shadow: var(--shadow-popover);
-  transform: translateX(0);
-  transition:
-    transform var(--dur-slow) var(--ease-standard),
-    opacity var(--dur-exit) var(--ease-exit),
-    display var(--dur-exit) allow-discrete,
-    overlay var(--dur-exit) allow-discrete;
 }
 
-.detail-drawer[open] {
-  transform: translateX(0);
+/* The fade, on the drawer's own close duration. The slide from its edge is added with
+   the other dialog motion (prefers-reduced-motion: no-preference), so reduced motion
+   keeps the fade and never moves it. `.modal-dialog.detail-drawer` outranks the
+   generic dialog rules, which would otherwise scale it up from its centre. */
+.modal-dialog.detail-drawer {
   transition:
-    transform var(--dur-slow) var(--ease-standard),
+    opacity var(--dur-slow-exit) var(--ease-exit),
+    display var(--dur-slow-exit) allow-discrete,
+    overlay var(--dur-slow-exit) allow-discrete;
+}
+
+.modal-dialog.detail-drawer[open] {
+  transition:
     opacity var(--dur-slow) var(--ease-standard),
     display var(--dur-slow) allow-discrete,
     overlay var(--dur-slow) allow-discrete;
-}
-
-@starting-style {
-  .detail-drawer[open] {
-    transform: translateX(18px);
-    opacity: 0;
-  }
 }
 
 .detail-drawer .modal-panel {
@@ -3139,22 +3163,6 @@ button.badge--license {
     inset-inline: 0;
     width: 100%;
     border-inline-start: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .detail-drawer,
-  .detail-drawer[open] {
-    transition:
-      opacity var(--dur-exit) var(--ease-exit),
-      display var(--dur-exit) allow-discrete,
-      overlay var(--dur-exit) allow-discrete;
-  }
-
-  @starting-style {
-    .detail-drawer[open] {
-      transform: none;
-    }
   }
 }
 
@@ -3689,6 +3697,36 @@ html {
       transform: scale(0.985) translateY(8px);
     }
   }
+  /* The detail drawer slides in from its own edge (the end side, so the left in RTL)
+     and back out along the same axis, so a close mid-open retraces its path. */
+  .modal-dialog.detail-drawer {
+    transform: translateX(18px);
+    transition:
+      opacity var(--dur-slow-exit) var(--ease-exit),
+      transform var(--dur-slow-exit) var(--ease-exit),
+      display var(--dur-slow-exit) allow-discrete,
+      overlay var(--dur-slow-exit) allow-discrete;
+  }
+  [dir="rtl"] .modal-dialog.detail-drawer {
+    transform: translateX(-18px);
+  }
+  .modal-dialog.detail-drawer[open] {
+    transform: none;
+    transition:
+      opacity var(--dur-slow) var(--ease-standard),
+      transform var(--dur-slow) var(--ease-standard),
+      display var(--dur-slow) allow-discrete,
+      overlay var(--dur-slow) allow-discrete;
+  }
+  @starting-style {
+    .modal-dialog.detail-drawer[open] {
+      opacity: 0;
+      transform: translateX(18px);
+    }
+    [dir="rtl"] .modal-dialog.detail-drawer[open] {
+      transform: translateX(-18px);
+    }
+  }
 }
 
 @media (forced-colors: active) {
@@ -3828,6 +3866,25 @@ html {
   border: 1px solid var(--color-border-subtle);
   /* Solid: a blurred backdrop is re-rendered on every scroll and glide frame behind it. */
   background-color: var(--color-bg-page);
+  /* Pinned, so it must stay short: with dozens of fonts the wrapped chips grew taller
+     than the screen and covered every specimen. Past about three rows it scrolls. */
+  max-block-size: min(30vh, 7.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* A phone: one row that scrolls sideways, so the bar is a single chip tall. */
+@media (max-width: 40em) {
+  .font-order {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .font-order__chip {
+    flex-shrink: 0;
+    /* A swipe along the row scrolls it; a short press still starts a drag. */
+    touch-action: pan-x pan-y;
+  }
 }
 
 .font-order__chip {
@@ -3845,6 +3902,12 @@ html {
   user-select: none;
   touch-action: pan-y;
   transition: opacity var(--dur-enter) var(--ease-standard);
+  /* Never wider than the bar; the name gives way first. */
+  max-inline-size: 100%;
+}
+
+.font-order__chip > :not(.font-order__name) {
+  flex-shrink: 0;
 }
 
 .font-order__chip.is-exiting {
@@ -3869,6 +3932,8 @@ html {
 
 .font-order__name {
   max-width: 180px;
+  min-inline-size: 0;
+  flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4705,6 +4770,15 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
   font-weight: 500;
 }
 
+.font-table__family .name-link {
+  /* The ellipsis has to be on the button: the cell can only clip an inline-block child,
+     which cut the name mid-letter. The full name is in its title. */
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .font-table__meta {
   font-size: 0.75rem;
   color: var(--color-text-muted);
@@ -5328,6 +5402,11 @@ html.is-sorting :is(.compare-column, .font-order__chip) {
 .code-tab__name {
   line-height: 1;
   text-box: trim-both cap alphabetic;
+  /* One long name took most of the tab strip; the tab's title has it in full. */
+  max-inline-size: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .code-tab__pick {

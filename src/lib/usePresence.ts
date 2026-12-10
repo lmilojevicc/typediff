@@ -186,6 +186,14 @@ export function useAnimatedListWithGhost<T>(
 }
 
 /**
+ * The size animation running on each item (a grow, a collapse, or a collapse playing
+ * back). Kept so a quick toggle can reverse or replace it instead of stacking a second
+ * one on top, and so an item that comes back mid-exit doesn't stay filled at 0 size.
+ */
+const boxAnims = new WeakMap<HTMLElement, Animation>();
+const COLLAPSE_ID = "box-presence-collapse";
+
+/**
  * Animates the size of items along one axis as they join or leave, so a row (or a stack
  * of specimens) resizes smoothly instead of snapping in a single frame.
  *
@@ -193,6 +201,10 @@ export function useAnimatedListWithGhost<T>(
  * so this runs after each change. Items present on the first render are not animated:
  * the container has its own entrance. An item may carry `data-presence-key` when the
  * same slot is re-created (a row that moves between groups), so it does not re-enter.
+ *
+ * Layout is read for every item first and written afterwards: reading after each item's
+ * writes forced one synchronous layout per item (30 list rows, 30 layouts). Items far
+ * outside the viewport snap instead of animating, as in useFlipList.
  */
 function useBoxPresence(
   box: "inline" | "block",
@@ -220,22 +232,90 @@ function useBoxPresence(
     // A key that is no longer on screen can come back (a role toggled off and on).
     const present = new Set(items.map(keyOf));
     for (const key of seen) if (!present.has(key)) seen.delete(key);
+    const reduced = prefersReducedMotion();
+    const inline = box === "inline";
+
+    // Decide what each item does, without touching layout yet.
+    const exits: HTMLElement[] = [];
+    const enters: HTMLElement[] = [];
     // Every element sharing a key that is new in this pass grows: one role switched on
     // appears in each column at once.
     const fresh = new Set<unknown>();
-    const reduced = prefersReducedMotion();
-    const inline = box === "inline";
-    // The gap of the item's own list, which need not be the observed container.
+    for (const el of items) {
+      const key = keyOf(el);
+      const exiting = el.classList.contains("is-exiting");
+      if (exiting && el.dataset.collapsing === undefined) {
+        el.dataset.collapsing = "";
+        seen.add(key);
+        if (!reduced) exits.push(el);
+      } else if (!exiting && el.dataset.collapsing !== undefined) {
+        // Back before it unmounted (a quick off-and-on). Play the collapse back from
+        // where it is now; left alone, its forwards fill kept it at 0 size for good.
+        delete el.dataset.collapsing;
+        const anim = boxAnims.get(el);
+        if (anim?.id !== COLLAPSE_ID) continue;
+        const done = (): void => {
+          if (boxAnims.get(el) !== anim) return;
+          boxAnims.delete(el);
+          // Drop the fill: it holds a fixed pixel size the content may outgrow.
+          anim.cancel();
+          el.style.overflow = "";
+        };
+        anim.addEventListener("finish", done);
+        anim.reverse();
+      } else if (!exiting && (!seen.has(key) || fresh.has(key))) {
+        seen.add(key);
+        // Takes the place of an item that left in the same frame (one preview swapped
+        // for the next): the space is already there, so there is nothing to grow.
+        if (el.dataset.presenceInstant !== undefined) continue;
+        fresh.add(key);
+        if (!reduced) enters.push(el);
+      }
+    }
+    if (exits.length === 0 && enters.length === 0) return;
+
+    // Read pass: position, size and the gap of each item's own list (which need not be
+    // the observed container), all against a single layout.
+    const viewTop = -200;
+    const viewBottom = window.innerHeight + 200;
+    const viewLeft = -200;
+    const viewRight = window.innerWidth + 200;
+    const onScreen = (r: DOMRect): boolean =>
+      r.bottom > viewTop && r.top < viewBottom && r.right > viewLeft && r.left < viewRight;
+    const gaps = new Map<Element, number>();
     const gapOf = (el: HTMLElement): number => {
-      const style = getComputedStyle(el.parentElement ?? container);
-      return Number.parseFloat(inline ? style.columnGap : style.rowGap) || 0;
+      const parent = el.parentElement ?? container;
+      let gap = gaps.get(parent);
+      if (gap === undefined) {
+        const style = getComputedStyle(parent);
+        gap = Number.parseFloat(inline ? style.columnGap : style.rowGap) || 0;
+        gaps.set(parent, gap);
+      }
+      return gap;
     };
+    const sizeOf = (r: DOMRect): number => (inline ? r.width : r.height);
+    const exiting: { el: HTMLElement; size: number; gap: number }[] = [];
+    const snapping: HTMLElement[] = [];
+    for (const el of exits) {
+      const rect = el.getBoundingClientRect();
+      // Off screen: no one sees the space close, so it goes when the node does.
+      if (!onScreen(rect)) {
+        snapping.push(el);
+        continue;
+      }
+      exiting.push({ el, size: sizeOf(rect), gap: gapOf(el) });
+    }
+    const entering: { el: HTMLElement; gap: number }[] = [];
+    for (const el of enters) {
+      if (!onScreen(el.getBoundingClientRect())) continue;
+      entering.push({ el, gap: gapOf(el) });
+    }
+
     // The margin is on the start side on purpose. As an end margin, a collapsed last
     // item's box began one gap past the row's content edge: that counted as scrollable
     // overflow, so a scrolling row (the dock) flashed a scrollbar while a pill grew.
-    const collapsedFor = (el: HTMLElement): Keyframe => {
-      const gap = gapOf(el);
-      return inline
+    const collapsed = (gap: number): Keyframe =>
+      inline
         ? {
             width: "0px",
             paddingInline: "0px",
@@ -248,62 +328,57 @@ function useBoxPresence(
             borderBlockWidth: "0px",
             marginBlockStart: `${-gap}px`,
           };
-    };
-    for (const el of items) {
-      const key = keyOf(el);
-      const exiting = el.classList.contains("is-exiting");
-      if (exiting && el.dataset.collapsing === undefined) {
-        el.dataset.collapsing = "";
-        seen.add(key);
-        if (reduced) continue;
-        const size = inline
-          ? el.getBoundingClientRect().width
-          : el.getBoundingClientRect().height;
-        // clip, not hidden: hidden makes the item a scroll container, and a sticky child
-        // (the List's font name) then jumped down by its sticky offset for the animation.
-        el.style.overflow = "clip";
-        // Padding and borders go too (border-box can't shrink below them), and a
-        // negative margin takes back the flex gap so nothing is left to snap when the
-        // node is removed.
-        el.animate(
-          [inline ? { width: `${size}px`, marginInlineStart: "0px" } : { height: `${size}px`, marginBlockStart: "0px" }, collapsedFor(el)],
-          // The standard curve, not the exit one: the space closing is on-screen motion,
-          // and an accelerating curve ended in one big step that read as a snap.
-          { duration: exitMs, easing: EASE_STANDARD, fill: "forwards" },
-        );
-      } else if (!exiting && (!seen.has(key) || fresh.has(key))) {
-        seen.add(key);
-        // Takes the place of an item that left in the same frame (one preview swapped
-        // for the next): the space is already there, so there is nothing to grow.
-        if (el.dataset.presenceInstant !== undefined) continue;
-        fresh.add(key);
-        if (reduced) continue;
-        // A content-visibility:auto item that has not been painted yet measures as its
-        // placeholder size (the List's 260px), so it grew to that and then snapped to its
-        // real height. Render it for the measurement and the growth.
-        el.style.contentVisibility = "visible";
-        const size = inline
-          ? el.getBoundingClientRect().width
-          : el.getBoundingClientRect().height;
-        // Only while growing: a permanent clip would cut off the focus ring.
-        el.style.overflow = "clip";
-        const grow = el.animate(
-          [
-            collapsedFor(el),
-            inline
-              ? { width: `${size}px`, marginInlineStart: "0px" }
-              : { height: `${size}px`, marginBlockStart: "0px" },
-          ],
-          { duration: enterMs, easing: EASE_STANDARD },
-        );
-        const release = (): void => {
-          el.style.overflow = "";
-          el.style.contentVisibility = "";
-        };
-        grow.addEventListener("finish", release);
-        grow.addEventListener("cancel", release);
-      }
+    const full = (size: number): Keyframe =>
+      inline
+        ? { width: `${size}px`, marginInlineStart: "0px" }
+        : { height: `${size}px`, marginBlockStart: "0px" };
+
+    // A content-visibility:auto item that has not been painted yet measures as its
+    // placeholder size (the List's 260px), so it grew to that and then snapped to its
+    // real height. Render the on-screen ones for the measurement and the growth; all
+    // written before any is measured, so this costs one layout, not one per item.
+    for (const { el } of entering) el.style.contentVisibility = "visible";
+    const sizes = entering.map(({ el }) => sizeOf(el.getBoundingClientRect()));
+
+    // Write pass.
+    for (const el of snapping) {
+      boxAnims.get(el)?.cancel();
+      boxAnims.delete(el);
+      el.style.overflow = "";
     }
+    for (const { el, size, gap } of exiting) {
+      // A grow still in flight would release the clip below when cancelled, so first.
+      boxAnims.get(el)?.cancel();
+      // clip, not hidden: hidden makes the item a scroll container, and a sticky child
+      // (the List's font name) then jumped down by its sticky offset for the animation.
+      el.style.overflow = "clip";
+      // Padding and borders go too (border-box can't shrink below them), and a
+      // negative margin takes back the flex gap so nothing is left to snap when the
+      // node is removed.
+      const collapse = el.animate(
+        [full(size), collapsed(gap)],
+        // The standard curve, not the exit one: the space closing is on-screen motion,
+        // and an accelerating curve ended in one big step that read as a snap.
+        { duration: exitMs, easing: EASE_STANDARD, fill: "forwards", id: COLLAPSE_ID },
+      );
+      boxAnims.set(el, collapse);
+    }
+    entering.forEach(({ el, gap }, i) => {
+      // Only while growing: a permanent clip would cut off the focus ring.
+      el.style.overflow = "clip";
+      const grow = el.animate([collapsed(gap), full(sizes[i])], {
+        duration: enterMs,
+        easing: EASE_STANDARD,
+      });
+      boxAnims.set(el, grow);
+      const release = (): void => {
+        if (boxAnims.get(el) === grow) boxAnims.delete(el);
+        el.style.overflow = "";
+        el.style.contentVisibility = "";
+      };
+      grow.addEventListener("finish", release);
+      grow.addEventListener("cancel", release);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `deps` is the trigger
   }, [box, containerRef, itemSelector, deps, enterMs, exitMs]);
 }
