@@ -6208,6 +6208,10 @@ summary:active:not(:has(button:active)) {
     height: auto;
     min-height: 44px;
   }
+  /* The switch is pinned to 22px and clips its buttons, so it grows with them. */
+  .source-switch {
+    height: auto;
+  }
   /* Two classes in the base rule, so the small segmented control needs naming here. */
   .segmented--sm .segmented__btn,
   .code-controls .select-control,
