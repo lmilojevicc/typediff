@@ -110,6 +110,58 @@ export function rewriteFontFamilyCss(
   );
 }
 
+const MAX_CODE_POINT = 0x10ffff;
+const hex = (n: number): string => n.toString(16).toUpperCase();
+
+/** `U+0041-005A, U+00C0` as code point intervals; `?` wildcards span their digits. */
+function parseUnicodeRange(value: string): Array<[number, number]> {
+  const intervals: Array<[number, number]> = [];
+  for (const part of value.split(",")) {
+    const token = part.trim().replace(/^U\+/i, "");
+    if (!token) continue;
+    const [lo, hi] = token.includes("?")
+      ? [token.replaceAll("?", "0"), token.replaceAll("?", "F")]
+      : token.split("-");
+    const start = Number.parseInt(lo, 16);
+    const end = hi === undefined ? start : Number.parseInt(hi, 16);
+    if (Number.isFinite(start) && Number.isFinite(end)) intervals.push([start, end]);
+  }
+  return intervals;
+}
+
+/**
+ * Bunny serves CJK families as ~90 numbered chunks per weight with no unicode-range,
+ * so the browser fetches every chunk (megabytes) even for a Latin sample, and the
+ * connection is starved for every other font. Those chunks get the code points the
+ * labelled subsets leave uncovered: Latin text skips them, CJK text still loads them.
+ */
+function scopeUnrangedFaces(css: string): string {
+  const blocks = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
+  const ranged = blocks.filter((block) => /unicode-range\s*:/i.test(block));
+  if (ranged.length === 0 || ranged.length === blocks.length) return css;
+
+  const covered = ranged
+    .flatMap((block) =>
+      parseUnicodeRange(/unicode-range\s*:\s*([^;}]+)/i.exec(block)?.[1] ?? ""),
+    )
+    .toSorted((a, b) => a[0] - b[0]);
+  const gaps: string[] = [];
+  let next = 0;
+  for (const [start, end] of covered) {
+    if (start > next) gaps.push(start - 1 === next ? `U+${hex(next)}` : `U+${hex(next)}-${hex(start - 1)}`);
+    next = Math.max(next, end + 1);
+  }
+  if (next <= MAX_CODE_POINT) gaps.push(`U+${hex(next)}-${hex(MAX_CODE_POINT)}`);
+  if (gaps.length === 0) return css;
+
+  const range = gaps.join(", ");
+  return css.replace(/@font-face\s*\{[^}]*\}/g, (block) =>
+    /unicode-range\s*:/i.test(block)
+      ? block
+      : block.replace(/\}$/, `  unicode-range: ${range};\n}`),
+  );
+}
+
 async function fetchCssWithCache(url: string): Promise<string | null> {
   if (typeof caches !== "undefined") {
     try {
@@ -179,7 +231,9 @@ export function loadGoogleFont(font: FontEntry): Promise<void> {
       // the fallback as the font. Nothing is remembered, so a retry fetches again.
       if (!rawCss) throw new Error(`Bunny Fonts CSS request failed for ${font.slug}`);
       recordSubsetRanges(font.cssFamily, rawCss);
-      const scopedCss = rewriteFontFamilyCss(rawCss, font.cssFamily);
+      const scopedCss = scopeUnrangedFaces(
+        rewriteFontFamilyCss(rawCss, font.cssFamily),
+      );
       await injectFontCss(scopedCss);
       loadedSlugs.add(font.slug);
     } finally {
