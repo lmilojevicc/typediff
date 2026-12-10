@@ -110,7 +110,12 @@ import {
 } from "./lib/usePresence";
 import type { NerdLookup } from "./lib/nerdfonts";
 import type { ProgrammingFontsData } from "./lib/programmingfonts";
-import { decodeShareState, encodeShareState, resolveShareFonts } from "./lib/urlState";
+import {
+  decodeShareState,
+  encodeShareState,
+  resolveShareFonts,
+  shareCuts,
+} from "./lib/urlState";
 import { MOTION } from "./lib/motion";
 import { useFlipList } from "./lib/useFlip";
 import { whenFontsSettle } from "./lib/fontReady";
@@ -177,7 +182,7 @@ const CODE_KEY = "typediff:code-v1";
 const SCALE_LAYOUT_KEY = "typediff:scale-layout-v1";
 const BROWSE_LAYOUT_KEY = "typediff:browse-layout-v1";
 /* A link waits for the catalogs it names; this cap keeps a hung fetch from freezing
-   hydration (and the address bar) for good. */
+   hydration for good. */
 const SHARE_WAIT_MS = 10000;
 const PAGE_SIZE = 40;
 const SOURCE_LABELS: Record<Exclude<SourceFilter, "all">, string> = {
@@ -512,9 +517,9 @@ export function App(): JSX.Element {
     id: string;
     section: DetailSection;
   } | null>(null);
-  // Read once, on the first load: a bare decode of the hash the page was opened with.
-  // Nothing writes the URL while this is set, so a copied link is not overwritten by
-  // the defaults a cold profile mounts with.
+  // The hash the page was opened with; a link pasted into an open tab arrives through
+  // `hashchange` below. The address bar holds a link only until it is applied: state
+  // lives in storage, and a link is written only when Copy link asks for one.
   const [pendingShare, setPendingShare] = useState<
     Partial<ReturnType<typeof decodeShareState>> | null
   >(() =>
@@ -953,8 +958,8 @@ export function App(): JSX.Element {
     return () => window.clearTimeout(timer);
   }, [pendingShare]);
 
-  // Hydration runs before the address bar is written: a cold profile opening a copied
-  // link sees the shared comparison, not the empty one it mounted with.
+  // A link replaces what this browser had saved: a cold profile opening a copied link
+  // sees the shared comparison, not the empty one it mounted with.
   useEffect(() => {
     if (!pendingShare || shareAppliedRef.current) return undefined;
     const shared = pendingShare;
@@ -966,6 +971,12 @@ export function App(): JSX.Element {
     }
     shareAppliedRef.current = true;
     setPendingShare(null);
+    // Applied, so the link leaves the address bar; it would go stale with the first edit.
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${window.location.search}`,
+    );
 
     if (shared.view) setViewMode(shared.view);
     setComparisonMode((mode) => {
@@ -1026,40 +1037,20 @@ export function App(): JSX.Element {
     setCompareIds((prev) => oneVariantPerFamily(prev, familyByFontId));
   }, [pendingShare, loadingCatalog, familyByFontId]);
 
-  // Keep the address bar shareable without adding history entries per keystroke.
+  // A link pasted into a tab that already has Typediff open is a hash-only navigation,
+  // with no reload; it goes through the same wait-and-apply path as a cold open.
+  // Clearing the hash with replaceState does not fire `hashchange`, so this never loops.
   useEffect(() => {
-    if (pendingShare) return undefined;
-    const timer = window.setTimeout(() => {
-      const hash = encodeShareState({
-        view: viewMode,
-        mode: comparisonMode,
-        layout: scaleLayout,
-        fonts: compareIds,
-        size: specimen.fontSizePx,
-        weight: specimen.weight,
-        tracking: specimen.letterSpacingEm,
-        italic: specimen.italic,
-        sample: sampleText.trim(),
-        slotTexts: shareSlotTexts(scaleSlots),
-      });
-      window.history.replaceState(null, "", `#${hash}`);
-    }, 400);
-    return () => {
-      window.clearTimeout(timer);
+    const onHashChange = (): void => {
+      const shared = decodeShareState(window.location.hash);
+      if (!shared) return;
+      shareAppliedRef.current = false;
+      shareDeadlineRef.current = false;
+      setPendingShare(shared);
     };
-  }, [
-    pendingShare,
-    viewMode,
-    comparisonMode,
-    scaleLayout,
-    compareIds,
-    specimen.fontSizePx,
-    specimen.weight,
-    specimen.letterSpacingEm,
-    specimen.italic,
-    sampleText,
-    scaleSlots,
-  ]);
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   const licenseCounts = useMemo(() => {
     let commercial = 0;
@@ -1248,7 +1239,7 @@ export function App(): JSX.Element {
   );
 
   const copyShareLink = async (): Promise<void> => {
-    const hash = encodeShareState({
+    const shared = {
       view: viewMode,
       mode: comparisonMode,
       layout: scaleLayout,
@@ -1259,24 +1250,34 @@ export function App(): JSX.Element {
       italic: specimen.italic,
       sample: sampleText.trim(),
       slotTexts: shareSlotTexts(scaleSlots),
-    });
-    // The address bar becomes the link that is about to be copied.
-    window.history.replaceState(null, "", `#${hash}`);
+    };
+    const hash = encodeShareState(shared);
     const url = `${window.location.origin}${window.location.pathname}#${hash}`;
+    // What the link leaves out is said up front, not discovered by the recipient.
+    const cuts = shareCuts(shared);
+    const notes: string[] = [];
+    if (cuts.fontsKept < cuts.fontsTotal) {
+      notes.push(`Link includes the first ${cuts.fontsKept} of ${cuts.fontsTotal} fonts.`);
+    }
+    if (cuts.sampleLimit !== null) {
+      notes.push(`Sample text is cut to its first ${cuts.sampleLimit} characters.`);
+    }
+    if (compareSystemFonts.length > 0) {
+      notes.push("System fonts in it show only where they are installed.");
+    }
     const result = await copyText(url);
     if (result === "copied") {
       setLinkFallback(null);
       showToast(
-        compareSystemFonts.length > 0
-          ? "Link copied. System fonts in it show only where they are installed."
-          : "Link copied",
+        ["Link copied.", ...notes].join(" "),
         undefined,
-        compareSystemFonts.length > 0 ? 4000 : 1600,
+        notes.length > 0 ? 4000 + 2000 * (notes.length - 1) : 1600,
       );
       return;
     }
     // No clipboard API and the selection command was refused: show the URL itself.
     setLinkFallback(url);
+    if (notes.length > 0) showToast(notes.join(" "), undefined, 6000);
   };
 
   // Browser chrome follows the page background, and the tab title follows the view.
@@ -1864,16 +1865,10 @@ export function App(): JSX.Element {
     } catch {
       // The import still happened; only the note after the reload is lost.
     }
-    // The address carries the specimen settings too; with settings restored only the
-    // view, mode and comparison stay, so the link does not put the old ones back.
+    // A link still waiting for its catalogs would be applied again after the reload,
+    // over the settings just restored; drop it so the import is what loads.
     if (plan.settings) {
-      const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-      const kept = new URLSearchParams();
-      for (const key of ["v1", "v", "m", "f"]) {
-        const value = params.get(key);
-        if (value !== null) kept.set(key, value);
-      }
-      history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${kept.toString()}`);
+      history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
     }
     window.location.reload();
   };

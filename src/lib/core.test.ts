@@ -17,6 +17,7 @@ import { percentDelta } from "./metrics";
 import {
   decodeShareState,
   encodeShareState,
+  shareCuts,
   resolveShareFonts,
 } from "./urlState";
 import {
@@ -370,11 +371,24 @@ describe("shareable URL state", () => {
   });
 
   test("caps the font list so a hand-edited hash cannot blow up the workspace", () => {
-    const many = Array.from({ length: 40 }, (_, i) => `google:font-${i}`).join(
+    const many = Array.from({ length: 60 }, (_, i) => `google:font-${i}`).join(
       ",",
     );
     const decoded = decodeShareState(`#v1=1&f=${many}`);
-    expect(decoded?.fonts?.length).toBe(12);
+    expect(decoded?.fonts?.length).toBe(48);
+  });
+
+  test("encoder and decoder agree on the cap, and Copy link can say what was left out", () => {
+    const fonts = Array.from({ length: 60 }, (_, i) => `google:font-${i}`);
+    const state = { ...emptyState, fonts, sample: "x".repeat(250) };
+    const decoded = decodeShareState(`#${encodeShareState(state)}`);
+    expect(decoded?.fonts).toEqual(fonts.slice(0, 48));
+    expect(shareCuts(state)).toEqual({ fontsTotal: 60, fontsKept: 48, sampleLimit: 200 });
+    expect(shareCuts({ fonts: fonts.slice(0, 3), sample: "Hi" })).toEqual({
+      fontsTotal: 3,
+      fontsKept: 3,
+      sampleLimit: null,
+    });
   });
 });
 

@@ -1,7 +1,9 @@
 import type { ComparisonMode, ScaleLayout, ViewMode } from "../types";
 
 const VERSION = "v1";
-const MAX_FONTS = 12;
+// One cap for both ends, so a link never carries fonts its own decoder throws away.
+// Well past any comparison anyone reads side by side, and still a URL every chat app keeps.
+const MAX_FONTS = 48;
 const MAX_SAMPLE = 200;
 const MAX_SLOT_TEXT = 400;
 const MAX_SLOT_TEXTS = 12;
@@ -27,6 +29,27 @@ const VIEWS: ViewMode[] = ["browse", "compare"];
 const LAYOUTS: ScaleLayout[] = ["columns", "styles", "table"];
 const FONT_ID = /^[a-z]+:[a-z0-9._-]+$/i;
 
+function shareableFonts(fonts: string[]): string[] {
+  return fonts.filter((id) => !id.startsWith("local:"));
+}
+
+/**
+ * What a link made from this state leaves out, so Copy link can say so instead of the
+ * recipient finding a shorter comparison or a cut-off sample.
+ */
+export function shareCuts(state: Pick<SharedState, "fonts" | "sample">): {
+  fontsTotal: number;
+  fontsKept: number;
+  sampleLimit: number | null;
+} {
+  const fontsTotal = shareableFonts(state.fonts).length;
+  return {
+    fontsTotal,
+    fontsKept: Math.min(fontsTotal, MAX_FONTS),
+    sampleLimit: state.sample.length > MAX_SAMPLE ? MAX_SAMPLE : null,
+  };
+}
+
 function clamp(
   value: number,
   min: number,
@@ -45,9 +68,9 @@ export function encodeShareState(state: SharedState): string {
   params.set("l", state.layout);
   // An empty comparison is written as `f=`, so the link clears the recipient's. A
   // comparison of local files only is not empty, it just cannot travel: no `f` at all.
-  const shareable = state.fonts.filter((id) => !id.startsWith("local:"));
+  const shareable = shareableFonts(state.fonts);
   if (shareable.length > 0 || state.fonts.length === 0) {
-    params.set("f", shareable.join(","));
+    params.set("f", shareable.slice(0, MAX_FONTS).join(","));
   }
   params.set("s", String(Math.round(state.size * 10) / 10));
   params.set("w", String(state.weight));
