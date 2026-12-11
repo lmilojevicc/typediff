@@ -3931,6 +3931,14 @@ button.badge--license {
   transition: opacity var(--dur-exit) var(--ease-exit);
 }
 
+/* It replaces the empty state in one frame, as hover previews swap everywhere else: the
+   sections' own fade-in (for a role switched on) left a blank frame between the two. */
+@starting-style {
+  .style-compare.is-preview-only .style-section {
+    opacity: 1;
+  }
+}
+
 .font-order {
   position: sticky;
   inset-block-start: calc(var(--topbar-height, 56px) + 8px);
@@ -4120,6 +4128,13 @@ button.badge--license {
   font-size: 0.8125rem;
   font-weight: 500;
   overflow-wrap: break-word;
+}
+
+.style-row__name--preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 /* The name sits on the same baseline as the size line above each specimen. */

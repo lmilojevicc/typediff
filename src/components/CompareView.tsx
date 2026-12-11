@@ -598,60 +598,78 @@ export function CompareView({
         >
           {/* The sections below are h3s: the layout names itself in an h2 first. */}
           <h2 className="sr-only">Comparison by text role</h2>
-          <ol
-            ref={orderRef}
-            className="font-order"
-            aria-label="Comparison order. Drag to reorder."
-          >
-            {animatedColumns.map(({ item: font, exiting }, index) => (
-              <li
-                key={font.id}
-                data-font-id={font.id}
-                className={`font-order__chip ${exiting ? "is-exiting" : ""} ${font.id === ghost?.id ? "is-ghost" : ""}`}
-                inert={font.id === ghost?.id}
-              >
-                {/* A leaving chip keeps its grip, or it snapped narrower first. */}
-                {(fonts.length > 1 || exiting) && font.id !== ghost?.id && (
-                  <GripIcon size={12} className="font-order__grip" />
-                )}
-                <span className="font-order__index tabular">{index + 1}</span>
-                <span className="font-order__name" title={font.familyName}>
-                  {font.familyName}
-                </span>
-                {font.id === ghost?.id && (
+          {/* Nothing to order while the preview is alone: a bar holding only its chip
+              offered arrows and a remove button that did nothing, and dropped out in one
+              frame on leaving, lifting every section with it. */}
+          {!previewOnly && (
+            <ol
+              ref={orderRef}
+              className="font-order"
+              aria-label="Comparison order. Drag to reorder."
+            >
+              {realColumns.map(({ item: font, exiting }, index) => {
+                return (
+                  <li
+                    key={font.id}
+                    data-font-id={font.id}
+                    className={`font-order__chip ${exiting ? "is-exiting" : ""}`}
+                  >
+                    {/* A leaving chip keeps its grip, or it snapped narrower first. */}
+                    {(fonts.length > 1 || exiting) && (
+                      <GripIcon size={12} className="font-order__grip" />
+                    )}
+                    <span className="font-order__index tabular">{index + 1}</span>
+                    <span className="font-order__name" title={font.familyName}>
+                      {font.familyName}
+                    </span>
+                    {/* On the chip, once per font, rather than on each of its rows. */}
+                    {knownFontState(font) === "failed" && <LoadFailedBadge font={font} />}
+                    <button
+                      type="button"
+                      className="font-order__btn"
+                      aria-label={`Move ${font.familyName} earlier`}
+                      disabled={index === 0}
+                      onClick={() => onMoveFont(font.id, -1)}
+                    >
+                      <ArrowLeftIcon size={12} className="icon-directional" />
+                    </button>
+                    <button
+                      type="button"
+                      className="font-order__btn"
+                      aria-label={`Move ${font.familyName} later`}
+                      disabled={index === fonts.length - 1}
+                      onClick={() => onMoveFont(font.id, 1)}
+                    >
+                      <ArrowRightIcon size={12} className="icon-directional" />
+                    </button>
+                    <button
+                      type="button"
+                      className="font-order__btn"
+                      aria-label={`Remove ${font.familyName} from comparison`}
+                      onClick={() => onRemoveFont(font.id)}
+                    >
+                      <CloseIcon size={12} />
+                    </button>
+                  </li>
+                );
+              })}
+              {/* The preview's chip follows the rows' presence, not the column list
+                  (which drops it at once): it fades out with them as the pointer leaves. */}
+              {styleGhostFont && (
+                <li
+                  key={`preview:${styleGhostFont.id}`}
+                  className={`font-order__chip is-ghost ${styleGhost.visible ? "" : "is-exiting"}`}
+                  inert
+                >
+                  <span className="font-order__index tabular">{realColumns.length + 1}</span>
+                  <span className="font-order__name" title={styleGhostFont.familyName}>
+                    {styleGhostFont.familyName}
+                  </span>
                   <span className="preview-tag preview-tag--inline">Preview</span>
-                )}
-                {/* On the chip, once per font, rather than on each of its rows. */}
-                {knownFontState(font) === "failed" && <LoadFailedBadge font={font} />}
-                <button
-                  type="button"
-                  className="font-order__btn"
-                  aria-label={`Move ${font.familyName} earlier`}
-                  disabled={index === 0}
-                  onClick={() => onMoveFont(font.id, -1)}
-                >
-                  <ArrowLeftIcon size={12} className="icon-directional" />
-                </button>
-                <button
-                  type="button"
-                  className="font-order__btn"
-                  aria-label={`Move ${font.familyName} later`}
-                  disabled={index === fonts.length - 1}
-                  onClick={() => onMoveFont(font.id, 1)}
-                >
-                  <ArrowRightIcon size={12} className="icon-directional" />
-                </button>
-                <button
-                  type="button"
-                  className="font-order__btn"
-                  aria-label={`Remove ${font.familyName} from comparison`}
-                  onClick={() => onRemoveFont(font.id)}
-                >
-                  <CloseIcon size={12} />
-                </button>
-              </li>
-            ))}
-          </ol>
+                </li>
+              )}
+            </ol>
+          )}
 
           {animatedSlots.map(({ item: slot, exiting: slotExiting }) => (
             <section
@@ -704,9 +722,11 @@ export function CompareView({
                     <div className="style-ghost__clip">
                       {/* Keyed by font: the next hovered face takes the last one's place. */}
                       <div key={styleGhostFont.id} className="style-row is-ghost">
-                        <span className="preview-tag">Preview</span>
-                        <span className="style-row__name">
+                        {/* The tag sits under the name: in the row's corner it covered
+                            the end of any specimen line long enough to reach it. */}
+                        <span className="style-row__name style-row__name--preview">
                           <span className="name-link">{styleGhostFont.familyName}</span>
+                          <span className="preview-tag preview-tag--inline">Preview</span>
                         </span>
                         <ScaleSlotSpecimen
                           font={styleGhostFont}
