@@ -152,7 +152,8 @@ async function unwrapWoffIfNeeded(buffer: ArrayBuffer): Promise<ArrayBuffer> {
   const numTables = view.getUint16(12, false);
   if (44 + numTables * 20 > buffer.byteLength) return buffer;
 
-  const tables: Array<{ tag: number; bytes: Uint8Array }> = [];
+  // Each table inflates on its own stream, all at once; the order is kept by the array.
+  const pending: Array<Promise<{ tag: number; bytes: Uint8Array }>> = [];
   for (let i = 0; i < numTables; i++) {
     const rec = 44 + i * 20;
     const tag = view.getUint32(rec, false);
@@ -162,17 +163,19 @@ async function unwrapWoffIfNeeded(buffer: ArrayBuffer): Promise<ArrayBuffer> {
     if (offset + compLen > buffer.byteLength) return buffer;
     const rawSlice = new Uint8Array(buffer, offset, compLen);
     if (compLen === origLen) {
-      tables.push({ tag, bytes: rawSlice });
+      pending.push(Promise.resolve({ tag, bytes: rawSlice }));
     } else {
       const stream = new Blob([rawSlice])
         .stream()
         .pipeThrough(new DecompressionStream("deflate"));
-      const decompressed = new Uint8Array(
-        await new Response(stream).arrayBuffer(),
+      pending.push(
+        new Response(stream)
+          .arrayBuffer()
+          .then((inflated) => ({ tag, bytes: new Uint8Array(inflated) })),
       );
-      tables.push({ tag, bytes: decompressed });
     }
   }
+  const tables = await Promise.all(pending);
 
   const headerSize = 12 + numTables * 16;
   let totalSize = headerSize;
@@ -279,8 +282,10 @@ export async function ingestLocalFontFiles(
   const failed: string[] = [];
   const stored: StoredFontFile[] = [];
 
+  // One file at a time: a folder of fonts read at once holds every buffer in memory.
   for (const file of files) {
     try {
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       const buffer = await file.arrayBuffer();
       const sfntBuffer = await unwrapWoffIfNeeded(buffer);
       const sfnt = parseSfntMetadata(sfntBuffer);

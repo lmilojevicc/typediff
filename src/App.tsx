@@ -349,6 +349,12 @@ function openSidebarInstantly(): void {
   );
 }
 
+const EMPTY_PROGRAMMING_DATA: ProgrammingFontsData = {
+  fonts: [],
+  tags: new Map(),
+  widths: new Map(),
+};
+
 export function App(): JSX.Element {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [googleFonts, setGoogleFonts] = useState<FontEntry[]>([]);
@@ -365,11 +371,20 @@ export function App(): JSX.Element {
       .then((m) => m.loadProgrammingFontsData())
       .then((data) => {
         if (!cancelled) setProgrammingData(data);
+      })
+      // A chunk that fails to load (a deploy replaced it, the network dropped) leaves this
+      // collection out; left null, the catalog never counted as settled.
+      .catch(() => {
+        if (!cancelled) setProgrammingData(EMPTY_PROGRAMMING_DATA);
       });
     void import("./lib/nerdfonts")
       .then((m) => m.loadNerdLookup())
       .then((lookup) => {
         if (!cancelled) setNerdLookup(lookup);
+      })
+      // Without the index the "Nerd Font version" filter has nothing to offer.
+      .catch(() => {
+        if (!cancelled) setNerdLookup(null);
       });
     return () => {
       cancelled = true;
@@ -384,11 +399,16 @@ export function App(): JSX.Element {
   const [systemProbed, setSystemProbed] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    void import("./lib/systemfonts").then((m) => {
-      if (cancelled) return;
-      setSystemFonts(m.detectSystemFonts());
-      setSystemProbed(true);
-    });
+    void import("./lib/systemfonts")
+      .then((m) => {
+        if (cancelled) return;
+        setSystemFonts(m.detectSystemFonts());
+        setSystemProbed(true);
+      })
+      // A chunk that fails to load means no probe, not a list that never settles.
+      .catch(() => {
+        if (!cancelled) setSystemProbed(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -547,6 +567,7 @@ export function App(): JSX.Element {
     },
     [],
   );
+  useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
   const [metricsOpen, setMetricsOpen] = useState(false);
   // The font whose detail drawer is open, and the section a licence badge asked for.
   const [fontDetail, setFontDetail] = useState<{
@@ -556,6 +577,8 @@ export function App(): JSX.Element {
   // The hash the page was opened with; a link pasted into an open tab arrives through
   // `hashchange` below. The address bar holds a link only until it is applied: state
   // lives in storage, and a link is written only when Copy link asks for one.
+  // State, not a ref: the effects below run again when a link arrives or is applied.
+  // react-doctor-disable-next-line react-doctor/rerender-state-only-in-handlers
   const [pendingShare, setPendingShare] = useState<
     Partial<ReturnType<typeof decodeShareState>> | null
   >(() =>
@@ -694,19 +717,22 @@ export function App(): JSX.Element {
       prevMobileOpenRef.current = mobileSidebarOpen;
       return;
     }
+    let target: { current: HTMLElement | null } | null = null;
     if (mobileSidebarOpen && !prevMobileOpenRef.current) {
       if (openedForSearchRef.current) {
         openedForSearchRef.current = false;
-        const target =
-          viewModeRef.current === "compare" ? addSearchRef : searchInputRef;
-        window.setTimeout(() => target.current?.focus(), 0);
+        target = viewModeRef.current === "compare" ? addSearchRef : searchInputRef;
       } else {
-        window.setTimeout(() => sidebarCloseBtnRef.current?.focus(), 0);
+        target = sidebarCloseBtnRef;
       }
     } else if (!mobileSidebarOpen && prevMobileOpenRef.current) {
-      window.setTimeout(() => sidebarToggleBtnRef.current?.focus(), 0);
+      target = sidebarToggleBtnRef;
     }
     prevMobileOpenRef.current = mobileSidebarOpen;
+    if (!target) return undefined;
+    const focusTarget = target;
+    const timer = window.setTimeout(() => focusTarget.current?.focus(), 0);
+    return () => window.clearTimeout(timer);
   }, [mobileSidebarOpen, isMobileViewport]);
 
   // Entering Compare with nothing selected puts the caret where the next step is.
@@ -717,7 +743,8 @@ export function App(): JSX.Element {
     if (!entered || viewMode !== "compare") return;
     if (isMobileViewport || sidebarCollapsed) return;
     if (compareIds.length > 0) return;
-    window.setTimeout(() => addSearchRef.current?.focus(), 0);
+    const timer = window.setTimeout(() => addSearchRef.current?.focus(), 0);
+    return () => window.clearTimeout(timer);
   }, [viewMode, isMobileViewport, sidebarCollapsed, compareIds.length]);
 
   const loadRemoteCatalogs = (retryFailedOnly = false): Promise<void> => {
@@ -910,6 +937,7 @@ export function App(): JSX.Element {
   }, [sampleText]);
 
   useEffect(() => {
+    let focusTimer: number | undefined;
     const onKeyDown = (e: KeyboardEvent): void => {
       const target = e.target as HTMLElement | null;
       const isInput =
@@ -928,7 +956,8 @@ export function App(): JSX.Element {
             openSidebarInstantly();
             setSidebarCollapsed(false);
           }
-          window.setTimeout(
+          window.clearTimeout(focusTimer);
+          focusTimer = window.setTimeout(
             () =>
               (viewModeRef.current === "compare"
                 ? addSearchRef
@@ -960,7 +989,10 @@ export function App(): JSX.Element {
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.clearTimeout(focusTimer);
+    };
   }, [mobileSidebarOpen, isMobileViewport, sidebarCollapsed]);
 
   const allFonts = useMemo(() => {
@@ -1462,9 +1494,9 @@ export function App(): JSX.Element {
   const toggleCompare = useCallback(
     (fontId: string): void => {
       setCompareIds((prev) => {
-        const ids = familyVariantIds(fontId);
-        if (prev.some((id) => ids.includes(id))) {
-          return prev.filter((id) => !ids.includes(id));
+        const ids = new Set(familyVariantIds(fontId));
+        if (prev.some((id) => ids.has(id))) {
+          return prev.filter((id) => !ids.has(id));
         }
         return [...prev, fontId];
       });
@@ -1518,9 +1550,9 @@ export function App(): JSX.Element {
   // Adding from the Add panel. In Code the new font becomes B, which is what the pane
   // comparison is for; the panel stays open so several can be added in a row.
   const addFromPanel = (fontId: string): void => {
-    const ids = familyVariantIds(fontId);
+    const ids = new Set(familyVariantIds(fontId));
     setCompareIds((prev) =>
-      prev.some((id) => ids.includes(id)) ? prev : [...prev, fontId],
+      prev.some((id) => ids.has(id)) ? prev : [...prev, fontId],
     );
     if (comparisonMode === "code") setCodePickedId(fontId);
   };
@@ -1539,8 +1571,10 @@ export function App(): JSX.Element {
   // already sees, so the state only has to agree with it.
   const setCompareOrder = (ids: string[]): void => {
     setCompareIds((prev) => {
-      const next = ids.filter((id) => prev.includes(id));
-      const missing = prev.filter((id) => !next.includes(id));
+      const had = new Set(prev);
+      const next = ids.filter((id) => had.has(id));
+      const kept = new Set(next);
+      const missing = prev.filter((id) => !kept.has(id));
       const merged = [...next, ...missing];
       const unchanged =
         merged.length === prev.length &&
@@ -2180,9 +2214,10 @@ export function App(): JSX.Element {
       catalogSettled ? FIRST_REVEAL_FONT_MS : FIRST_REVEAL_CATALOG_MS,
     );
     // A beat for the cards to mount and the observer to start their loads.
-    const start = catalogSettled
-      ? window.setTimeout(() => void whenFontsSettle().then(reveal), 120)
-      : undefined;
+    let start: number | undefined;
+    if (catalogSettled) {
+      start = window.setTimeout(() => void whenFontsSettle().then(reveal), 120);
+    }
     return () => {
       done = true;
       window.clearTimeout(cap);

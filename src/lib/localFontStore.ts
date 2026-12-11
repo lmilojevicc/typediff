@@ -92,7 +92,7 @@ export async function saveFontFiles(
   let quotaExceeded = false;
   for (const file of files) {
     try {
-      // eslint-disable-next-line no-await-in-loop -- see above
+      // eslint-disable-next-line no-await-in-loop, react-doctor/async-await-in-loop -- see above
       await transact(FILES, "readwrite", (store) => store.put(file));
     } catch (err: unknown) {
       unsaved.push(file.fileName);

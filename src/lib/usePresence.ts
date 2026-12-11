@@ -60,14 +60,53 @@ export interface AnimatedItem<T> {
   exiting: boolean;
 }
 
+/**
+ * The next list on screen: incoming items in their new order, with items that just left
+ * kept in their old slots (marked exiting) until their exit has played. Pure.
+ */
+function reconcile<T>(
+  prev: AnimatedItem<T>[],
+  items: T[],
+  getKey: (item: T) => string,
+): AnimatedItem<T>[] {
+  const incoming = new Set(items.map(getKey));
+  const active = items.map((item) => ({ key: getKey(item), item, exiting: false }));
+  const result: AnimatedItem<T>[] = [];
+  let activeIdx = 0;
+  // Leaving items hold their slot; the incoming ones fill the other slots in order.
+  for (const entry of prev) {
+    if (!incoming.has(entry.key)) {
+      result.push(entry.exiting ? entry : { ...entry, exiting: true });
+    } else if (activeIdx < active.length) {
+      result.push(active[activeIdx]);
+      activeIdx += 1;
+    }
+  }
+  while (activeIdx < active.length) {
+    result.push(active[activeIdx]);
+    activeIdx += 1;
+  }
+  return result;
+}
+
 export function useAnimatedList<T>(
   items: T[],
   getKey: (item: T) => string,
   exitMs: number = MOTION.exitUnmount,
 ): AnimatedItem<T>[] {
-  const [rendered, setRendered] = useState<AnimatedItem<T>[]>(() =>
-    items.map((item) => ({ key: getKey(item), item, exiting: false })),
-  );
+  // The list is worked out during render, from the items of this render. Updated from an
+  // effect, it lagged one render behind: a field fed from it got its previous text back
+  // after each keystroke, and the caret jumped to the end.
+  const [state, setState] = useState(() => ({
+    items,
+    rendered: items.map((item) => ({ key: getKey(item), item, exiting: false })),
+  }));
+  let rendered = state.rendered;
+  if (state.items !== items) {
+    rendered = reconcile(state.rendered, items, getKey);
+    setState({ items, rendered });
+  }
+
   // When each leaving item is due to unmount. One shared timer removes every due item in a
   // single update: a timer per item meant a search hiding 250 cards re-rendered (and
   // re-measured for FLIP) the list 250 times in a row.
@@ -85,77 +124,39 @@ export function useAnimatedList<T>(
         // A frame of tolerance: items that left together go together.
         for (const [key, at] of deadlines) if (at <= now + 16) due.add(key);
         for (const key of due) deadlines.delete(key);
-        if (due.size > 0) setRendered((curr) => curr.filter((x) => !due.has(x.key)));
+        if (due.size > 0) {
+          setState((curr) => ({
+            ...curr,
+            rendered: curr.rendered.filter((x) => !due.has(x.key)),
+          }));
+        }
         schedule();
       },
       Math.max(0, next - performance.now()),
     );
   }, []);
 
-  // Layout, not passive: a passive effect runs after paint, so every reorder (a drag
-  // drop, the arrow buttons) showed one frame of the old order before the new one.
+  // Each item that starts leaving gets its deadline; one that came back loses it.
   useLayoutEffect(() => {
-    const incomingMap = new Map<string, T>();
-    for (const item of items) {
-      incomingMap.set(getKey(item), item);
+    const deadlines = deadlinesRef.current;
+    const exiting = new Set<string>();
+    const now = performance.now();
+    for (const entry of rendered) {
+      if (!entry.exiting) continue;
+      exiting.add(entry.key);
+      if (!deadlines.has(entry.key)) deadlines.set(entry.key, now + exitMs);
     }
+    for (const key of deadlines.keys()) if (!exiting.has(key)) deadlines.delete(key);
+    scheduleRemoval();
+  }, [rendered, exitMs, scheduleRemoval]);
 
-    setRendered((prev) => {
-      const next: AnimatedItem<T>[] = [];
-      const seen = new Set<string>();
-
-      for (const entry of prev) {
-        const fresh = incomingMap.get(entry.key);
-        if (fresh) {
-          deadlinesRef.current.delete(entry.key);
-          next.push({ key: entry.key, item: fresh, exiting: false });
-          seen.add(entry.key);
-        } else {
-          if (!deadlinesRef.current.has(entry.key)) {
-            deadlinesRef.current.set(entry.key, performance.now() + exitMs);
-          }
-          next.push({ key: entry.key, item: entry.item, exiting: true });
-          seen.add(entry.key);
-        }
-      }
-
-      // Preserve exact ordering of incoming active items while keeping exiting items in place.
-      const orderedActive = items.map((item) => ({
-        key: getKey(item),
-        item,
-        exiting: false,
-      }));
-      const result: AnimatedItem<T>[] = [];
-      let activeIdx = 0;
-      for (const entry of next) {
-        if (entry.exiting) {
-          result.push(entry);
-        } else if (activeIdx < orderedActive.length) {
-          result.push(orderedActive[activeIdx]);
-          activeIdx += 1;
-        }
-      }
-      while (activeIdx < orderedActive.length) {
-        const added = orderedActive[activeIdx];
-        if (!seen.has(added.key) || !result.some((r) => r.key === added.key)) {
-          result.push(added);
-        }
-        activeIdx += 1;
-      }
-
-      // The updater runs when the render happens, so the deadlines it just set are known here.
-      scheduleRemoval();
-      return result;
-    });
-  }, [items, getKey, exitMs, scheduleRemoval]);
-
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const deadlines = deadlinesRef.current;
+    return () => {
       window.clearTimeout(timerRef.current);
-      deadlinesRef.current.clear();
-    },
-    [],
-  );
+      deadlines.clear();
+    };
+  }, []);
 
   return rendered;
 }
@@ -261,8 +262,9 @@ function useBoxPresence(
           anim.cancel();
           el.style.overflow = "";
         };
-        anim.addEventListener("finish", done);
         anim.reverse();
+        // A reversal cancelled by the next change is not done; that change takes over.
+        anim.finished.then(done, () => undefined);
       } else if (!exiting && (!seen.has(key) || fresh.has(key))) {
         seen.add(key);
         // Takes the place of an item that left in the same frame (one preview swapped
@@ -376,8 +378,8 @@ function useBoxPresence(
         el.style.overflow = "";
         el.style.contentVisibility = "";
       };
-      grow.addEventListener("finish", release);
-      grow.addEventListener("cancel", release);
+      // Released on finish and on cancel (a cancelled grow rejects).
+      grow.finished.then(release, release);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `deps` is the trigger
   }, [box, containerRef, itemSelector, deps, enterMs, exitMs]);

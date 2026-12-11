@@ -321,9 +321,14 @@ export function AddFontsPanel({
       return x.name.localeCompare(y.name);
     });
   }, [families, query, isCode, allCategories, codeTags, codeFilters]);
-  const [limit, setLimit] = useState(RESULT_PAGE);
+  const [paged, setPaged] = useState({ matches, limit: RESULT_PAGE });
   // A new search or filter starts again from the first page.
-  useEffect(() => setLimit(RESULT_PAGE), [matches]);
+  const limit = paged.matches === matches ? paged.limit : RESULT_PAGE;
+  const setLimit = (next: (prev: number) => number): void =>
+    setPaged((prev) => ({
+      matches,
+      limit: next(prev.matches === matches ? prev.limit : RESULT_PAGE),
+    }));
   const results = useMemo(() => matches.slice(0, limit), [matches, limit]);
   const hasMore = matches.length > results.length;
   const active = Math.min(activeIndex, results.length - 1);
@@ -661,7 +666,7 @@ export function AddFontsPanel({
         ) : (
           // Chips leave the caret in the search field, so the arrows keep working; the
           // selects still take focus to open. The handlers only hear the controls inside.
-          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions, react-doctor/click-events-have-key-events, react-doctor/no-static-element-interactions
           <div
             className="add-panel__filters"
             onMouseDown={(e) => {
@@ -693,7 +698,7 @@ export function AddFontsPanel({
         id={LIST_ID}
         className="picker-list"
         // A native <table> cannot be a scrolling list of specimen cards.
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role, react-doctor/no-noninteractive-element-to-interactive-role
         role="grid"
         aria-label="Fonts"
         onPointerEnter={() => {
@@ -711,7 +716,7 @@ export function AddFontsPanel({
           return (
             <li
               key={family.key}
-              // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role, react-doctor/no-noninteractive-element-to-interactive-role
               role="row"
               className={`picker-item ${index === active ? "is-active" : ""} ${added ? "is-added" : ""}`}
               // pointermove, not pointerenter: a list scrolled by the arrow keys under a

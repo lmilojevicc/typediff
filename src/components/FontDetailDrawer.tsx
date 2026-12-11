@@ -69,9 +69,10 @@ export function FontDetailDrawer({
     font: FontEntry;
     variants: FontEntry[];
   } | null>(font ? { font, variants } : null);
-  useEffect(() => {
-    if (font) setLast({ font, variants });
-  }, [font, variants]);
+  // Kept during render, not after it: the closing drawer still shows the last font.
+  if (font && (last?.font !== font || last.variants !== variants)) {
+    setLast({ font, variants });
+  }
 
   const current = font ?? last?.font ?? null;
   const shownVariants = font ? variants : (last?.variants ?? []);
@@ -79,11 +80,12 @@ export function FontDetailDrawer({
   // A badge opens the drawer on its licence section; the deep link has to be visible and
   // announced, not just scrolled to.
   useEffect(() => {
-    if (!open || section !== "license") return;
-    window.setTimeout(() => {
+    if (!open || section !== "license") return undefined;
+    const timer = window.setTimeout(() => {
       licenseRef.current?.scrollIntoView({ block: "start" });
       licenseRef.current?.focus({ preventScroll: true });
     }, 0);
+    return () => window.clearTimeout(timer);
   }, [open, section, font?.id]);
 
   useEffect(() => {
@@ -119,9 +121,12 @@ export function FontDetailDrawer({
   const runDownload = async (): Promise<void> => {
     if (!download || !current || downloading) return;
     setDownloading(true);
-    const result = await saveDownload(download, current.familyName);
-    setDownloading(false);
-    onToast(result.message);
+    try {
+      const result = await saveDownload(download, current.familyName);
+      onToast(result.message);
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const copyCss = async (): Promise<void> => {

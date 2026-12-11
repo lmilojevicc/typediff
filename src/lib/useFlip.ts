@@ -192,8 +192,8 @@ export function useFlipList(
         // A replacement glide may already own the element; only the latest one clears it.
         if (gliding.get(el) === glide) gliding.delete(el);
       };
-      glide.addEventListener("finish", settle);
-      glide.addEventListener("cancel", settle);
+      // Settles on finish and on cancel (a cancelled glide rejects).
+      glide.finished.then(settle, settle);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `deps` is the trigger
   }, [containerRef, itemSelector, deps, scrollerRef]);
@@ -205,8 +205,12 @@ export function useFlipList(
   // rebuilt per list change, its initial callback re-measured every card after each
   // filter keystroke, although the effect above already records a fresh baseline.
   const rebaselineRef = useRef<(container: HTMLElement) => void>(() => undefined);
-  rebaselineRef.current = (container) => record(measure(container));
+  useLayoutEffect(() => {
+    rebaselineRef.current = (container) => record(measure(container));
+  });
   const observedRef = useRef<{ container: HTMLElement; stop: () => void } | null>(null);
+  // Cleaned up through `stop`, below: per container, not per render.
+  // react-doctor-disable-next-line react-doctor/effect-needs-cleanup
   useEffect(() => {
     const container = containerRef.current;
     if (observedRef.current?.container === container) return;
@@ -214,6 +218,9 @@ export function useFlipList(
     observedRef.current = null;
     if (!container) return;
     let timer = 0;
+    // Disconnected by `stop`: when the container changes, and in the unmount effect below.
+    // Not returned from here, or every render would rebuild it.
+    // react-doctor-disable-next-line react-doctor/effect-observer-needs-disconnect
     const observer = new ResizeObserver(() => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => rebaselineRef.current(container), MOTION.slow);

@@ -123,33 +123,25 @@ export function FontTable({
 
   // A specimen leaves as well as arrives: the animated list keeps it mounted for one
   // exit, so the cell can shrink and fade instead of vanishing in a frame.
-  const presentRoles = useAnimatedList(visibleRoles, roleKey, MOTION.exitUnmount);
-  // The animated list catches up after the render, so the render after a keystroke
-  // would hand each specimen field its previous text and the caret would jump to the
-  // end. It decides which roles are on screen; what each shows comes from the live ones.
-  const animatedRoles = useMemo(() => {
-    const live = new Map(visibleRoles.map((role) => [roleKey(role), role]));
-    return presentRoles.map((entry) => ({ ...entry, item: live.get(entry.key) ?? entry.item }));
-  }, [presentRoles, visibleRoles]);
+  const animatedRoles = useAnimatedList(visibleRoles, roleKey, MOTION.exitUnmount);
   // Cells grow and shrink; the rows below follow the animated height.
-  useHeightPresence(gridRef, ".font-stack__item", presentRoles, {
+  useHeightPresence(gridRef, ".font-stack__item", animatedRoles, {
     exitMs: MOTION.exit,
   });
 
   const [shortlist, setShortlist] = useState<Shortlist>(readShortlist);
-  const updateShortlist = (fn: (prev: Shortlist) => Shortlist): void => {
-    setShortlist((prev) => {
-      const next = fn(prev);
-      try {
-        localStorage.setItem(SHORTLIST_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  };
+  const savedShortlistRef = useRef(shortlist);
+  useEffect(() => {
+    if (savedShortlistRef.current === shortlist) return;
+    savedShortlistRef.current = shortlist;
+    try {
+      localStorage.setItem(SHORTLIST_KEY, JSON.stringify(shortlist));
+    } catch {
+      // ignore
+    }
+  }, [shortlist]);
   const setMark = (id: string, mark: Mark): void =>
-    updateShortlist((prev) => {
+    setShortlist((prev) => {
       const marks = { ...prev.marks };
       if (marks[id] === mark) delete marks[id];
       else marks[id] = mark;
@@ -158,7 +150,7 @@ export function FontTable({
       return { pinned, marks };
     });
   const togglePin = (id: string): void =>
-    updateShortlist((prev) => {
+    setShortlist((prev) => {
       if (prev.pinned === id) return { ...prev, pinned: null };
       const marks = { ...prev.marks };
       if (marks[id] === "drop") delete marks[id];
@@ -170,29 +162,36 @@ export function FontTable({
   // A preview turned into a real row must stay where it was shown. A pin or mark left
   // from an earlier time in the comparison would send it to another group, so it is
   // ignored from the first frame and then forgotten. Nothing is written for a preview.
-  const previewedRef = useRef<string | undefined>(undefined);
-  if (ghostId) previewedRef.current = ghostId;
-  // Every font shown as a preview, so one let go keeps its dashed frame while it folds.
-  const previewsRef = useRef(new Set<string>());
-  if (ghostId) previewsRef.current.add(ghostId);
-  const previews = previewsRef.current;
-  // An adopted preview is an ordinary row now; removing it later is a normal exit.
-  for (const id of inComparison) if (id !== ghostId) previews.delete(id);
-  const previewed = previewedRef.current;
+  // Tracked in state and adjusted during render, so this render already sees it.
+  const [track, setTrack] = useState(() => ({
+    ghostId,
+    inComparison,
+    previewed: ghostId,
+    // Every font shown as a preview, so one let go keeps its dashed frame while it folds.
+    previews: new Set(ghostId ? [ghostId] : []) as ReadonlySet<string>,
+  }));
+  let { previewed, previews } = track;
+  const trackStale = track.ghostId !== ghostId || track.inComparison !== inComparison;
+  if (trackStale) {
+    if (ghostId) previewed = ghostId;
+    const next = new Set(previews);
+    if (ghostId) next.add(ghostId);
+    // An adopted preview is an ordinary row now; removing it later is a normal exit.
+    for (const id of inComparison) if (id !== ghostId) next.delete(id);
+    previews = next;
+  }
   const adoptedId =
     previewed && previewed !== ghostId && inComparison.has(previewed)
       ? previewed
       : undefined;
-  useLayoutEffect(() => {
-    if (!adoptedId) return;
-    previewedRef.current = undefined;
-    if (shortlist.pinned !== adoptedId && !shortlist.marks[adoptedId]) return;
-    updateShortlist((prev) => {
-      const marks = { ...prev.marks };
-      delete marks[adoptedId];
-      return { pinned: prev.pinned === adoptedId ? null : prev.pinned, marks };
-    });
-  });
+  if (trackStale || adoptedId) {
+    setTrack({ ghostId, inComparison, previewed: adoptedId ? undefined : previewed, previews });
+  }
+  if (adoptedId && (shortlist.pinned === adoptedId || shortlist.marks[adoptedId])) {
+    const marks = { ...shortlist.marks };
+    delete marks[adoptedId];
+    setShortlist({ pinned: shortlist.pinned === adoptedId ? null : shortlist.pinned, marks });
+  }
 
   const pinnedId =
     shortlist.pinned &&
@@ -230,9 +229,7 @@ export function FontTable({
       } else main.push(row);
     }
     return { mainRows: [...pinned, ...main], droppedRows: dropped };
-    // previews is a ref's Set, read fresh each time rows or ghostId change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, pinnedId, shortlist.marks, ghostId, adoptedId]);
+  }, [rows, pinnedId, shortlist.marks, ghostId, adoptedId, previews]);
   const displayRows = useMemo(
     () => [...mainRows, ...droppedRows],
     [mainRows, droppedRows],
@@ -576,7 +573,7 @@ export function FontTable({
               <button
                 type="button"
                 className="btn btn--ghost btn--sm"
-                onClick={() => updateShortlist(() => ({ pinned: null, marks: {} }))}
+                onClick={() => setShortlist(() => ({ pinned: null, marks: {} }))}
               >
                 Reset marks
               </button>

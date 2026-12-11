@@ -1,5 +1,5 @@
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import type { Backup, ImportMode, ImportPlan } from "../lib/backup";
 import { MOTION } from "../lib/motion";
 import { useBackdropClose } from "../lib/useBackdropClose";
@@ -65,6 +65,38 @@ function ImportSummary({
   );
 }
 
+interface Choices {
+  includeFiles: boolean;
+  withSettings: boolean;
+  confirmReplace: boolean;
+}
+const DEFAULT_CHOICES: Choices = {
+  includeFiles: false,
+  withSettings: false,
+  confirmReplace: false,
+};
+
+/** The last value that was not null: what a closing dialog keeps showing. */
+function useLastOpened<T>(value: T | null): T | null {
+  const [last, setLast] = useState(value);
+  if (value !== null && value !== last) setLast(value);
+  return value ?? last;
+}
+
+/**
+ * Choices belong to the opening they were made in, so each opening starts from the
+ * defaults, from its first frame.
+ */
+function useChoices(
+  opening: BackupDialogState | null,
+): Choices & { choose: (patch: Partial<Choices>) => void } {
+  const [choices, setChoices] = useState({ for: opening, ...DEFAULT_CHOICES });
+  const current: Choices = choices.for === opening ? choices : DEFAULT_CHOICES;
+  const choose = (patch: Partial<Choices>): void =>
+    setChoices({ ...current, ...patch, for: opening });
+  return { ...current, choose };
+}
+
 export function BackupDialog({
   state,
   onClose,
@@ -77,19 +109,12 @@ export function BackupDialog({
   const presence = usePresence(open, MOTION.exitUnmount);
   useBackdropClose(dialogRef, onClose);
 
-  const [includeFiles, setIncludeFiles] = useState(false);
-  const [withSettings, setWithSettings] = useState(false);
-  const [confirmReplace, setConfirmReplace] = useState(false);
   // Keeps the last state on screen while the dialog plays its exit.
-  const [shown, setShown] = useState<BackupDialogState | null>(state);
-  useEffect(() => {
-    if (state) {
-      setShown(state);
-      setIncludeFiles(false);
-      setWithSettings(false);
-      setConfirmReplace(false);
-    }
-  }, [state]);
+  const shown = useLastOpened(state);
+  const { includeFiles, withSettings, confirmReplace, choose } = useChoices(shown);
+  const setIncludeFiles = (next: boolean): void => choose({ includeFiles: next });
+  const setWithSettings = (next: boolean): void => choose({ withSettings: next });
+  const setConfirmReplace = (next: boolean): void => choose({ confirmReplace: next });
 
   const mode: ImportMode = confirmReplace ? "replace" : "merge";
   // Replace takes the backup's settings too: the browser ends up as the backup was.

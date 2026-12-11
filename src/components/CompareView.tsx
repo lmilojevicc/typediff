@@ -244,24 +244,16 @@ export function CompareView({
   // The Show toggles: one choice of text styles for List, By Style and Columns. A role
   // switched off collapses out of every column and section instead of vanishing.
   const { shown: shownSlots, toggle: toggleSlot } = useShownSlots(scaleSlots);
-  const presentSlots = useAnimatedList(shownSlots, slotKey, MOTION.exitUnmount);
-  // The animated list catches up in a layout effect, after the render: rendered from it,
-  // the render that follows a keystroke handed each specimen field its previous text, and
-  // a textarea given a different value puts the caret at the end. It only decides which
-  // slots are on screen and which are leaving; what each shows comes from the live slots.
-  const animatedSlots = useMemo(() => {
-    const live = new Map(scaleSlots.map((slot) => [slot.id, slot]));
-    return presentSlots.map((entry) => ({ ...entry, item: live.get(entry.key) ?? entry.item }));
-  }, [presentSlots, scaleSlots]);
+  const animatedSlots = useAnimatedList(shownSlots, slotKey, MOTION.exitUnmount);
   const columnSlots = useMemo(() => animatedSlots.map((entry) => entry.item), [animatedSlots]);
   const exitingSlotIds = useMemo(
     () => new Set(animatedSlots.filter((entry) => entry.exiting).map((entry) => entry.key)),
     [animatedSlots],
   );
-  useHeightPresence(columnsRef, ".compare-column .scale-slot", presentSlots, {
+  useHeightPresence(columnsRef, ".compare-column .scale-slot", animatedSlots, {
     exitMs: MOTION.exit,
   });
-  useHeightPresence(styleSectionsRef, ".style-section", presentSlots, {
+  useHeightPresence(styleSectionsRef, ".style-section", animatedSlots, {
     exitMs: MOTION.exit,
   });
   // The preview card carries the two slots a comparison is decided on; all five would
@@ -272,9 +264,8 @@ export function CompareView({
   );
   const ghostTray = usePresence(Boolean(ghost) && isColumns, MOTION.exitUnmount);
   const [shownGhost, setShownGhost] = useState<FontEntry | null>(ghost);
-  useEffect(() => {
-    if (ghost) setShownGhost(ghost);
-  }, [ghost]);
+  // The last preview stays on screen while it leaves; kept during render, not after it.
+  if (ghost && ghost !== shownGhost) setShownGhost(ghost);
   // By Style's preview row: it grows in once at the foot of each section, changes face
   // in place as the pointer moves down the Add panel, and collapses when it leaves.
   // Growing does push the sections below it down: the preview is read in place, beside
