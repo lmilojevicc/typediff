@@ -25,12 +25,13 @@
 
 :root,
 [data-theme="light"] {
-  /* Motion. One curve for things arriving or moving on screen, a sharper ease-out for
-     things leaving (it starts at speed, so a dismissal answers at once); exits run ~70%
-     of their entrance. JS mirrors these in
-     src/lib/motion.ts. */
+  /* Motion. One curve for things arriving or moving on screen, a faster accelerating one
+     for things leaving; exits run ~70% of their entrance. JS mirrors these in
+     src/lib/motion.ts. The exit curve accelerates on purpose: a strong ease-out
+     (cubic-bezier(0.23, 1, 0.32, 1)) was tried and spends most of a 150ms exit in the
+     first two frames, which reads as a stutter rather than a fade. */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-exit: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
   --dur-quick: 120ms; /* hover, colour, press */
   --dur-exit: 150ms; /* anything leaving */
   --dur-enter: 200ms; /* chips, cards, popovers, banners, toasts */
