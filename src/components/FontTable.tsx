@@ -123,9 +123,16 @@ export function FontTable({
 
   // A specimen leaves as well as arrives: the animated list keeps it mounted for one
   // exit, so the cell can shrink and fade instead of vanishing in a frame.
-  const animatedRoles = useAnimatedList(visibleRoles, roleKey, MOTION.exitUnmount);
+  const presentRoles = useAnimatedList(visibleRoles, roleKey, MOTION.exitUnmount);
+  // The animated list catches up after the render, so the render after a keystroke
+  // would hand each specimen field its previous text and the caret would jump to the
+  // end. It decides which roles are on screen; what each shows comes from the live ones.
+  const animatedRoles = useMemo(() => {
+    const live = new Map(visibleRoles.map((role) => [roleKey(role), role]));
+    return presentRoles.map((entry) => ({ ...entry, item: live.get(entry.key) ?? entry.item }));
+  }, [presentRoles, visibleRoles]);
   // Cells grow and shrink; the rows below follow the animated height.
-  useHeightPresence(gridRef, ".font-stack__item", animatedRoles, {
+  useHeightPresence(gridRef, ".font-stack__item", presentRoles, {
     exitMs: MOTION.exit,
   });
 

@@ -25,12 +25,13 @@
 
 :root,
 [data-theme="light"] {
-  /* Motion. One curve for things arriving or moving on screen, a sharper ease-out for
-     things leaving (it starts at speed, so a dismissal answers at once); exits run ~70%
-     of their entrance. JS mirrors these in
-     src/lib/motion.ts. */
+  /* Motion. One curve for things arriving or moving on screen, a faster accelerating one
+     for things leaving; exits run ~70% of their entrance. JS mirrors these in
+     src/lib/motion.ts. The exit curve accelerates on purpose: a strong ease-out
+     (cubic-bezier(0.23, 1, 0.32, 1)) was tried and spends most of a 150ms exit in the
+     first two frames, which reads as a stutter rather than a fade. */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-exit: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
   --dur-quick: 120ms; /* hover, colour, press */
   --dur-exit: 150ms; /* anything leaving */
   --dur-enter: 200ms; /* chips, cards, popovers, banners, toasts */
@@ -2531,10 +2532,61 @@ button.badge--license {
 
 /* A previewed font: dashed and labelled. Outline and an overlaid tag take no space, so
    adding it for real moves nothing. */
-.compare-column.is-ghost {
+.compare-column.is-ghost,
+.style-row.is-ghost {
   outline: 2px dashed var(--color-border-strong);
   outline-offset: -2px;
   position: relative;
+}
+
+/* Grows into place below the compared rows, never over or between them. */
+.style-ghost {
+  display: grid;
+  grid-template-rows: 0fr;
+  /* Bleeds into the section's padding, so the dashed frame has room round the name
+     and specimen without leaving the card (the card clips: content-visibility). */
+  margin-inline: -12px;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--dur-exit) var(--ease-exit),
+    opacity var(--dur-exit) var(--ease-exit);
+}
+
+.style-ghost.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--dur-slow) var(--ease-standard),
+    opacity var(--dur-slow) var(--ease-standard);
+}
+
+.style-ghost__clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The next hovered face replaces the last at once, as in List: arrow steps and pointer
+   sweeps are list navigation, too frequent to animate. */
+.style-ghost .style-row.is-ghost {
+  padding-inline: 12px;
+  border-radius: 10px;
+}
+
+.font-order__chip.is-ghost {
+  outline: 1px dashed var(--color-border-strong);
+  outline-offset: -1px;
+  cursor: default;
+}
+
+.font-order__chip.is-ghost .font-order__btn {
+  opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .style-ghost,
+  .style-ghost.is-open {
+    transition: none;
+  }
 }
 
 /* List: a preview swapped for the next keeps its place and changes face at once: arrow
@@ -3867,6 +3919,26 @@ button.badge--license {
   gap: 16px;
 }
 
+/* The preview alone: its rows stay at full height while the whole view fades out. */
+.style-compare.is-preview-only .style-ghost {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: none;
+}
+
+.style-compare.is-preview-only.is-closing {
+  opacity: 0;
+  transition: opacity var(--dur-exit) var(--ease-exit);
+}
+
+/* It replaces the empty state in one frame, as hover previews swap everywhere else: the
+   sections' own fade-in (for a role switched on) left a blank frame between the two. */
+@starting-style {
+  .style-compare.is-preview-only .style-section {
+    opacity: 1;
+  }
+}
+
 .font-order {
   position: sticky;
   inset-block-start: calc(var(--topbar-height, 56px) + 8px);
@@ -4056,6 +4128,13 @@ button.badge--license {
   font-size: 0.8125rem;
   font-weight: 500;
   overflow-wrap: break-word;
+}
+
+.style-row__name--preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 /* The name sits on the same baseline as the size line above each specimen. */
