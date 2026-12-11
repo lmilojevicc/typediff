@@ -3918,6 +3918,18 @@ button.badge--license {
   gap: 16px;
 }
 
+/* The preview alone: its rows stay at full height while the whole view fades out. */
+.style-compare.is-preview-only .style-ghost {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: none;
+}
+
+.style-compare.is-preview-only.is-closing {
+  opacity: 0;
+  transition: opacity var(--dur-exit) var(--ease-exit);
+}
+
 .font-order {
   position: sticky;
   inset-block-start: calc(var(--topbar-height, 56px) + 8px);

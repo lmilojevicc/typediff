@@ -587,7 +587,15 @@ export function CompareView({
           onOpenFontDetail={onOpenFontDetail}
         />
       ) : layout === "styles" ? (
-        <div ref={styleSectionsRef} className="style-compare">
+        // With nothing compared, the preview is the whole view: on leaving it fades out as
+        // one piece. Collapsing its rows would leave five empty section cards behind,
+        // and the empty state would then replace them in one jump.
+        <div
+          ref={styleSectionsRef}
+          className={`style-compare ${
+            previewOnly ? `is-preview-only ${styleGhost.visible ? "" : "is-closing"}` : ""
+          }`}
+        >
           {/* The sections below are h3s: the layout names itself in an h2 first. */}
           <h2 className="sr-only">Comparison by text role</h2>
           <ol
