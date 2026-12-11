@@ -2531,10 +2531,61 @@ button.badge--license {
 
 /* A previewed font: dashed and labelled. Outline and an overlaid tag take no space, so
    adding it for real moves nothing. */
-.compare-column.is-ghost {
+.compare-column.is-ghost,
+.style-row.is-ghost {
   outline: 2px dashed var(--color-border-strong);
   outline-offset: -2px;
   position: relative;
+}
+
+/* Grows into place below the compared rows, never over or between them. */
+.style-ghost {
+  display: grid;
+  grid-template-rows: 0fr;
+  /* Bleeds into the section's padding, so the dashed frame has room round the name
+     and specimen without leaving the card (the card clips: content-visibility). */
+  margin-inline: -12px;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--dur-exit) var(--ease-exit),
+    opacity var(--dur-exit) var(--ease-exit);
+}
+
+.style-ghost.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--dur-slow) var(--ease-standard),
+    opacity var(--dur-slow) var(--ease-standard);
+}
+
+.style-ghost__clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The next hovered face replaces the last at once, as in List: arrow steps and pointer
+   sweeps are list navigation, too frequent to animate. */
+.style-ghost .style-row.is-ghost {
+  padding-inline: 12px;
+  border-radius: 10px;
+}
+
+.font-order__chip.is-ghost {
+  outline: 1px dashed var(--color-border-strong);
+  outline-offset: -1px;
+  cursor: default;
+}
+
+.font-order__chip.is-ghost .font-order__btn {
+  opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .style-ghost,
+  .style-ghost.is-open {
+    transition: none;
+  }
 }
 
 /* List: a preview swapped for the next keeps its place and changes face at once: arrow
