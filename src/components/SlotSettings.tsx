@@ -83,10 +83,12 @@ export function SlotLabel({
     display: string,
     patch: (next: number) => Partial<ScaleSlot>,
   ): JSX.Element => (
-    <label className="slot-settings__field">
-      <span className="slot-settings__name">{label}</span>
+    // A div, not a label: the label would also take in the <output> beside the slider.
+    <div className="slot-settings__field">
+      <span className="slot-settings__name" aria-hidden="true">{label}</span>
       <input
         type="range"
+        aria-label={label}
         min={min}
         max={max}
         step={step}
@@ -97,7 +99,7 @@ export function SlotLabel({
         }}
       />
       <output className="tabular">{display}</output>
-    </label>
+    </div>
   );
 
   return (

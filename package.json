@@ -12,8 +12,9 @@
     "lint": "oxlint",
     "lint:types": "oxlint --type-aware",
     "dead": "knip",
+    "doctor": "react-doctor --no-telemetry",
     "idioms": "bunx @ast-grep/cli@0.51.3 scan --config sgconfig.yml",
-    "check:all": "bun check && bun run lint && bun run lint:types && bun run dead && bun run idioms"
+    "check:all": "bun check && bun run lint && bun run lint:types && bun run dead && bun run idioms && bun run doctor"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
@@ -31,6 +32,7 @@
     "knip": "6.48.0",
     "oxlint": "1.94.0",
     "oxlint-tsgolint": "7.0.2009",
+    "react-doctor": "0.9.23",
     "vite": "8.3.8",
     "wrangler": "4.170.0"
   }

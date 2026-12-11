@@ -173,14 +173,8 @@ export function resolveShareFonts(
   ids: string[] | undefined,
   isKnown: (id: string) => boolean,
 ): { known: string[]; unknown: string[] } {
-  const known: string[] = [];
-  const unknown: string[] = [];
-  for (const id of ids ?? []) {
-    if (isKnown(id)) {
-      if (!known.includes(id)) known.push(id);
-    } else if (!unknown.includes(id)) {
-      unknown.push(id);
-    }
-  }
-  return { known, unknown };
+  const known = new Set<string>();
+  const unknown = new Set<string>();
+  for (const id of ids ?? []) (isKnown(id) ? known : unknown).add(id);
+  return { known: [...known], unknown: [...unknown] };
 }

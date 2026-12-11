@@ -33,9 +33,13 @@ export function useModalDialog(
     }
   }, [open]);
 
+  // The focus timer below is cleared in the cleanup; the rule misses an id assigned in a
+  // listener.
+  // react-doctor-disable-next-line react-doctor/effect-needs-cleanup
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return undefined;
+    let focusTimer: number | undefined;
     const onCancel = (event: Event): void => {
       event.preventDefault();
       onCloseRef.current();
@@ -44,13 +48,14 @@ export function useModalDialog(
       const trigger = triggerRef.current;
       triggerRef.current = null;
       // After the closing render, so focus never lands inside a hidden subtree.
-      window.setTimeout(() => trigger?.focus(), 0);
+      focusTimer = window.setTimeout(() => trigger?.focus(), 0);
     };
     dialog.addEventListener("cancel", onCancel);
     dialog.addEventListener("close", onNativeClose);
     return () => {
       dialog.removeEventListener("cancel", onCancel);
       dialog.removeEventListener("close", onNativeClose);
+      window.clearTimeout(focusTimer);
     };
   }, []);
 

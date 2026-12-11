@@ -302,16 +302,20 @@ export function CodeCompare({
   // After the only font is removed, it stays on screen while its tab leaves.
   const a = lead ?? tabs[0]?.item.font;
 
-  // Layout, not passive: the added font is B in the first frame it is part of the list,
-  // so the preview does not blink back to the previous B.
-  useLayoutEffect(() => {
-    if (!pickedId || !fonts.some((f) => f.id === pickedId)) return;
+  // Applied during render: the added font is B in the first frame it is part of the
+  // list, so the preview does not blink back to the previous B. The parent hears after.
+  const [appliedPick, setAppliedPick] = useState<string | null>(null);
+  if (!pickedId && appliedPick) setAppliedPick(null);
+  if (pickedId && pickedId !== appliedPick && fonts.some((f) => f.id === pickedId)) {
     const others = fonts.filter((f) => f.id !== pickedId);
     const keep = others.find((f) => f.id === pair.a) ?? others[0];
+    setAppliedPick(pickedId);
     setPair(keep ? { a: keep.id, b: pickedId } : { a: pickedId, b: null });
     if (single && keep) setFlipped(true);
-    onPickedApplied();
-  }, [pickedId, fonts, pair.a, single, onPickedApplied]);
+  }
+  useLayoutEffect(() => {
+    if (pickedId && pickedId === appliedPick) onPickedApplied();
+  }, [pickedId, appliedPick, onPickedApplied]);
 
   /** Removing A hands the pin to the next in line; removing B brings up its neighbour. */
   const remove = (id: string): void => {
